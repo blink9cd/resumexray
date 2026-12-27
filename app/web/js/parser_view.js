@@ -368,7 +368,7 @@ function renderAutofillPreview(doc, report) {
     for (const role of work) {
       const parts = [role.line];
       if (role.continuation) {
-        parts.push(`— ${role.continuation}`);
+        parts.push(`· ${role.continuation}`);
       }
       if (typeof role.latest_year === "number") {
         parts.push(`(${role.latest_year})`);
@@ -430,7 +430,7 @@ export function renderParserView(
 
   if (distinct) {
     noteEl.textContent =
-      "Dual-engine PDF extraction diverged — toggle pdfminer.six, pypdf, or Side-by-Side to compare.";
+      "Dual-engine PDF extraction diverged. Toggle pdfminer.six, pypdf, or Side-by-Side to compare.";
   } else if (
     typeof report.secondary_extracted_text === "string" &&
     report.secondary_extracted_text.length > 0

@@ -1,8 +1,8 @@
 """`rm_seams_metadata`: what a PDF and a DOCX carry OUTSIDE any page, as plain data.
 
 Every document these tests read is written into a temp directory by
-`tests/metadata_documents.py` at run time -- never committed -- because the
-repo's PII gate reads embedded metadata and correctly refuses a checked-in
+`tests/metadata_documents.py` at run time -- never committed -- because PII
+metadata scanners read embedded metadata and correctly refuse a checked-in
 file carrying an `Author`. The seam's contract is the one `rm_seams` states:
 no library object crosses out, only `dict`/`list`/`str`/`int`/`None`.
 

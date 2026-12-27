@@ -5,8 +5,8 @@ Two layers, tested apart. The pure half turns a seam dict into a
 hand-built dicts the way every `rm_ats` suite drives `PdfPage`s. `compose`
 is the pipeline-facing half that opens real documents and reads
 `data/metadata.json`, proven against documents written at test time
-(`tests/metadata_documents.py`) rather than committed ones -- the PII gate
-refuses a checked-in file carrying an `Author`, and it is right to.
+(`tests/metadata_documents.py`) rather than committed ones -- PII metadata
+scanners refuse a checked-in file carrying an `Author`, and rightly so.
 
 **A document with nothing outside its pages is a MEASURED clean result.**
 Every assertion on an empty PDF or DOCX below checks `Outcome.CLEAN`, not

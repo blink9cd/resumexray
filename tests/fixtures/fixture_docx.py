@@ -1,8 +1,6 @@
 """The three DOCX recipes whose subject is the FORMAT itself, not the words on the page.
 
-Split out of `make_fixtures.py` when that module reached the repo-wide 500-line
-cap, and the seam is the question rather than the line
-count. What is left behind draws PDFs -- pages, baselines, fonts, encryption --
+`make_fixtures.py` draws PDFs -- pages, baselines, fonts, encryption --
 while these three build a zip of XML and care about what that container can
 hold: a plain flow document, a real table object used for layout, and a
 document part that decompresses to a thousand times its stored size.

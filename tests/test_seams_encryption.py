@@ -1,8 +1,7 @@
 """`rm_seams.read_pdf`'s encryption record, and the `/P` bit decoder behind it.
 
-Split out of `test_seams.py` when the four-state record replaced the one
-flag that used to stand for both shapes of encryption; the rest of the seam's
-contract stays there.
+Covers the four-state encryption record and `/P` permission decoding; the rest
+of `rm_seams`'s contract lives in `test_seams.py`.
 """
 
 from __future__ import annotations

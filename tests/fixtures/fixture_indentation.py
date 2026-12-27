@@ -67,10 +67,9 @@ _BODY_SIZE = 11.0
 #: Written UNCOMPRESSED, unlike every other PDF fixture in the tree, and the
 #: reason is mechanical rather than stylistic. reportlab flate-compresses page
 #: streams by default, and compressed bytes are effectively random: this
-#: fixture's first compressed form contained the byte run `...@....` and the
-#: staged-content PII hook correctly refused the commit, reading it as an email
-#: address. Perturbing the text until the compressor stops emitting a matching
-#: run is luck, not a fix -- the next regeneration re-rolls the dice. An
+#: fixture's first compressed form contained the byte run `...@....` and a PII
+#: scanner flagged it, reading it as an email address. Perturbing the text until
+#: the compressor stops emitting a matching run is luck, not a fix -- the next regeneration re-rolls the dice. An
 #: uncompressed stream cannot produce the class at all, and it has a second
 #: virtue for a file that is committed and reviewed like source: the résumé
 #: text is legible in the diff.

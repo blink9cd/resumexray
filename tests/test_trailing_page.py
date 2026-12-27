@@ -90,8 +90,8 @@ class TestTrailingPageIsReported(unittest.TestCase):
 
     def test_a_single_page_document_never_reports_a_trailing_page(self) -> None:
         # The load-bearing exemption. `simple_resume.pdf` is a COMPLETE
-        # resume spanning 0.192 of its only page; reporting it would be the
-        # "density in general" claim the spec rules out.
+        # resume spanning 0.192 of its only page; reporting it would conflate
+        # overall density with trailing-page spillover.
         row = _traps([_page_filled_to(0.19)])[_CHECK_ID]
         self.assertTrue(row.applicable)
         self.assertEqual(row.configured_severity, Severity.INFO)

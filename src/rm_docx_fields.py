@@ -1,9 +1,9 @@
 """Narrowing `rm_seams.read_docx`'s plain-dict result back into typed fields.
 
-Split out of `rm_ingest` when it crossed the repo-wide 500-line cap, along the seam where these three already agreed with each other:
-none of them is an ingest STEP, and all three exist for the same reason.
+These helpers live apart from `rm_ingest` because none of them is an ingest
+STEP, and all three exist for the same reason.
 
-`read_docx`'s declared return type is `dict[str, object]` -- the design contract's
+`read_docx`'s declared return type is `dict[str, object]` -- the seam's
 "plain data only" constraint means it cannot return a richer `TypedDict`
 without `python-docx` objects leaking through -- so something has to narrow
 that shape back to what the seam's own tests already prove it always is. That

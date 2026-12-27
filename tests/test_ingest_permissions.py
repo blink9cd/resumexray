@@ -1,10 +1,8 @@
 """`rm_ingest` and the two shapes of PDF encryption.
 
 A USER password keeps the file from opening at all, and ingest refuses it:
-broken bytes, exit 2, unchanged. An OWNER password with an empty user
-password opens without a prompt, and until 2026-09-05 ingest refused that
-too, because one seam flag stood for both shapes. That design rule was reopened
-and reversed: such a file ingests, and its decoded `/P` permissions ride on
+broken bytes, exit 2. An OWNER password with an empty user password opens
+without a prompt, so it ingests and its decoded `/P` permissions ride on
 `RawParse.layout.extraction` for `rm_traps` to report
 (`test_traps_extraction.py`). The faked-seam cases drive the branch without
 a fixture; the fixture cases prove the real parser agrees.
@@ -41,10 +39,9 @@ class TestPermissionsThroughAFakedSeam(unittest.TestCase):
         self.assertIn("password", str(caught.exception))
 
     def test_an_owner_only_pdf_is_a_finding_not_a_crash(self) -> None:
-        # The reversed rule (2026-09-05): a PDF that opens with the empty
-        # user password but forbids extraction used to raise here, because
-        # both shapes of encryption set one flag. It now ingests, and the
-        # cleared permission rides on the parse for the trap to report.
+        # A PDF that opens with the empty user password but forbids extraction
+        # ingests rather than raising, and the cleared permission rides on the
+        # parse for the trap to report.
         class Fake:
             @staticmethod
             def read_pdf(

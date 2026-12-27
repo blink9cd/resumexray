@@ -83,13 +83,34 @@ _APP_NS = "http://schemas.openxmlformats.org/officeDocument/2006/extended-proper
 _CUSTOM_NS = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"
 
 
-class _ForbiddenXmlError(Exception):
+class ForbiddenXmlError(Exception):
     """Raised when expat encounters a DOCTYPE or ENTITY declaration."""
 
 
 def _reject_dtd(*_args: object) -> None:
     """Abort expat parsing immediately on any DTD or entity declaration."""
-    raise _ForbiddenXmlError
+    raise ForbiddenXmlError
+
+
+def create_dtd_guard() -> expat.XMLParserType:
+    """Return a streaming expat parser that raises `ForbiddenXmlError` on DTD/ENTITY."""
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = _reject_dtd
+    parser.EntityDeclHandler = _reject_dtd
+    return parser
+
+
+def feed_dtd_guard(
+    parser: expat.XMLParserType | None, chunk: bytes, *, final: bool = False
+) -> expat.XMLParserType | None:
+    """Feed *chunk* to *parser*, propagating `ForbiddenXmlError` and stopping on `ExpatError`."""
+    if parser is None:
+        return None
+    try:
+        parser.Parse(chunk, final)
+    except expat.ExpatError:
+        return None
+    return parser
 
 
 def parse_guarded(blob: bytes, *, max_bytes: int = MAX_XMP_BYTES) -> ET.Element | None:
@@ -102,12 +123,10 @@ def parse_guarded(blob: bytes, *, max_bytes: int = MAX_XMP_BYTES) -> ET.Element 
     """
     if len(blob) > max_bytes:
         return None
-    parser = expat.ParserCreate()
-    parser.StartDoctypeDeclHandler = _reject_dtd
-    parser.EntityDeclHandler = _reject_dtd
+    parser = create_dtd_guard()
     try:
         parser.Parse(blob, True)
-    except (_ForbiddenXmlError, expat.ExpatError):
+    except (ForbiddenXmlError, expat.ExpatError):
         return None
     try:
         return ET.fromstring(blob)

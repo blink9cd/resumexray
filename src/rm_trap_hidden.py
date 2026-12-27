@@ -11,9 +11,8 @@ quoting the block underneath.
 
 The rows are built FROM the finder's runs rather than measuring the pages
 again, so the CHECKS table and the quoted section come from one list and
-cannot disagree about what was found. Its own module for the reason
-`rm_trap_permissions` is: `rm_traps` sits at the repo-wide 500-line cap, and these three answer from the finder's output
-rather than from `pages`.
+cannot disagree about what was found. These three live in their own module
+because they answer from the finder's output rather than from `pages`.
 """
 
 from __future__ import annotations

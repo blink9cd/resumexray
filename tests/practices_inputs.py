@@ -1,12 +1,9 @@
 """Hand-built `RawParse` and check-config inputs the `rm_practices` suites share.
 
-Extracted from `test_practices.py` when that suite reached the repo-wide
-500-line cap and its largest group moved out to
-`test_practices_discriminate.py`. Both halves build their inputs the same
-way, so the builders became shared rather than duplicated -- the
-`tests/ats_pages.py` and `tests/host_isolation.py` convention, and the
-reason those names are public here while they were underscore-private as
-one suite's own helpers.
+Shared by `test_practices.py` and `test_practices_discriminate.py`. Both build
+their inputs the same way, so the builders are shared rather than duplicated --
+the `tests/ats_pages.py` and `tests/host_isolation.py` convention, and the
+reason those names are public here rather than underscore-private helpers.
 
 This module owns no file I/O. Every input is built by hand, matching this
 project's `rm_ingest` test-double convention rather than reading a real

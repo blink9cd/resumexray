@@ -5,11 +5,11 @@ convention for shared test material (`ats_pages`, `host_isolation`): the
 discovery loader imports those as `tests.<name>`, while a `test_`-prefixed
 module is collected as a suite in its own right.
 
-**It lives here rather than on a TestCase because two suites need it.** The
-example suite and the property campaign were one file until it crossed the
-line cap; importing the class across that split would bind a `TestCase` into
-the importing module and unittest would then collect and run that suite a
-second time, under the wrong file's name. Data has no such problem.
+**It lives here rather than on a TestCase because two suites need it.**
+Importing a `TestCase` across the example suite and the property campaign would
+bind that `TestCase` into the importing module, and unittest would then collect
+and run that suite a second time under the wrong file's name. Data has no such
+problem.
 
 Deliberately tiny and hand-written rather than loaded from
 `data/sections.json`: these suites test the MATCHING, and a fixed three-entry

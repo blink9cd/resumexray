@@ -1,9 +1,8 @@
 """ATS report: the full output of the `ats` command.
 
-Split out of `rm_model.py`; see that module's docstring for the split's full
-rationale and for the design contract (frozen+slots semantics, the
-mutable-dict-field exception, `Literal`-vs-`StrEnum`) shared by every
-`rm_model_*` submodule, stated once there rather than repeated here.
+Part of the `rm_model_*` family, sharing frozen+slots semantics, the
+mutable-dict-field exception, and `Literal`-vs-`StrEnum` conventions with
+every sibling submodule.
 
 Two sibling imports: `Severity` comes from `rm_model_enums` (the
 shared-vocabulary module every group reads an enum from, never a sibling
@@ -129,7 +128,7 @@ class Parsability:
     """The measured, denominator-backed parsability ratio and block recovery.
 
     `blocks_found` keys are expected-block names (contact, experience,
-    education, skills); the design's own field list types this dict literally.
+    education, skills).
     """
 
     #: `None` where the input's format supplies no independent denominator,

@@ -14,10 +14,10 @@ order -- is the only way to say anything honest without a layout oracle.
     every real sample, every page      1.0000  <- well-formed, no divergence
     interleaved_columns.pdf            0.5507  <- genuine reading-order damage
 
-Re-measured 2026-09-05 with the junk heuristic off (`TestTheMeasureIsNotAFunctionOfPageLength`),
+Measured with the junk heuristic off (`TestTheMeasureIsNotAFunctionOfPageLength`),
 over 354 browser-printed layouts and 2,484 real résumés, the 0.90 line flags 89 layouts
-and 3 real documents; the numbers behind keeping it there are in `rm_traps` beside the
-constant and in `tools/engine_divergence/engine_divergence.md`.
+and 3 real documents; the numbers behind keeping it there live in `rm_traps` beside the
+constant.
 
 `two_column.pdf` scores 1.0000 and is NOT a positive case: it draws the left
 column entirely and then the right, so its byte order is already its reading

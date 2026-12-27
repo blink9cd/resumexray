@@ -1,8 +1,7 @@
 """The font metrics a glyph's box does not carry: descent and cap height, per font.
 
-Split from `rm_seams` for the repo-wide 500-line cap, along the seam the
-data already has: everything here is about the FONT behind a glyph, while
-`rm_seams` flattens the glyph itself. pdfminer's `LTChar` box is exactly
+Everything here is about the FONT behind a glyph, while `rm_seams` flattens
+the glyph itself. pdfminer's `LTChar` box is exactly one em tall on the
 one em tall on the descender line, so its top overshoots the tallest
 ordinary glyph by `1 + descent - cap_height` of the size -- about a ninth
 of an em on every producer measured -- and a margin read from it called a
@@ -24,7 +23,7 @@ from pdfminer.layout import LAParams, LTChar
 from pdfminer.pdfcolor import PDFColorSpace
 from pdfminer.pdffont import PDFFont
 from pdfminer.pdfinterp import PDFGraphicState, PDFResourceManager
-from pdfminer.pdftypes import resolve1
+from .rm_pdf_limits import safe_resolve1
 
 
 class FontVerticalMetrics(NamedTuple):
@@ -45,7 +44,7 @@ def font_vertical_metrics(font: PDFFont) -> FontVerticalMetrics | None:
     does and which would read a margin wider than the box. Every such case
     falls back to the em-box top rather than to a guess.
     """
-    raw = resolve1(font.descriptor.get("CapHeight"))
+    raw = safe_resolve1(font.descriptor.get("CapHeight"))
     if not isinstance(raw, (int, float)) or isinstance(raw, bool):
         return None
     descent = float(font.get_descent())

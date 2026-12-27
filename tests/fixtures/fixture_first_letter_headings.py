@@ -1,7 +1,7 @@
 """A heading whose INITIAL CAPITAL is drawn separately, larger, on one baseline.
 
-Split out under this directory's one-module-per-specialized-generator
-convention (`fixture_columns`, `fixture_side_headings`), and kept as a PAIR
+Follows this directory's one-module-per-specialized-generator convention
+(`fixture_columns`, `fixture_side_headings`), and kept as a PAIR for the
 for the same reason those do: the two documents carry the IDENTICAL words at
 the IDENTICAL body size and differ only in how the heading's first letter is
 DRAWN. That difference is the entire subject under test.

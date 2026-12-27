@@ -94,7 +94,8 @@ _URL_PREFIX = re.compile(r"^(?:https?://)?(?:www\.)?")
 #: EXTENDS the visible text rather than continuing beneath it.
 _URL_PATH_BOUNDARY = ("/", "?", "#")
 
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+# Negative lookbehind prevents quadratic backtracking across long non-email word runs.
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+")
 
 #: A phone-shaped run of digits and dialing punctuation, PLUS an optional
 #: "x<digits>" extension suffix ("555-1234 x5678"). A single space or tab
@@ -326,10 +327,9 @@ def location_spans(text: str) -> list[tuple[int, int]]:
 def _merge_spans(spans: set[tuple[int, int]]) -> list[tuple[int, int]]:
     """Sort `spans` left to right, fusing any that overlap or touch.
 
-    Extracted from `contact_spans` when `location_spans` became a second
-    source feeding the same consumer: two independently-correct span lists
-    can still overlap, and a caller slicing text on un-merged ranges either
-    slices wrong or removes content twice.
+    Shared by `contact_spans` and `frequency_excluded_spans`: two
+    independently-correct span lists can still overlap, and a caller slicing
+    text on un-merged ranges either slices wrong or removes content twice.
     """
     merged: list[tuple[int, int]] = []
     for start, end in sorted(spans):

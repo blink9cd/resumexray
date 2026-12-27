@@ -7,8 +7,8 @@ axis `--strict` reads (`rm_model.counts_as_failure` is `outcome is
 Outcome.VIOLATED and configured_severity != Severity.INFO`), so a trap's
 contribution to the exit code was unconfigurable while a practice's was not.
 
-Its own module rather than more of `test_traps.py`, which sits 11 lines under
-the repo-wide 500-line cap.
+Companion to `test_traps.py`, isolating severity configuration from trap
+detection behavior.
 """
 
 from __future__ import annotations

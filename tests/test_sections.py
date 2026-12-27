@@ -239,10 +239,8 @@ class TestFrontMatterEnd(unittest.TestCase):
     """Where the name-and-contact block stops, as one shared number.
 
     Front matter is everything above the first recognized heading: a name, a
-    callsign, contact details. Three checks need that boundary --
-    `ra_acronyms` skips it so an all-caps name is not read as acronyms,
-    `ra_quality` and `ra_profile` skip it so identity is not counted as
-    vocabulary -- and it lived as an inline expression in one of them.
+    callsign, contact details. Downstream analyzers skip it so an all-caps name
+    or identity block is not misread as body prose or vocabulary.
 
     **`0` when NOTHING was recognized, never `len(lines)`, and that is the
     whole safety property.** A résumé whose headings the alias table cannot

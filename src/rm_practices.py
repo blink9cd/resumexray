@@ -19,9 +19,9 @@ enough to have it run. Every key in `config` produces exactly one
 check that could not run for lack of a required section all still produce a
 row whose `outcome` is `DISABLED` or `NOT_MEASURED` (`applicable` derives to
 `False` from either); nothing is ever silently dropped, and nothing
-not-applicable is ever reported as if it passed ("the per-check disable is a
-first-class behavior, not an afterthought" -- the design contract, since "no
-photo" is normal advice in one country and wrong in another).
+not-applicable is ever reported as if it passed (per-check disable is a
+first-class behavior, not an afterthought, since "no photo" is normal advice
+in one country and wrong in another).
 
 **Severity semantics.** A row's `configured_severity` is the CONFIGURED
 severity (`best_practices.json`'s own value, never hardcoded) when `outcome`

@@ -1,13 +1,9 @@
 """`rm_ats.margin_findings`: violations, passes, provenance wording, and attribution.
 
-Split out of `test_ats.py` (margin-overhang task) once threading page/row
-attribution through the margin check pushed that file past the repo-wide
-500-line cap a second time -- see that file's own
-docstring for the concern boundary: it keeps `measure_typography`'s raw
-OUTPUT tests, this file keeps everything about turning that output into
-`AtsFinding` rows.
+Companion to `test_ats.py`: that file keeps `measure_typography`'s raw OUTPUT
+tests, while this file covers turning that output into `AtsFinding` rows.
 
-Three classes moved verbatim:
+Three classes cover that boundary:
 
 - `TestMargins` -- the margin check's own behavior (the always-a-row
   guarantee), including `page`/quoted-row
@@ -15,9 +11,9 @@ Three classes moved verbatim:
   fallbacks, and the DECLARED variant's continued silence on both.
 - `TestTypographyMarginSourceGuard` -- `Typography.__post_init__`'s own
   refusal of a `margins_in` with no `margin_source`.
-- `TestMarginProvenanceWording` -- the MEASURED/DECLARED wording split
-  (an earlier defect fix): the same number against the same threshold must
-  render as two genuinely different claims.
+- `TestMarginProvenanceWording` -- the MEASURED/DECLARED wording split: the
+  same number against the same threshold must render as two genuinely different
+  claims.
 
 Page data is built by hand, the same way `ats_pages.py`'s builders and every
 `rm_ats` suite already does: `rm_ats` is a pure stage that never opens
@@ -268,7 +264,7 @@ class TestMargins(unittest.TestCase):
 
 
 class TestTypographyMarginSourceGuard(unittest.TestCase):
-    """`Typography.__post_init__` refuses the state this task's defect lived in.
+    """`Typography.__post_init__` refuses populated margins without a source.
 
     A populated `margins_in` with `margin_source is None` is exactly the
     state that let `_typography_rows` print an unlabeled margin -- neither
@@ -284,9 +280,9 @@ class TestTypographyMarginSourceGuard(unittest.TestCase):
 
 
 class TestMarginProvenanceWording(unittest.TestCase):
-    """The defect this task fixes: one check id must not claim one wording for two
-    different quantities. A DECLARED margin and a MEASURED margin can legitimately
-    disagree (`MarginSource`'s own docstring), so the SAME number against the SAME
+    """One check id must not claim one wording for two different quantities.
+    A DECLARED margin and a MEASURED margin can legitimately disagree
+    (`MarginSource`'s own docstring), so the SAME number against the SAME
     threshold must render as two genuinely different claims, not the same prose
     with the provenance silently dropped.
     """

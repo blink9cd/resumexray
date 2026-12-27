@@ -277,9 +277,9 @@ def parse_severities(
     """Turn `data/typography.json`'s `"checks"` mapping into one severity per check.
 
     Pure, and takes the already-parsed mapping rather than a path, so this
-    module stays importable by a build that ships no filesystem (the browser
-    target the design's section 14 records) and so the validation below is
-    testable without a fixture file. The same both-directions refusal
+    module stays importable by a build that ships no filesystem (e.g., browser
+    WebAssembly runtimes) and so the validation below is testable without a
+    fixture file. The same both-directions refusal
     `rm_trap_catalog.parse_severities` documents applies here for the same
     reason -- see that docstring for the rationale.
 

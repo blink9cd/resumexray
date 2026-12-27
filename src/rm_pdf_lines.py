@@ -1,11 +1,9 @@
 """Rebuilding a PDF page's LINES -- and how each was set -- from loose glyphs.
 
-Split out of `rm_ingest` when it crossed the repo-wide 500-line cap, along a seam that had been forming for a while: a PDF hands over
-positioned characters and nothing else, so somebody has to decide what a line
-is before any check can ask a question about one. `rm_geometry.text_rows`
-makes that decision; this module answers what each resulting line is MADE
-of -- every field of `ReconstructedLine`, from its TEXT to the leading block
-a heading would occupy.
+A PDF hands over positioned characters and nothing else, so `rm_geometry.text_rows`
+decides what a line is before any check can ask a question about one; this
+module answers what each resulting line is MADE of -- every field of
+`ReconstructedLine`, from its TEXT to the leading block a heading would occupy.
 
 They are returned together because they all fall out of one walk over one
 line's glyphs, rather than being recovered by a separate pass apiece.

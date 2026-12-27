@@ -215,9 +215,7 @@ class FirstLetterHeadingsReadCorrectlyTest(unittest.TestCase):
         """Pins that the fixture still carries the condition under test.
 
         Without this, a regenerated fixture that lost the size contrast would
-        leave every assertion above passing for the wrong reason -- the same
-        vacuous-green shape `PRINCIPLES_AND_LESSONS.md` records under
-        "Testing discipline".
+        leave every assertion above passing vacuously for the wrong reason.
         """
         pages, _ = rm_seams.read_pdf(_FIXTURES / "first_letter_headings.pdf")
         heading = next(

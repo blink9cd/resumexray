@@ -47,9 +47,13 @@ for the hostile one the cap exists to refuse.
 
 from __future__ import annotations
 
+import errno
+import stat
 import time
 from dataclasses import dataclass
 from pathlib import Path
+
+from pdfminer.pdftypes import PDFObjRef
 
 #: ~25 MB. The largest committed résumé fixture is a few kilobytes and a
 #: heavily-illustrated real résumé runs to single-digit megabytes, so this
@@ -114,13 +118,31 @@ def guard_pdf_size(path: Path, limits: PdfLimits) -> None:
     Checked from the directory entry, before the file is opened or a single
     byte is parsed, so the guard costs the same regardless of how large the
     input claims to be -- the same posture as `rm_ingest.guard_zip` reading the
-    central directory rather than decompressing anything.
+    central directory rather than decompressing anything. Refuses non-regular
+    files (such as FIFOs) before any parser opens them.
     """
-    size = path.stat().st_size
+    st = path.stat()
+    if not stat.S_ISREG(st.st_mode):
+        raise OSError(errno.EINVAL, "not a regular file", str(path))
+    size = st.st_size
     if size > limits.max_bytes:
         raise PdfLimitExceeded(
             f"{path}: {size:,} bytes exceeds the {limits.max_bytes:,}-byte cap"
         )
+
+
+def safe_resolve1(obj: object) -> object:
+    """Resolve a `PDFObjRef` chain with cycle detection, raising `PdfLimitExceeded` on cycles."""
+    seen: set[int] = set()
+    current = obj
+    while isinstance(current, PDFObjRef):
+        if current.objid in seen:
+            raise PdfLimitExceeded(
+                f"cyclic PDF indirect object reference (objid {current.objid})"
+            )
+        seen.add(current.objid)
+        current = current.resolve()
+    return current
 
 
 class ParseBudget:

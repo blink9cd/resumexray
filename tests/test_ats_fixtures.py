@@ -1,9 +1,9 @@
 """`rm_ats` against the committed fixtures: real parsers, real files, a handful of times.
 
 The hand-built pages in `test_ats.py` drive every branch in milliseconds; what
-these tests add is the other half of the design contract's bargain -- proof that
-`rm_seams`'s contract matches reality, so a change in `pdfminer`'s output shape
-fails here rather than silently invalidating every fake in the suite.
+these tests add is the integration half -- proof that `rm_seams`'s contract
+matches reality, so a change in `pdfminer`'s output shape fails here rather
+than silently invalidating every fake in the suite.
 
 Each fixture is read through the real seam. `rm_ats` itself still never opens a
 file: the test calls `rm_seams.read_pdf` and hands the resulting plain data in,

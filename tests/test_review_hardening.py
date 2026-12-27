@@ -1,4 +1,4 @@
-"""Targeted regression and hardening tests for review fixes across core modules."""
+"""Targeted regression and hardening tests across core modules."""
 
 from __future__ import annotations
 

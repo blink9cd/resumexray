@@ -1,13 +1,10 @@
 """Page margins, the row that sets each one, and page size -- in inches.
 
-Split out of `rm_geometry` when the word-space rule pushed it past the
-repo-wide 500-line cap, along the seam that was
-already there: everything here converts page geometry to INCHES and asks
-which edge of which row sits closest to the page box, while `rm_geometry`
-keeps the row, box, gutter and run mechanics this module reads through.
-The contract is the same as its parent's: measurements only, no threshold
-and no verdict -- `rm_ats.margin_findings` owns the convention a margin is
-compared against.
+Everything here converts page geometry to INCHES and asks which edge of which
+row sits closest to the page box, while `rm_geometry` keeps the row, box,
+gutter and run mechanics this module reads through. The contract is the same
+as `rm_geometry`'s: measurements only, no threshold and no verdict --
+`rm_ats.margin_findings` owns the convention a margin is compared against.
 
 Input is the seam's plain `TypedDict` data, as everywhere in the
 measurement layer; nothing here sees a `pdfminer` object.

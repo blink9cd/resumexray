@@ -1,10 +1,9 @@
 """The `recognize` property campaign -- spans never overlap, for arbitrary input.
 
-Split out of `tests/test_sections.py` when it crossed the repo-wide 500-line
-cap. The seam is the one the suite already had: every
-other test there states an EXAMPLE, while this file states an INVARIANT and
-generates its own inputs. The campaign also carries the machinery no example
-needs -- a strategy, reached-the-branch counters and their floors.
+Companion to `tests/test_sections.py`: every test there states an EXAMPLE,
+while this file states an INVARIANT and generates its own inputs. The campaign
+also carries the machinery no example needs -- a strategy, reached-the-branch
+counters and their floors.
 
 The fuzz harness requires the exact name `test_fuzz_<target>` for a
 `# fuzz-target`-marked function; it searches the folder, so the method keeps
@@ -38,14 +37,11 @@ settings.register_profile(
 )
 settings.load_profile("deterministic")
 
-# Measured: plain st.text() essentially never emits
-# one of the ~5 fixed alias strings verbatim, so the reviewer measured ZERO
-# spans across 200 examples under this suite's own derandomize=True profile
-# -- the loop body the invariant lives in never ran beyond an empty list.
-# Mixing real alias text into the generated lines is what lets multi-span
-# (and therefore overlap-checking) examples appear at all; see the task
-# report for the measured before/after fraction of examples reaching >=2
-# spans.
+# Measured: plain st.text() essentially never emits one of the ~5 fixed alias
+# strings verbatim, yielding ZERO spans across 200 examples under this suite's
+# derandomize=True profile -- the loop body the invariant lives in never ran
+# beyond an empty list. Mixing real alias text into the generated lines is what
+# lets multi-span (and therefore overlap-checking) examples appear at all.
 _ALIAS_POOL: list[str] = [alias for aliases in CANONICAL.values() for alias in aliases]
 _FUZZ_LINE = st.one_of(st.text(min_size=1, max_size=40), st.sampled_from(_ALIAS_POOL))
 
@@ -123,11 +119,10 @@ class FuzzRecognizeTest(unittest.TestCase):
     # The fuzz harness requires the EXACT name `test_fuzz_<target>` for a
     # `# fuzz-target`-marked `recognize` -- i.e. `test_fuzz_recognize` -- so the
     # method is named that rather than a more descriptive name like
-    # `test_fuzz_spans_never_overlap`; the docstring
-    # below carries the specification's own invariant text verbatim.
+    # `test_fuzz_spans_never_overlap`; the docstring below states the invariant.
     @given(_lines_and_leads())
     def test_fuzz_recognize(self, example: tuple[list[str], list[str | None]]) -> None:
-        """Invariant from the design contract: section spans never overlap.
+        """Invariant: section spans never overlap.
 
         Extended with `origin`: a span's stated route in must agree with
         whether it carries a name, for arbitrary text. `SectionSpan` refuses

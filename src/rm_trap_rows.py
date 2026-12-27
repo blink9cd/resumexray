@@ -1,9 +1,8 @@
 """How one check's finding is BUILT, for ANY check family, given its catalog.
 
-Split out of `rm_traps` when that module crossed the repo-wide 500-line cap. The seam is the one `rm_trap_catalog`'s docstring
-already implies: a catalog holds what a row SAYS, this module holds how a
-row is ASSEMBLED, and what is left in `rm_traps` is the list of CONDITIONS it
-was always meant to read as.
+Following the seam `rm_trap_catalog`'s docstring implies: a catalog holds what
+a row SAYS, this module holds how a row is ASSEMBLED, and `rm_traps` stays the
+list of CONDITIONS it is meant to read as.
 
 **Traps were the first check family built this way, not the only one.** Each
 builder below takes its wording catalog as a keyword argument, defaulting
@@ -272,7 +271,7 @@ def apply_applicability(
     value. Two files make that safe, and they divide the work:
     `tests/test_check_applicability_matrix.py` asserts it per check per
     format on one resume, and `tests/test_check_applicability_corpus.py`
-    sweeps every document the repo ships. Either way, every row this pass
+    sweeps every shipped sample and fixture. Either way, every row this pass
     rewrites was already `NOT_MEASURED`, so the severity it carries is
     `not_measured_row`'s own.
 

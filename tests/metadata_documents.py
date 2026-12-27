@@ -1,13 +1,12 @@
 """Documents carrying metadata and residue, built at TEST time into a temp dir.
 
-Nothing here is committed as a file, and that is the point. The repo's PII
-gate reads embedded metadata (`pii_scan`'s `BINARY_META` class) and fails on
-any tag naming a person, a device or a place -- correctly, since a committed
-PDF carrying an `Author` is exactly the leak the gate exists to catch. So a
-fixture whose whole subject IS an `Author` field cannot be committed; it has
-to be written fresh by the test that reads it. Every value below is an
-obvious placeholder (`<template author>`, `Example Corp`), never a real name
-and never a real résumé.
+Nothing here is committed as a file, and that is the point. PII metadata
+scanners read embedded metadata and fail on any tag naming a person, a device
+or a place -- correctly, since a committed PDF carrying an `Author` is exactly
+the leak those scanners exist to catch. So a fixture whose whole subject IS an
+`Author` field cannot be committed; it has to be written fresh by the test that
+reads it. Every value below is an obvious placeholder (`<template author>`,
+`Example Corp`), never a real name and never a real résumé.
 
 Three builders, one per producer. `write_reportlab_pdf` uses the same library
 the shipped samples were generated with, so its Info dictionary is the real

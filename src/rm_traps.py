@@ -1,9 +1,8 @@
 """The structural ATS traps: their conditions, thresholds and wording.
 
-Split off `rm_ats` along a concern seam rather than a size one -- a trap asks
-whether the document is SHAPED in a way a parser trips over, while `rm_ats`
-measures the document itself. This module owns the two page-geometry
-predicates nothing else uses (`estimate_columns`, `_contact_in_band`), their
+Separated from `rm_ats` by concern -- a trap asks whether the document is
+SHAPED in a way a parser trips over, while `rm_ats` measures the document
+itself. This module owns the two page-geometry predicates nothing else uses (`estimate_columns`, `_contact_in_band`), their
 thresholds, and the catalog of every trap's wording, so all of it sits in
 one reviewable place.
 
@@ -86,9 +85,8 @@ _MAX_UNMAPPED_SHARE = 0.1
 #: say. Room is left for benign minor reordering that no document in the
 #: corpus exhibits but a real-world generator plausibly might.
 #:
-#: Re-measured 2026-09-05 against a second engine's order agreement (Apache
-#: Tika over PDFBox), over 354 browser-printed
-#: layouts and 2,484 real résumés:
+#: Re-measured against a second engine's order agreement (Apache Tika over
+#: PDFBox), over 354 browser-printed layouts and 2,484 real résumés:
 #:
 #:     cut     layouts flagged (Tika agrees)   real flagged (Tika agrees)
 #:     0.85              53  (2)                        2  (1)

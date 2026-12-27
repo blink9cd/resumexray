@@ -1,7 +1,7 @@
 """`ingest_text`/`ingest_source` -- the no-file résumé text path.
 
-Split out of `tests/test_ingest.py` once that file crossed the 500-line file
-cap, keeping the in-memory text ingestion tests in their own module.
+Covers in-memory plain-text ingestion independently of file-based `rm_ingest`
+fixtures.
 """
 
 from __future__ import annotations

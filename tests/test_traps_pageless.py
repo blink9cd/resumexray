@@ -1,7 +1,5 @@
 """What every trap says when the input's format supplies none of its data.
 
-Split out of `test_traps.py` when it crossed the repo-wide 500-line cap -- the split that module's own header anticipated.
-
 **The paired-assertion convention is load-bearing here above anywhere else,
 and this file is where the pairs live.** Every case below asserts a trap
 reports itself NOT APPLICABLE, and a `detect_traps` that returned

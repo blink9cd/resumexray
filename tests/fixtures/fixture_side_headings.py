@@ -1,7 +1,7 @@
 """A section heading placed BESIDE its body text, and the same document stacked.
 
-Split out under this directory's one-module-per-specialized-generator
-convention (`fixture_columns`, `fixture_headings`), and kept as a PAIR for the
+Follows this directory's one-module-per-specialized-generator convention
+(`fixture_columns`, `fixture_headings`), and kept as a PAIR for the
 same reason `fixture_columns` keeps its own: the two documents carry the
 IDENTICAL words at the IDENTICAL size, and differ only in where the heading
 sits. That difference is the entire subject under test, so a reader comparing

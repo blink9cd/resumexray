@@ -8,13 +8,11 @@ ask -- what a machine reads that you cannot see), a glyph under
 module finds and QUOTES them; `rm_trap_hidden` turns the same list into the
 three CHECKS rows, and the two cannot disagree because they read one list.
 
-Split out of `rm_ats` on 2026-09-05, when the family widened from one
-technique to three and pushed that file past the repo-wide 500-line cap. The seam is the one `rm_ats`'s docstring draws for
-every measurement: the mechanics -- rows, run cutting, the painted
-background -- live in `rm_geometry`, and this module owns the POLICY: the
-two thresholds, measured before they were chosen (`data/rule_basis.json`
-carries both methods), and the page background the file itself does not
-record.
+This module follows the same seam `rm_ats`'s docstring draws for every
+measurement: the mechanics -- rows, run cutting, the painted background --
+live in `rm_geometry`, and this module owns the POLICY: the two thresholds,
+measured before they were chosen (`data/rule_basis.json` carries both
+methods), and the page background the file itself does not record.
 
 Pure stage: every function takes its data as arguments and
 opens nothing.

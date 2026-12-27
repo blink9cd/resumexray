@@ -3,9 +3,8 @@
 `image_only.pdf` is the extreme -- an image and nothing else, zero
 extractable characters -- and `headshot_beside_text.pdf` is the ordinary
 case a resume actually presents, a small photo sitting alongside perfectly
-readable text. They split out of `make_fixtures` together rather than
-separately, because the pair IS the question: the first is what a
-whole-page test can see, and the second is precisely what it cannot.
+readable text. They live together because the pair IS the question: the first
+is what a whole-page test can see, and the second is precisely what it cannot.
 
 That distinction is not decorative. `LayoutSignals.is_image_only` answers
 only the first, so a check reading it alone reports a document with a

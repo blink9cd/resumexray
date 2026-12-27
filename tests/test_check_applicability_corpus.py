@@ -1,4 +1,4 @@
-"""The roster/sentinel agreement, swept over every document the repo ships.
+"""The roster/sentinel agreement, swept over every shipped sample and fixture.
 
 `data/rule_basis.json` declares which formats each `ats` check can be
 measured on, and `rm_trap_rows.apply_applicability` rewrites any row whose
@@ -205,7 +205,7 @@ class TestTheSweepReachesTheCorpus(unittest.TestCase):
 
 
 class TestThePostPassIsANoOp(unittest.TestCase):
-    """Spec 4.5: the families already emit the rows the roster would write."""
+    """The families already emit the rows the roster would write."""
 
     def test_no_row_is_changed_on_any_document(self) -> None:
         """Every field, not just outcome and message.
@@ -233,7 +233,7 @@ class TestThePostPassIsANoOp(unittest.TestCase):
 
 
 class TestTheSentinelsAgreeWithTheRoster(unittest.TestCase):
-    """The Tier-2 gate the design's section 4.6 leans on, swept corpus-wide."""
+    """Every unmeasurable check abstains across the whole shipped corpus."""
 
     def test_every_unmeasurable_check_already_abstained(self) -> None:
         """A check the roster excludes must not be producing a verdict.

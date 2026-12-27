@@ -1,6 +1,6 @@
 """`rm_ats`'s measured quantities: recovery, columns, typography and its findings.
 
-The specification's own tests are included verbatim. Several of them assert
+Several of these tests assert
 that nothing is reported -- `find_hidden_text(...) == []`,
 `margin_findings(...) == []`, `measure_typography([]).applicable is False` --
 and every one of those passes against a subject that ALWAYS returns
@@ -17,17 +17,14 @@ these hand-built shapes.
 
 This file holds the checks that read a *number* off a page. The checks that
 read its *content* -- hidden text, links and the trap set -- are in
-`test_ats_content.py`, and the page builders both drive are in `ats_pages.py`;
-one file could not hold all three and stay inside the repo-wide 500-line cap.
+`test_ats_content.py`, and the page builders both drive are in `ats_pages.py`.
 
-**`margin_findings` itself moved on again, to `test_ats_margins.py`**
-(margin-overhang task), once adding page/row attribution pushed this file
-past the cap a second time. The seam is the same "measurement vs. finding"
-one `test_ats_fixtures.py`'s own docstring already draws: what stays here is
-`measure_typography`'s own OUTPUT (body size, histogram, page size, the raw
-`margins_in`/`margin_attribution` numbers); what moved is everything about
-turning that output into `AtsFinding` rows -- violations, passes,
-not-measured rows, and the MEASURED/DECLARED provenance-wording split.
+**`margin_findings` lives in `test_ats_margins.py`.** The seam is the same
+"measurement vs. finding" boundary `test_ats_fixtures.py`'s docstring draws:
+what stays here is `measure_typography`'s own OUTPUT (body size, histogram,
+page size, the raw `margins_in`/`margin_attribution` numbers); what lives there
+is everything about turning that output into `AtsFinding` rows -- violations,
+passes, not-measured rows, and the MEASURED/DECLARED provenance-wording split.
 """
 
 from __future__ import annotations
@@ -168,7 +165,7 @@ class TestTypographyMeasurement(unittest.TestCase):
 
     def test_measured_margins_carry_measured_provenance(self) -> None:
         # `margin_source` is what lets a report say WHICH question a margin
-        # number answers (this task) -- the PDF path always measures.
+        # number answers -- the PDF path always measures.
         typo = rm_ats.measure_typography(_page_with_text_at(x0=18.0))
         # assertIs, not assertEqual: `MarginSource.MEASURED == BasisKind.
         # MEASURED` is True (both are `StrEnum` members with the value

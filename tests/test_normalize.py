@@ -1,8 +1,7 @@
 """`rm_normalize` -- the five silent-hazard folds.
 
-Every fold here prevents a WRONG ANSWER rather than an error, which is why
-the design contract lists the concrete failure mode alongside each one rather than
-leaving it to be discovered later. The ligature test in particular is named
+Every fold here prevents a WRONG ANSWER rather than an error, so each group
+pins a concrete failure mode directly. The ligature test in particular is named
 directly after that reasoning: a folding bug there is silent in both
 directions at once (a real skill loses credit, a correctly-spelled word gains
 a false spelling finding), so it gets its own test rather than being folded
@@ -120,10 +119,9 @@ class TestDropPageFurnitureCoverage(unittest.TestCase):
         self.assertEqual(cleaned, ["A\nOnly on page one", "B"])
 
     def test_incrementing_page_numbers_are_recognized_as_furniture(self) -> None:
-        # "Page 1" / "Page 2" is the design contract's own named example and the
-        # single most common real-world case -- an exact-match check alone
-        # (the specification's own given test) never catches it, since the two lines
-        # are not byte-identical.
+        # "Page 1" / "Page 2" is the single most common real-world case -- an
+        # exact-match check alone never catches it, since the two lines are not
+        # byte-identical.
         pages = ["Jane Doe\nPage 1\nBody one", "Jane Doe\nPage 2\nBody two"]
         cleaned = rm_normalize.drop_page_furniture(pages)
         self.assertEqual(cleaned, ["Body one", "Body two"])
@@ -172,10 +170,9 @@ class TestUnlistedBulletGlyphs(unittest.TestCase):
     document and the allowlist is the only thing standing between a bullet
     and being promoted to a role header by `rm_practices._role_candidate_
     lines` -- which is how `dates_on_every_role` came to report 33 roles for
-    a resume that has six. Recognizing a marker STRUCTURALLY is the same
-    choice `ra_acronyms` already makes over a curated list, for the same
-    reason: a hand-written list encodes whatever cases its author happened
-    to meet.
+    a resume that has six. Recognizing a marker STRUCTURALLY rather than
+    relying solely on a curated list avoids encoding only whichever glyphs an
+    author happened to meet.
     """
 
     def test_an_unlisted_symbol_opener_is_a_bullet(self) -> None:

@@ -1,6 +1,6 @@
 """The rule that reads a styled ENTRY TITLE as subordinate to its section.
 
-Split out of `rm_sections` when that module crossed the repo-wide 500-line cap, along the cleanest seam available: this rule needs only
+Kept separate from `rm_sections` along a clean seam: this rule needs only
 the line texts and the heading matches already found, and none of the alias,
 identity or gutter machinery beside it. Keeping it here also keeps
 `rm_sections`' `# fuzz-target` marker sitting on `recognize`, where the
@@ -24,8 +24,7 @@ def demote_subordinate_headings(
 ) -> frozenset[int]:
     """Drop the emphasis headings that would leave a NAMED section empty.
 
-    The defect `tools/parse_fidelity` was built to find, and the first one it
-    found. Every `Emphasis.HEADING` line is a boundary, so a theme that sets
+    Every `Emphasis.HEADING` line is a boundary, so a theme that sets
     each job title in heading type turns every title into a span of its own
     and closes the named section above it on the very next line:
 

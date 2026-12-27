@@ -1,5 +1,5 @@
 {
-  "attribution": "The CATEGORY SET is enumerated by two published résumé exchange schemas: the JSON Resume schema (https://github.com/jsonresume/resume-schema) and the Europass ECV Schema v3.0.0 (https://europass.europa.eu, itself based on the HR-Open Standards and EURES specifications). Neither specifies the English HEADING TEXT that names a section, which is why the aliases below remain a convention of this tool.",
+  "attribution": "The CATEGORY SET is enumerated by two published resume exchange schemas: the JSON Resume schema (https://github.com/jsonresume/resume-schema) and the Europass ECV Schema v3.0.0 (https://europass.europa.eu, itself based on the HR-Open Standards and EURES specifications). Neither specifies the English HEADING TEXT that names a section, which is why the aliases below remain a convention of this tool.",
   "schema_version": 2,
   "canonical": {
     "experience": [

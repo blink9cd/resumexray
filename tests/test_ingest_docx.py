@@ -1,9 +1,7 @@
 """The DOCX ingest path: its real fixtures, and the signals it actually measures.
 
-Split out of `tests/test_ingest.py` once that file crossed the repo-wide
-500-line cap, along the format seam the module itself
-has -- `rm_ingest` dispatches PDF / DOCX / plain text, and the DOCX branch is
-the one with a driven seam of its own.
+Covers the DOCX format branch of `rm_ingest` -- `rm_ingest` dispatches
+PDF / DOCX / plain text, and the DOCX branch has a driven seam of its own.
 
 `_ingest_docx` fills three `LayoutSignals` fields from real python-docx data
 (`has_tables`, `is_image_only`, and `Typography.margins_in`) and leaves two as
@@ -34,8 +32,8 @@ class TestDocxFixtures(unittest.TestCase):
         self.assertEqual(parsed.source_format, "docx")
         self.assertTrue(parsed.typography.applicable)
         self.assertAlmostEqual(parsed.typography.margins_in["left"], 1.25)
-        # Declared, not measured (this task): a DOCX margin comes straight
-        # off section-property metadata, never a bounding-box union, so it
+        # Declared, not measured: a DOCX margin comes straight off
+        # section-property metadata, never a bounding-box union, so it
         # must never render with the PDF path's "measured" wording.
         # assertIs, not assertEqual: two different `StrEnum`s sharing a
         # value (`MarginSource.MEASURED == BasisKind.MEASURED` is True)

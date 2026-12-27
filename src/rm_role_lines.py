@@ -1,16 +1,13 @@
 """How one résumé line is classified: bullet, role header, or date.
 
-**`role_lines` is the answer to "which of these lines are roles", and it is
-here rather than in `rm_practices` for the reason the split below states:
-everything here answers what KIND a line is, and `rm_practices` decides what
-to report about the answers. Two rules narrow the candidates, neither
-subsuming the other -- one reads how a line is SET, the other where it SITS.
+**`role_lines` is the answer to "which of these lines are roles".** Two rules
+narrow the candidates, neither subsuming the other -- one reads how a line is
+SET, the other where it SITS.
 
-Split out of `rm_practices` when that module crossed the 500-line cap. The cut
-is by RESPONSIBILITY, not by size: everything here answers "what kind of line
-is this", while `rm_practices` decides what to report about the answers. The
-`_severity` helper deliberately stayed behind -- it reads configuration, not
-lines.
+This module is separated from `rm_practices` by RESPONSIBILITY: everything
+here answers "what kind of line is this", while `rm_practices` decides what
+to report about the answers. The `_severity` helper lives in `rm_practices`
+because it reads configuration, not lines.
 
 **The cost of getting `is_bullet_line` wrong is asymmetric, and was seen in
 the field.** An undetected bullet is not merely uncounted: `role_candidate_

@@ -7,10 +7,8 @@ No experience section was detected.`, formally indistinguishable from
 `[INFO] dates_on_every_role: Every detected role line carries a date.` --
 the distinction survived only as English prose in the message.
 
-Its own module rather than more of `test_report_ats.py`: that suite asserts
-the five SECTIONS render in every format, and it is near the repo-wide
-file-length cap. This one asserts the FINDING-row convention, which every
-later subcommand's report will copy.
+Companion to `test_report_ats.py`: that suite asserts the five SECTIONS render
+in every format, while this one asserts the FINDING-row convention.
 
 **Every assertion here is paired.** A renderer that stamped the marker on
 every row would satisfy the not-applicable half alone, so each case is

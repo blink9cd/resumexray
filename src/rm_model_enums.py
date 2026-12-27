@@ -1,21 +1,15 @@
 """The shared verdict enums, used across several `rm_model` report groups.
 
-Split out of `rm_model.py` when that module crossed its 500-line cap; see `rm_model`'s own module docstring for the split's
-full rationale and for the design contract (frozen+slots semantics, the
-mutable-dict-field exception, `Literal`-vs-`StrEnum`) that applies uniformly
-across every `rm_model_*` submodule and is stated once there, not repeated
-per file.
-
 This module holds the project's verdict vocabulary rather than any one
 group's own detail -- enums a `rm_model_*` group module reads to describe
 what a check found, not what the group itself measures. Some (`Severity`,
 `Outcome`, `BasisKind`) are already read by more than one group's finding
 type; others are read by a single group today and stay here anyway,
 because giving every verdict enum one shared, dependency-free home -- this
-module imports nothing but the stdlib -- is what keeps the split's import
-graph a DAG: any group module that needs one of them imports it from here,
-never from whichever sibling group happened to define a dataclass that
-also uses it, so no two group modules ever need each other.
+module imports nothing but the stdlib -- is what keeps the import graph a
+DAG: any group module that needs one of them imports it from here, never
+from whichever sibling group happened to define a dataclass that also uses
+it, so no two group modules ever need each other.
 """
 
 from __future__ import annotations

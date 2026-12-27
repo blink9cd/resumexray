@@ -1,16 +1,13 @@
 """The traps about the FILE rather than a page: its permissions, and its structure tags.
 
-Split out of `rm_traps` when the `forbidden_extraction` trap crossed the
-repo-wide 500-line cap there, along the seam the
-other trap modules already use -- `rm_trap_geometry` holds the traps that
-read page geometry, and this holds the ones that read none. Every other
-trap answers from `pages`; these answer from the document's catalog and
-trailer: the `/P` permission record `rm_ingest` decoded, which a parser
-that honors it refuses on before it looks at a page, and the `/MarkInfo`
-and `/StructTreeRoot` a tagged PDF declares, which a screen reader or a
-tag-honoring parser reads INSTEAD of inferring an order from a page.
-`rm_traps.detect_traps` still emits each row in its fixed order; only the
-functions that build them live here.
+`rm_trap_geometry` holds the traps that read page geometry, and this module
+holds the ones that read none. Every other trap answers from `pages`; these
+answer from the document's catalog and trailer: the `/P` permission record
+`rm_ingest` decoded, which a parser that honors it refuses on before it looks
+at a page, and the `/MarkInfo` and `/StructTreeRoot` a tagged PDF declares,
+which a screen reader or a tag-honoring parser reads INSTEAD of inferring an
+order from a page. `rm_traps.detect_traps` still emits each row in its fixed
+order; only the functions that build them live here.
 """
 
 from __future__ import annotations

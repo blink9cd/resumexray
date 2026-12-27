@@ -1,14 +1,13 @@
 """The two traps that read the TEXT layer rather than page geometry or the file.
 
-Split out of `rm_traps` when the `mixed_script_tokens` row crossed the
-repo-wide 500-line cap there, along the seam the other
-trap modules already use: `rm_trap_geometry` reads pages, `rm_trap_permissions`
-reads the file's security record, `rm_trap_hidden` reads the finder's runs,
-and this reads what the pipeline recognized in the normalized text --
-headings that bound no section (`rm_sections`), and tokens that mix scripts
-(`rm_scripts`). Both measure on every format, because every format has a
-text layer, so neither ever abstains. `rm_traps.detect_traps` still emits
-the rows in its fixed order; only the functions that build them live here.
+Each trap module reads one layer: `rm_trap_geometry` reads pages,
+`rm_trap_permissions` reads the file's security record, `rm_trap_hidden` reads
+the finder's runs, and this module reads what the pipeline recognized in the
+normalized text -- headings that bound no section (`rm_sections`), and tokens
+that mix scripts (`rm_scripts`). Both measure on every format, because every
+format has a text layer, so neither ever abstains. `rm_traps.detect_traps`
+still emits the rows in its fixed order; only the functions that build them
+live here.
 """
 
 from __future__ import annotations

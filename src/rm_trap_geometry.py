@@ -1,8 +1,8 @@
 """The traps answered by WHERE the glyphs sit on the page.
 
-Split out of `rm_traps` when it crossed the repo-wide 500-line cap, along the line these four already shared: each asks a question
-about position -- how many columns the glyphs form, whether any sit in the
-header/footer band, and how far down the last page they reach.
+Each trap here asks a question about position -- how many columns the glyphs
+form, whether any sit in the header/footer band, and how far down the last
+page they reach.
 
 `divergent_reading_order` deliberately stays in `rm_traps`. It reads the
 glyphs' ORDER rather than their position, and comparing two readings of the

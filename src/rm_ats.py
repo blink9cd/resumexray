@@ -11,14 +11,11 @@ doing it.
 The structural TRAPS -- what `detect_traps` reports, the catalog of their
 wordings, and the two page-position predicates only they use -- live one
 module over, in `rm_traps`, which imports this one for character recovery.
-They left when the four silently-absent DOCX traps pushed this file past the
-repo-wide 500-line cap, and the seam is by concern
-rather than by size: a trap asks whether the document is SHAPED in a way a
-parser trips over, while what stays here MEASURES it -- parsability,
+The seam is by concern: a trap asks whether the document is SHAPED in a way
+a parser trips over, while what stays here MEASURES it -- parsability,
 typography, links -- and reports the two threshold conventions. Hidden text
-left the same way on 2026-09-05, to `rm_hidden_text`, when the family grew
-from one technique to three and its finder, its two measured thresholds and
-the page background crossed the cap again.
+lives in `rm_hidden_text`, which owns its finder, its two measured thresholds,
+and the page background.
 
 This module owns the POLICY for the findings it still reports -- the two
 threshold conventions; `rm_traps` owns the traps'. Their WORDING, like the
@@ -32,7 +29,7 @@ recognition -- what an email address, a phone number or a URL looks like as
 text -- sits on that same seam one module over, in `rm_text_shapes`, which
 `rm_practices` imports too so the two cannot answer one question differently.
 
-The two thresholds the spec calls conventions rather than standards (minimum
+The two thresholds treated as conventions rather than standards (minimum
 body size and minimum margin) go one step further and are parameters of their
 own check functions, so `--min-font-size` / `--min-margin-inches` can override
 them without this module knowing a CLI exists.
@@ -203,7 +200,7 @@ def measure_typography(pages: Sequence[PdfPage]) -> Typography:
             f"{size:.1f}": histogram[size] for size in sorted(histogram)
         },
         margins_in=rm_margins.tightest_margins_in(pages),
-        # Always MEASURED here (this task): every margin this function reports
+        # Always MEASURED here: every margin this function reports
         # comes from `rm_margins.tightest_margins_in`'s bounding-box union
         # over rendered characters, never from declared page-setup metadata --
         # see `MarginSource`'s own docstring for why a reader needs to know.

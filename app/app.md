@@ -5,20 +5,39 @@ powered by `page_app_kit` (`PageAppLive`), and manages its Finder Quick Action.
 
 ## Usage
 
+Run from the repository root using the project virtual environment:
+
 ```bash
-python app.py --mode check-manifest
-python app.py --mode install-app
-python app.py --mode uninstall-app
-python app.py --mode install-quick-action
-python app.py --mode uninstall-quick-action
+.venv/bin/python app/app.py --mode check-manifest
+.venv/bin/python app/app.py --mode install-app
+.venv/bin/python app/app.py --mode uninstall-app
+.venv/bin/python app/app.py --mode install-quick-action
+.venv/bin/python app/app.py --mode uninstall-quick-action
 ```
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--mode` | (required) | `check-manifest`, `install-app`, `uninstall-app`, `install-quick-action`, or `uninstall-quick-action` |
 | `--python` | this interpreter | `install-app`: Python interpreter baked into the app |
-| `--signing-config` | `~/.config/swift_gate/signing.toml` | `install-app`: signing identity config |
+| `--signing-config` | `~/.config/swift_gate/signing.toml` | `install-app`: optional signing identity config |
 | `--dry-bundle` | none | `install-app`: build and verify the bundle into this folder without installing |
+
+## Signing configuration
+
+A Keychain code-signing identity is optional. When `--signing-config` points to a missing file,
+`install-app` falls back to ad-hoc signing (`-`). To sign with a Keychain identity, create a
+file outside any git checkout (default `~/.config/swift_gate/signing.toml`) containing:
+
+```toml
+identity = "Apple Development: Example (ABCDE12345)"
+```
+
+## Finder Quick Action
+
+After running `--mode install-quick-action`, right-click any `.pdf`, `.docx`, or `.txt` file in
+Finder and choose **Quick Actions > Inspect with ResumeXray**. If the action is hidden, enable
+**Inspect with ResumeXray** under **System Settings > General > Login Items & Extensions >
+Finder** (or **Privacy & Security > Extensions > Finder** on macOS 14).
 
 ## Actions
 

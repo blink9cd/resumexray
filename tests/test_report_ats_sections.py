@@ -1,9 +1,7 @@
 """The METADATA AND RESIDUE section, in every format, and its cross-format parity.
 
-Its own suite rather than more of `test_report_ats.py`, which sits at the
-repo-wide file-length cap. Three things are pinned:
-the section renders in text, markdown and HTML (a section present in one
-format and absent from another is a silent hole -- the class of gap the
+Three things are pinned: the section renders in text, markdown and HTML (a
+section present in one format and absent from another is a silent hole -- the
 HTML renderer once had for Parsability), the values are quoted verbatim
 beneath a violated row and nowhere else, and the JSON payload carries the
 rows and the values as fields.

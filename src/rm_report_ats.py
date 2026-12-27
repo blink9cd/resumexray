@@ -6,48 +6,33 @@ Provides the text, markdown, JSON, and HTML fragment renderers for
 
 The CHECKS table -- `status_label`, `_format_measurement` and
 every `checks_*`/`html_checks` builder -- lives one module over, in
-`rm_report_ats_checks`, split off this file for the identical size reason
-once that table's own rendering pushed this one past the same 500-line cap;
-this module imports the three names it uses (`checks_text`,
-`checks_markdown`, `html_checks`) from there rather than the reverse, which
-is what keeps the import graph a DAG. **There is no FINDINGS section here
-any more**: it used to sit below CHECKS as a full-prose restatement of the
-identical rows, and a post-review correction merged the two once every
-check started emitting a row on every run -- see `rm_report_ats_checks`'s
-own module docstring for the merge rule (status decides how much prose
-survives beside each row).
+`rm_report_ats_checks`; this module imports the three names it uses
+(`checks_text`, `checks_markdown`, `html_checks`) from there rather than the
+reverse, which keeps the import graph a DAG. Every check emits one row in
+CHECKS, with status deciding how much prose survives beside each row (see
+`rm_report_ats_checks`'s module docstring for the rule).
 
 A third sibling, `rm_report_ats_groups`, splits the CHECKS table itself in
 two: `partition` separates the findings this input's format can measure
 from the rest, and `not_measurable_text`/`not_measurable_markdown`/
 `not_measurable_html` render the remainder as a second, grouped section
-immediately below the table, one per format. All three land together with
-`tests/test_report_ats_groups.py`'s cross-format parity assertion rather
-than one format at a time -- the same HTML renderer once silently omitted
-the Parsability section for four reviews before that class of gap had a
-test that could catch it. Its own module for the same size reason, and
-because "which rows this format can even answer" is a different concern
-from "how a measured row renders."
+immediately below the table, one per format. All three are covered by
+`tests/test_report_ats_groups.py`'s cross-format parity assertion so no
+format can silently omit a section. Separating "which rows this format can
+answer" from "how a measured row renders" keeps those concerns independent.
 
 **The three formats are interchangeable views of one report, not three
-designs.** Two of the four remaining detail sections -- Parsability and
-Typography -- are built from ONE row builder each
-(`_parsability_rows`/`_typography_rows`) and then decorated per format,
-because the alternative -- three independent section lists -- is what let
-the HTML renderer omit Parsability entirely while text and markdown
-printed it, unnoticed through four reviews. Hidden text and Links still
-carry three independent per-format bodies (correcting an earlier claim
-that all five once shared a builder);
-`tests/test_report_ats.py`'s per-format parity assertions are what stand in
-for the row-builder guarantee on those two, and what caught markdown's own
-Links gap.
+designs.** Two of the detail sections -- Parsability and Typography -- are
+built from ONE row builder each (`_parsability_rows`/`_typography_rows`) and
+then decorated per format, preventing one format from drifting or omitting a
+section while the others print it. Hidden text and Links carry three
+independent per-format bodies; `tests/test_report_ats.py`'s per-format parity
+assertions stand in for the shared row-builder guarantee on those two.
 
 A fourth sibling, `rm_report_ats_sections`, holds the three sections that
-QUOTE what the file carries -- hidden text, links, and the METADATA AND
-RESIDUE section that landed with it -- split off this file when that third
-section would have crossed the same cap. The hidden-text and links bodies
-moved there unchanged, and the four "not applicable"/"none found" constants
-went with them, imported back here for the sections that stayed.
+QUOTE what the file carries -- hidden text, links, and METADATA AND RESIDUE
+-- along with the four "not applicable"/"none found" constants, imported back
+here for the sections that remain.
 
 Every renderer is a pure function of its input: no timestamps, no absolute
 paths, no duration figures and no unordered iteration, so the same report

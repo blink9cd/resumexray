@@ -1,31 +1,25 @@
 """The CHECKS table's merged DETAIL line: which of message/suggestion a row shows.
 
-Split out of `test_report_ats_checks.py` when that suite reached the
-repo-wide 500-line cap. This group is the bulk of it
-and one coherent claim, which is what made it the seam: for every status,
-the field that must appear paired with the field that must NOT.
+Companion to `test_report_ats_checks.py`, focused on one coherent claim: for
+every status, the field that must appear paired with the field that must NOT.
 
-**A post-review correction folded the old FINDINGS section into CHECKS,
-then a SECOND correction fixed the merge rule itself.** CHECKS used to sit
-above a separate FINDINGS list that restated the same rows in full prose;
-once every check emitted a row on every run, that made every row appear
-twice. The first merge rule was PASS -> row alone, WARN/FAIL -> row plus
-SUGGESTION, N/A -> row plus MESSAGE -- which silently dropped
-`unrecognized_headings`' own message (the only place its offending heading
-NAMES appeared), because that check is a `WARN` with no measurement, not an
-`N/A`. The corrected rule (`rm_report_ats_checks`'s own module docstring):
-PASS -> row alone, regardless of `observed`; any other status with
-`observed` populated -> row plus SUGGESTION; any other status with
-`observed` null -> row plus MESSAGE. `N/A` rows fall into the null-observed
-bucket by construction (no `_not_measured` builder anywhere sets
-`observed`), so this generalizes the original rule rather than replacing it.
-The tests below pin all three outcomes, each paired with the field that must
-not also appear.
+**The three-branch merge rule (`rm_report_ats_checks`'s docstring):**
+CHECKS carries each row's detail inline rather than duplicating rows in a
+separate FINDINGS list. The naive rule -- PASS -> row alone, WARN/FAIL -> row
+plus SUGGESTION, N/A -> row plus MESSAGE -- silently drops
+`unrecognized_headings`'s message (the only place its offending heading NAMES
+appear), because that check is a `WARN` with no measurement, not an `N/A`.
+The rule instead keys on `observed`: PASS -> row alone, regardless of
+`observed`; any other status with `observed` populated -> row plus SUGGESTION;
+any other status with `observed` null -> row plus MESSAGE. `N/A` rows fall into
+the null-observed bucket by construction (no `_not_measured` builder anywhere
+sets `observed`). The tests below pin all three outcomes, each paired with the
+field that must not also appear.
 
-**The standing no-vacuous-test rule applies directly here.** Every
-PASS/INFO/WARN/FAIL/N-A claim is paired with a case proving the renderer can
-produce a DIFFERENT result for a different finding, so a renderer hardcoded
-to one branch could not pass both halves of any pair.
+**Every status assertion here is paired.** Every PASS/INFO/WARN/FAIL/N-A claim
+is paired with a case proving the renderer can produce a DIFFERENT result for a
+different finding, so a renderer hardcoded to one branch could not pass both
+halves of any pair.
 """
 
 from __future__ import annotations
@@ -49,7 +43,7 @@ from tests.checks_grid import detail_prose
 
 
 class TestMergedDetailLine(unittest.TestCase):
-    """The reviewer's own merge rule: STATUS decides how much prose survives.
+    """The detail-line merge rule: STATUS and `observed` decide what prose shows.
 
     Every assertion here is paired with what must NOT appear, so a renderer
     that always shows both fields (or neither) fails at least one half.

@@ -1,14 +1,13 @@
 """Every trap's wording, severity and provenance, held as data away from the logic.
 
-Split out of `rm_traps` so the detection code reads as the list of CONDITIONS
-it is rather than a wall of copy, and so every row's wording sits in one
-reviewable place. The catalogs are keyed by the SAME check id and are meant
-to be read together: `TRAPS` is what a violation says and `PASS_MESSAGES`
+Kept separate from `rm_traps` so the detection code reads as the list of
+CONDITIONS it is rather than a wall of copy, and so every row's wording sits
+in one reviewable place. The catalogs are keyed by the SAME check id and are
+meant to be read together: `TRAPS` is what a violation says and `PASS_MESSAGES`
 what a clean run says, both here; what a check says when it could NOT
 measure -- a format that cannot answer, a page with no text, a second engine
-that could not open the file -- lives beside them in `rm_trap_abstentions`,
-split off when this module crossed the 500-line cap. A check id missing from
-any of them is a row that would render blank.
+that could not open the file -- lives beside them in `rm_trap_abstentions`.
+A check id missing from any of them is a row that would render blank.
 
 **Severity is NOT here.** It lives in `data/traps.json` and reaches
 `detect_traps` as an argument, the way `data/best_practices.json`'s severities
@@ -141,7 +140,7 @@ TRAPS: dict[str, tuple[str, str]] = {
         "Export a tagged PDF: turn on the exporter's \"document structure tags "
         "for accessibility\" option (Word, LibreOffice, Typst and Chrome's "
         "print-to-PDF write them; reportlab, TeX engines and the common online "
-        "résumé builders do not). A tagged file declares the order a screen "
+        "resume builders do not). A tagged file declares the order a screen "
         "reader follows.",
     ),
     # The three hidden-text rows share one shape: a count of RUNS, because
@@ -152,7 +151,7 @@ TRAPS: dict[str, tuple[str, str]] = {
     BACKGROUND_FILL_TEXT: (
         "{} run(s) of text are filled to match the page background, quoted "
         "under HIDDEN TEXT: a reader cannot see them and a parser reads them.",
-        "Remove the concealed text: a machine reads it as part of the résumé, "
+        "Remove the concealed text: a machine reads it as part of the resume, "
         "and employer-side screening treats hidden keywords as an injection.",
     ),
     # Its magnitude is the SIZE, not the run count, so the table reads
@@ -239,7 +238,7 @@ TRAPS: dict[str, tuple[str, str]] = {
 
 #: What each trap says on a genuine clean pass: a trap that RAN and found
 #: nothing must say so as a row of its own, never by being absent
-#:. Every measured trap gets an entry;
+#: Every measured trap gets an entry;
 #: `unrecognized_headings` too, since it is always computed from text,
 #: never `applicable=False`. Its message speaks of BOUNDING, not naming: a
 #: heading matching no alias but bounding its own section passes here, and
@@ -308,9 +307,9 @@ def parse_severities(
     """Turn `data/traps.json`'s `"checks"` mapping into one severity per trap.
 
     Pure, and takes the already-parsed mapping rather than a path, so this
-    module stays importable by a build that ships no filesystem (the browser
-    target the design's section 14 records) and so the validation below is
-    testable without a fixture file.
+    module stays importable by a build that ships no filesystem (e.g., browser
+    WebAssembly runtimes) and so the validation below is testable without a
+    fixture file.
 
     **Both directions of disagreement are refused, and only one of them would
     otherwise be noticed.** A cataloged trap missing from the file raises at

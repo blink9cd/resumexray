@@ -208,7 +208,7 @@ def _full_height_sidebar_page() -> PdfPage:
     set at 14pt leading and the sidebar at 11pt, so `text_rows` groups almost
     every row into one column or the other and the straddle share stays far
     below half. That is precisely why `estimate_columns` reads it as ONE
-    column, measured on the real thing in 2026-09-07's re-measurement.
+    column, matching the real layout measurement.
     """
     chars: list[PdfChar] = []
     for index in range(20):

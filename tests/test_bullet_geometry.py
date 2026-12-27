@@ -25,10 +25,8 @@ Both fixtures are SYNTHETIC (`fixtures/fixture_indentation.py`). No corpus
 document is committable and none is used here; the two reconstruct the shapes
 the corpus measured.
 
-Deliberately NOT about what the REPORT says when detection finds nothing --
-that is `test_quality_no_bullets.py`, which landed first precisely so this
-change lands against a report layer that no longer clears bullets it never
-found.
+Deliberately NOT about what the report says when detection finds nothing --
+this suite pins the geometry-based bullet detection itself.
 """
 
 from __future__ import annotations
@@ -51,11 +49,10 @@ def _markers() -> tuple[list[str], int]:
 
 
 def _detect(name: str) -> tuple[list[str], list[bool]]:
-    """Ingest a PDF fixture and run detection exactly as the quality pipeline does.
+    """Ingest a PDF fixture and run the three-step geometry detection pipeline.
 
-    Mirrors `ra_quality_pipeline.build_quality_report`'s own three steps rather
-    than re-deriving them, so a test that passes here cannot pass against a
-    pipeline that threads the geometry differently.
+    Runs `ingest_source`, `normalize_lines`, and `list_indent_flags` ->
+    `identify_bullets` directly so geometry threading stays pinned end to end.
     """
     markers, indent_min = _markers()
     raw = rm_ingest.ingest_source(_FIXTURES / name)

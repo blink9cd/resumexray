@@ -10,11 +10,6 @@ one direction (recipes import primitives, never the reverse), which is what
 lets a second recipe module exist at all: `fixture_broken_font.py` needs the
 same page geometry without importing the whole registry.
 
-The split also keeps `make_fixtures.py` inside the repo-wide 500-line file
-cap, which it had reached exactly. That cap may be
-lowered but never raised, so extraction is the only lawful way to add a
-recipe once a generator file is full.
-
 Names here are public (no leading underscore) precisely because they cross a
 module boundary; reaching into another module's private names would be the
 smell this split exists to avoid.

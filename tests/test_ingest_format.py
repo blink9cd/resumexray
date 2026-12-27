@@ -1,9 +1,7 @@
 """`rm_ingest_format` -- which capability class a file's bytes belong to.
 
 Magic bytes first, extension as the fallback, and it never raises. Reached
-through `rm_ingest.detect_format`, the re-export every caller uses, so the
-split that gave the subject its own module is invisible here -- which is the
-point of the re-export.
+through `rm_ingest.detect_format`, the public re-export every caller uses.
 """
 
 from __future__ import annotations

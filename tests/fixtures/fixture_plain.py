@@ -1,9 +1,9 @@
 """The plain PDF recipes -- documents drawn straight onto a reportlab canvas.
 
-Split out of `make_fixtures.py` when it crossed the repo-wide 500-line cap, following this directory's own convention of one module
-per specialized generator (`fixture_broken_font`, `fixture_columns`,
-`fixture_headings`). `make_fixtures.py` keeps what it alone can hold: the
-registry that names every fixture, and the CLI that writes them.
+Follows this directory's convention of one module per specialized generator
+(`fixture_broken_font`, `fixture_columns`, `fixture_headings`).
+`make_fixtures.py` keeps what it alone can hold: the registry that names every
+fixture, and the CLI that writes them.
 
 The dependency runs one way, as it does for every sibling here -- this module
 imports primitives from `fixture_common` and never imports the registry.

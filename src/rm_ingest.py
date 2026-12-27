@@ -62,11 +62,11 @@ from .rm_model import (
 )
 from .rm_seams import PdfEncryption, PdfPage
 
-# Re-exported (the `as` form is the explicit re-export idiom, as `rm_seams`
-# does for `read_docx`): every caller reaches format detection as
-# `rm_ingest.detect_format`, and the split that moved it out (see that
-# module's docstring) must not change what this module offers.
+# Re-exported explicitly (as `rm_seams` does for `read_docx`) so every caller
+# reaches format detection as `rm_ingest.detect_format`.
 from .rm_ingest_format import detect_format as detect_format
+from .rm_ingest_format import regular_file_size
+from .rm_metadata_xml import ForbiddenXmlError, create_dtd_guard, feed_dtd_guard
 
 #: Points per inch, for converting pdfminer's native point units to inches.
 _POINTS_PER_INCH = 72.0
@@ -77,6 +77,7 @@ _POINTS_PER_INCH = 72.0
 #: duck a per-entry ratio cap while still being enormous in aggregate.
 MAX_ZIP_RATIO = 100
 MAX_ZIP_BYTES = 50_000_000
+MAX_DOCX_BYTES = MAX_ZIP_BYTES
 MAX_ZIP_ENTRIES = 2048
 
 
@@ -105,10 +106,9 @@ class _TextSeam(Protocol):
     def read_text(path: Path) -> str: ...
 
 
-# `ingest`'s own `seams` parameter stays `object` (the task brief's literal
-# interface), narrowed to one of the three single-method Protocols above via
-# `cast` at each dispatch call site below. A single three-method Protocol was
-# tried and rejected: mypy will not accept the `rm_seams` MODULE as a default
+# `ingest`'s own `seams` parameter stays `object`, narrowed to one of the three
+# single-method Protocols above via `cast` at each dispatch call site below. A
+# single three-method Protocol was tried and rejected: mypy will not accept the `rm_seams` MODULE as a default
 # value for a Protocol-typed parameter whose members are declared
 # `@staticmethod` ("expected class or static method" against a plain
 # module-level function), and separately, `tests/test_ingest.py`'s `Fake`
@@ -131,6 +131,13 @@ def guard_zip(path: Path) -> None:
     named caps, and `ingest` (which calls this before `read_docx`) is what
     collapses every parsing failure, this one included, into `IngestError`.
     """
+    size = regular_file_size(path)
+    if size is None:
+        raise IngestError(f"{path}: not a regular file")
+    if size > MAX_DOCX_BYTES:
+        raise IngestError(
+            f"{path}: archive size {size:,} bytes exceeds the {MAX_DOCX_BYTES:,}-byte cap"
+        )
     with zipfile.ZipFile(path) as archive:
         infos = archive.infolist()
         if len(infos) > MAX_ZIP_ENTRIES:
@@ -154,18 +161,30 @@ def guard_zip(path: Path) -> None:
                 f"{path}: total uncompressed size {total_uncompressed:,} bytes "
                 f"exceeds the {MAX_ZIP_BYTES:,}-byte cap"
             )
-        # Stream-verify actual decompressed bytes so spoofed central-directory
-        # sizes cannot bypass the byte cap.
+        # Stream-verify actual decompressed bytes and reject DOCTYPE/ENTITY in XML parts.
         actual_total = 0
         for info in infos:
+            xml_guard = (
+                create_dtd_guard()
+                if info.filename.lower().endswith((".xml", ".rels"))
+                else None
+            )
             with archive.open(info) as member:
-                while chunk := member.read(65_536):
-                    actual_total += len(chunk)
-                    if actual_total > MAX_ZIP_BYTES:
-                        raise IngestError(
-                            f"{path}: actual uncompressed size exceeds the "
-                            f"{MAX_ZIP_BYTES:,}-byte cap"
-                        )
+                try:
+                    while chunk := member.read(65_536):
+                        actual_total += len(chunk)
+                        if actual_total > MAX_ZIP_BYTES:
+                            raise IngestError(
+                                f"{path}: actual uncompressed size exceeds the "
+                                f"{MAX_ZIP_BYTES:,}-byte cap"
+                            )
+                        xml_guard = feed_dtd_guard(xml_guard, chunk)
+                    feed_dtd_guard(xml_guard, b"", final=True)
+                except ForbiddenXmlError as exc:
+                    raise IngestError(
+                        f"{path}: entry {info.filename!r} contains a forbidden "
+                        "DOCTYPE or ENTITY declaration"
+                    ) from exc
 
 
 def _ingest_pdf_with_pages(
@@ -346,7 +365,7 @@ def _ingest_docx(path: Path, seams: object) -> RawParse:
                 f"{size:.1f}": size_histogram[size] for size in sorted(size_histogram)
             },
             margins_in=margins_in,
-            # DECLARED, never MEASURED (this task): these come straight off
+            # DECLARED, never MEASURED: these come straight off
             # `section.*_margin`, the same declared metadata this function's
             # own docstring already distinguishes from a PDF's bounding-box
             # measurement -- see `MarginSource`'s own docstring for why a

@@ -5,13 +5,12 @@ PDF permission cases (a password versus an owner-only file) live in
 `test_ingest_permissions.py`, each a topic sibling of this module.
 
 The error-path tests drive every malformed-input branch through a faked
-`rm_seams`-shaped object rather than a fixture, per the design contract ("`rm_ingest`
-is tested through a faked `rm_seams`, which is what makes every malformed-input
-branch reachable without a fixture zoo"). The fakes below deliberately use a
-path that does not exist on disk (`Path("x.pdf")`) -- `ingest` must dispatch on
-extension/content without ever requiring the path to be openable when a seam is
-injected, since only the injected seam (never `ingest` itself) is expected to
-touch the filesystem in that case.
+`rm_seams`-shaped object rather than a fixture, which makes every
+malformed-input branch reachable without a fixture zoo. The fakes below
+deliberately use a path that does not exist on disk (`Path("x.pdf")`) --
+`ingest` must dispatch on extension/content without ever requiring the path
+to be openable when a seam is injected, since only the injected seam (never
+`ingest` itself) is expected to touch the filesystem in that case.
 
 A handful of tests run the real parsers against the committed fixtures
 (`tests/fixtures/`), confirming the seam's contract -- and this module's
@@ -268,7 +267,10 @@ class TestEntityExpansionGuard(unittest.TestCase):
         fake_archive = mock.MagicMock()
         fake_archive.__enter__.return_value = fake_archive
         fake_archive.infolist.return_value = fake_entries
-        with mock.patch.object(rm_ingest.zipfile, "ZipFile", return_value=fake_archive):
+        with (
+            mock.patch.object(rm_ingest, "regular_file_size", return_value=100),
+            mock.patch.object(rm_ingest.zipfile, "ZipFile", return_value=fake_archive),
+        ):
             with self.assertRaises(rm_ingest.IngestError) as ctx:
                 rm_ingest.guard_zip(Path("fake.docx"))
         self.assertIn("uncompressed", str(ctx.exception).lower())
@@ -379,9 +381,9 @@ class FuzzIngestTest(unittest.TestCase):
                 parsed = rm_ingest.ingest(path)
             except rm_ingest.IngestError:
                 return
-        # Invariant from the design contract: RawParse.sections is empty at
-        # ingest time (rm_sections populates section spans downstream), so
-        # this stays vacuously true and pins non-overlapping order if populated.
+        # Invariant: RawParse.sections is empty at ingest time (rm_sections
+        # populates section spans downstream), so this stays vacuously true
+        # and pins non-overlapping order if populated.
         for earlier, later in zip(parsed.sections, parsed.sections[1:]):
             self.assertLessEqual(earlier.end, later.start)
 

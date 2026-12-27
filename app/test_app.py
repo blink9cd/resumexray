@@ -1,4 +1,4 @@
-"""Tests for ResumeXray's PageAppLive entry, manifest, and Icon C2 SVGs."""
+"""Tests for ResumeXray's PageAppLive entry, manifest, and app icon SVGs."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def _assert_safe_svg(case: unittest.TestCase, svg_path: Path) -> str:
 
 
 class AppEntryTest(unittest.TestCase):
-    """Manifest validation, entry dispatch, and Icon C2 SVG safety checks."""
+    """Manifest validation, entry dispatch, and app icon SVG safety checks."""
 
     def test_check_manifest_succeeds_and_declares_file_document(self) -> None:
         buf = io.StringIO()

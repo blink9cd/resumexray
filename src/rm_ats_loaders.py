@@ -1,10 +1,8 @@
 """The `ats` check-configuration loaders: each shipped data file, merged with the user's `[checks]`.
 
-Split out of `rm_ats_pipeline` when the two-engine trap's wiring took that
-module past the repo-wide 500-line cap, along the seam
-its own docstring already drew: the pipeline COMPOSES pure stages, and these
-six functions are the one place it READS a file to do so -- `data/sections.
-json` for the section recognizer, and the four check-configuration files
+The `rm_ats_pipeline` module COMPOSES pure stages, and these six functions are
+the one place a data file is READ to do so -- `data/sections.json` for the
+section recognizer, and the four check-configuration files
 (`best_practices.json`, `traps.json`, `typography.json`, and, through
 `rm_rule_basis`, `rule_basis.json`) layered with the user's `[checks]` table
 via `rm_check_config.merge`. Nothing here decides a verdict; each function
@@ -98,11 +96,10 @@ def load_best_practices_checks(
     """Load `data/best_practices.json`'s checks, merged with the user's `[checks]` table.
 
     Unlike traps/typography, best practices has no catalog module: `rm_practices.check`
-    iterates whatever keys the file happens to carry, so
-    nothing validated a shipped row's severity before `rm_check_config.merge`
-    landed (that function's own docstring names the asymmetry this closes).
-    `merge` is therefore this family's ONLY validator, not a second one
-    layered atop an existing `parse_severities` call.
+    iterates whatever keys the file happens to carry, so `rm_check_config.merge`
+    is this family's ONLY validator, not a second one layered atop an existing
+    `parse_severities` call (see `rm_check_config.merge` for the asymmetry this
+    closes).
 
     Every OTHER key in a shipped row (`page_count`'s own `max_pages`, in
     particular) survives untouched: `merge` only understands `severity`/
@@ -161,9 +158,9 @@ def load_trap_enabled(overrides: CheckOverrides) -> dict[str, bool]:
     the same rule to `overrides` too, and returns the effective value either
     layer won.
 
-    The coupling is worth naming: `rule_basis.json` stopped being purely
-    documentation when this landed. Re-grading a check's `kind` now changes
-    what a user is allowed to turn off.
+    The coupling is worth naming: `rule_basis.json` is not purely
+    documentation. Re-grading a check's `kind` changes what a user is allowed
+    to turn off.
     """
     with rm_data_files.reading("traps.json") as path:
         payload = json.loads(path.read_text(encoding="utf-8"))

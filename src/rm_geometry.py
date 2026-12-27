@@ -1,9 +1,7 @@
 """Reading structure off raw PDF page data: rows, their text, boxes, gutters, runs.
 
-Page margins, the row that sets each one, and page size moved to
-`rm_margins` when the word-space rule pushed this file past the 500-line
-cap; that module reads through the mechanics here and shares this
-contract.
+Page margins, the row that sets each one, and page size live in `rm_margins`,
+which reads through the mechanics here and shares this contract.
 
 The mechanism half of `rm_ats`. Everything here answers "where is the ink and
 what color is it"; nothing here decides what any of it *means* -- no

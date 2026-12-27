@@ -1,9 +1,7 @@
 """Partition the CHECKS rows by what this input format can measure.
 
-Its own module rather than more of `rm_report_ats_checks`, which sits near
-the 500-line cap -- the same concern-based seam that split that file off
-`rm_report_ats`. This owns one concern: which rows go above the fold, and how
-the rest are grouped and worded.
+Separated from `rm_report_ats_checks` by concern: this module owns which rows
+go above the fold, and how the rest are grouped and worded.
 
 **The grouping is a property of the CHECK, not of this run.** A row is here
 because `data/rule_basis.json` says its check cannot be measured on this

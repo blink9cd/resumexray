@@ -172,17 +172,16 @@ def rejoin_hyphenation(text: str) -> str:
 def _numeric_template(line: str) -> str:
     """Fold every digit run in `line` to one placeholder, for cross-page comparison.
 
-    Lets an incrementing "Page 1" / "Page 2" footer -- the design contract's own
-    named example, and the single most common real-world page-furniture
-    shape -- be recognized even though the two lines are not byte-identical.
-    This is exact-template matching, not fuzzy similarity: every candidate at
-    a position must fold to the SAME template. That is a deliberately
-    conservative trade, not a free one -- content that legitimately differs
-    only by a number (e.g. "Q1 2020 review" vs "Q2 2021 review" at the same
-    line index on two pages) would also fold together. the design contract accepts
-    that trade explicitly: dropping real content is worse than keeping noise,
-    but a page number recurring at a fixed position is overwhelmingly the
-    common case this guards against.
+    Lets an incrementing "Page 1" / "Page 2" footer -- the single most common
+    real-world page-furniture shape -- be recognized even though the two lines
+    are not byte-identical. This is exact-template matching, not fuzzy
+    similarity: every candidate at a position must fold to the SAME template.
+    That is a deliberately conservative trade, not a free one -- content that
+    legitimately differs only by a number (e.g. "Q1 2020 review" vs "Q2 2021
+    review" at the same line index on two pages) would also fold together. We
+    accept that trade explicitly: dropping real content is worse than keeping
+    noise, but a page number recurring at a fixed position is overwhelmingly
+    the common case this guards against.
     """
     return _DIGIT_RUN.sub("\x00", line)
 

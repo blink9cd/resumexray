@@ -39,7 +39,7 @@ from docx.oxml.ns import qn
 from docx.oxml.xmlchemy import BaseOxmlElement
 from pdfminer.pdfdocument import PDFDocument, PDFEncryptionError
 from pdfminer.pdfparser import PDFParser
-from pdfminer.pdftypes import PDFStream, resolve1
+from pdfminer.pdftypes import PDFStream
 from pdfminer.psparser import PSException
 from pdfminer.utils import PDFDocEncoding
 
@@ -51,7 +51,12 @@ from .rm_metadata_xml import (
     custom_entries,
     xmp_entries,
 )
-from .rm_pdf_limits import PdfLimits, guard_pdf_size, resolve_limits
+from .rm_pdf_limits import (
+    PdfLimits,
+    guard_pdf_size,
+    resolve_limits,
+    safe_resolve1,
+)
 
 
 class PdfMetadata(TypedDict):
@@ -159,7 +164,7 @@ def _info_entries(document: PDFDocument) -> list[MetadataEntry]:
         merged.update(info)
     entries: list[MetadataEntry] = []
     for key, value in merged.items():
-        raw = resolve1(value)
+        raw = safe_resolve1(value)
         if isinstance(raw, bytes):
             entries.append({"name": str(key), "value": decode_pdf_string(raw)})
     return entries
@@ -210,7 +215,7 @@ def _xmp_entries(document: PDFDocument) -> list[MetadataEntry]:
     """
     if "Metadata" not in document.catalog:
         return []
-    stream = resolve1(document.catalog["Metadata"])
+    stream = safe_resolve1(document.catalog["Metadata"])
     if not isinstance(stream, PDFStream):
         return [UNDECODABLE_XMP]
     blob = _bounded_stream_bytes(stream)

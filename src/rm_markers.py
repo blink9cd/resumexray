@@ -1,14 +1,12 @@
 """What a bullet MARKER looks like -- by shape, and by how far it can be trusted.
 
-Split out of `rm_normalize` when that module crossed the repo-wide 500-line
-cap. The cut is by RESPONSIBILITY, not by size:
-`rm_normalize` performs the five text-normalization folds, while everything
-here answers one different question -- given the characters a line opens with,
-is that a list marker? Three consumers already asked it (`rm_normalize`'s own
-detection, `rm_bullets`' marker strip, `rm_role_lines`' role-vs-detail split),
-which is what made the seam visible.
+Separated from `rm_normalize` by RESPONSIBILITY: `rm_normalize` performs the
+five text-normalization folds, while everything here answers one different
+question -- given the characters a line opens with, is that a list marker?
+Three consumers ask it (`rm_normalize`'s own detection, `rm_bullets`' marker
+strip, `rm_role_lines`' role-vs-detail split).
 
-Keeping the scanner in ONE place is the point, and predates this split:
+Keeping the scanner in ONE place is the point:
 `opens_with_symbol_marker` and `symbol_marker_length` are two questions asked
 of the same scan -- *does this line open with a marker* and *where does its
 text begin* -- and they must never answer differently.

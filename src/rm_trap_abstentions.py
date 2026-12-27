@@ -1,11 +1,8 @@
 """What each trap says when it could NOT measure: the abstention catalogs.
 
-Split out of `rm_trap_catalog` when the union of two landings -- the
-hidden-text family's three rows and the two-engine trap -- took that module
-past the repo-wide 500-line cap. The seam is the one
-its own docstring drew: `TRAPS` and `PASS_MESSAGES` are what a check says
-when it RAN, and stay there; the three catalogs here are what it says when
-it could not, each for a different reason a reader acts on differently:
+`rm_trap_catalog` holds `TRAPS` and `PASS_MESSAGES` -- what a check says when
+it RAN; this module holds the three catalogs for what a check says when it
+could NOT measure, each for a different reason a reader acts on differently:
 
 * `NOT_MEASURED` -- this FORMAT supplies none of the data the check reads,
   and a PDF export (or a `.docx`) would;

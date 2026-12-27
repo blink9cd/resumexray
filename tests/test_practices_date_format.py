@@ -2,21 +2,18 @@
 
 Its own module because it is a REGRESSION for one specific branch, kept
 findable by that branch's name rather than folded into the general
-`rm_practices` suites. (It was first split off when `test_practices.py`
-stood at exactly the 500-line cap; that suite has since been decomposed,
-so the cap is no longer the reason this module exists.)
+`rm_practices` suites.
 
 `_check_consistent_date_format` and `_check_reverse_chronological` are
 structurally identical for this shape: both start from a count of
 recognized dated things and both must answer "there was nothing to compare"
 with `Outcome.NOT_MEASURED`, not `Outcome.CLEAN`. `_check_reverse_
-chronological` was corrected for its own `len(dated) < 2` branch earlier in
-this same branch's history; `_check_consistent_date_format`'s `len(examples)
-== 0` branch was missed, and kept affirming "dates use a single consistent
-format" for a document holding no recognized dates at all -- five of the
-nine shipped `samples/` inputs take exactly this path, `clean_resume.pdf`
-among them (its `2021-2026` dates match none of `rm_role_lines.
-DATE_FORMAT_PATTERNS`).
+chronological` handles `len(dated) < 2` with `Outcome.NOT_MEASURED`;
+`_check_consistent_date_format`'s `len(examples) == 0` branch previously kept
+affirming "dates use a single consistent format" for a document holding no
+recognized dates at all -- five of the nine shipped `samples/` inputs take
+exactly this path, `clean_resume.pdf` among them (its `2021-2026` dates match
+none of `rm_role_lines.DATE_FORMAT_PATTERNS`).
 """
 
 from __future__ import annotations

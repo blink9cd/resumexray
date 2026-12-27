@@ -1,10 +1,9 @@
 """One `AtsFinding` per STATUS word, and the empty report that carries them.
 
-Shared by `test_report_ats_checks.py` and `test_report_ats_detail_line.py`,
-which split apart when the first reached the repo-wide 500-line cap. Both halves assert on the same CHECKS table, so both
-need the same finding set -- the `tests/ats_pages.py` and
-`tests/host_isolation.py` convention, and why these names are public here
-while they were underscore-private as one suite's own helpers.
+Shared by `test_report_ats_checks.py` and `test_report_ats_detail_line.py`.
+Both assert on the same CHECKS table, so both need the same finding set --
+the `tests/ats_pages.py` and `tests/host_isolation.py` convention, and why
+these names are public here rather than underscore-private helpers.
 
 The set is named for what it IS rather than counted, so adding a status
 word does not strand a stale number in a docstring.

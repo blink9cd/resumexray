@@ -30,15 +30,19 @@ from pdfminer.pdfdocument import PDFDocument, PDFEncryptionError
 from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
 from pdfminer.pdfpage import PDFPage
 from pdfminer.pdfparser import PDFParser
-from pdfminer.pdftypes import dict_value, list_value, resolve1
+from pdfminer.pdftypes import dict_value, list_value
 from pdfminer.psparser import PSLiteral
 
-from .rm_pdf_limits import ParseBudget, PdfLimits, guard_pdf_size, resolve_limits
+from .rm_pdf_limits import (
+    ParseBudget,
+    PdfLimits,
+    guard_pdf_size,
+    resolve_limits,
+    safe_resolve1,
+)
 from .rm_seams_fonts import FontVerticalMetrics, MetricsAggregator, cap_line
 
-# Re-exported, not merely imported: the seam is injected WHOLESALE -- callers
-# pass `seams=rm_seams` and reach for `seams.read_docx` -- so splitting the
-# DOCX half into its own module must not change what this one offers.
+# Re-exported so callers passing `seams=rm_seams` reach every seam reader directly.
 from .rm_seams_docx import read_docx as read_docx
 from .rm_seams_metadata import read_docx_metadata as read_docx_metadata
 from .rm_seams_metadata import read_pdf_metadata as read_pdf_metadata
@@ -284,7 +288,7 @@ def _build_page(
     paths = [item for item in everything if isinstance(item, LTCurve)]
     links: list[dict[str, str]] = []
     for entry in list_value(annots):
-        link = _extract_link(dict_value(resolve1(entry)))
+        link = _extract_link(dict_value(safe_resolve1(entry)))
         if link is not None:
             links.append(link)
     return {
@@ -362,7 +366,7 @@ def _read_encryption(document: PDFDocument) -> PdfEncryption:
             "accessibility_extract_permitted": True,
         }
     _document_id, encrypt = document.encryption
-    raw_p = resolve1(encrypt.get("P")) if isinstance(encrypt, dict) else None
+    raw_p = safe_resolve1(encrypt.get("P")) if isinstance(encrypt, dict) else None
     if isinstance(raw_p, int) and not isinstance(raw_p, bool):
         extract, accessibility = decode_permissions(raw_p)
     else:

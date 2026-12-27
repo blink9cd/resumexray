@@ -204,9 +204,9 @@ _FUZZ_STATS: dict[str, int] = {
     "mismatches": 0,
 }
 
-#: Floors, deliberately well under the measured rate (recorded in the task
-#: report) so an ordinary hypothesis or strategy change cannot trip them, while
-#: a regression to the zero-findings state fails loudly.
+#: Floors, deliberately well under the measured rate so an ordinary hypothesis
+#: or strategy change cannot trip them, while a regression to the zero-findings
+#: state fails loudly.
 _FUZZ_FLOORS = {
     "examples": 50,
     "findings": 20,

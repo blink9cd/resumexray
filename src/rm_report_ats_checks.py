@@ -1,19 +1,11 @@
 """The CHECKS table: one merged row per `ats` finding, every format.
 
-Split out of `rm_report_ats.py` once this table's rendering pushed that
-module past the 500-line cap -- the same concern-based seam
-`rm_ats`/`rm_traps` already uses: this file owns exactly the CHECKS table, a compact
-row per `AtsFinding`, while `rm_report_ats.py` keeps the four narrative
-detail sections (PARSABILITY, TYPOGRAPHY, HIDDEN TEXT, LINKS) and the
-format dispatch this table plugs into.
+This file owns the CHECKS table -- a compact row per `AtsFinding` -- while
+`rm_report_ats.py` owns the narrative detail sections (PARSABILITY,
+TYPOGRAPHY, HIDDEN TEXT, LINKS) and the format dispatch this table plugs into.
 
-**CHECKS absorbed the old FINDINGS section.** Originally CHECKS was a summary
-ABOVE a still-separate FINDINGS list. Once every check emitted a row on every
-run, that made FINDINGS a second, full-length restatement of the same rows
-CHECKS already showed -- `narrow_margin_top` appeared as a table row AND as a
-full prose line, for every check, every run. Merging them and letting
-STATUS/OBSERVED decide how much of the row's own prose survives alongside it
-ensures nothing is said twice and nothing actionable is dropped:
+**STATUS and OBSERVED decide how much prose survives beside each row**, so
+nothing is said twice and nothing actionable is dropped:
 
 - `PASS` -- the row alone, regardless of `observed`. `multi_column
   1 column  == 1 column  PASS` already says everything; `finding.message`
@@ -62,8 +54,7 @@ is stable; the roster is not, and it is one `grep` away.
 
 `NOT_APPLICABLE_TAG` is OWNED here, not in `rm_report_ats.py`: that module
 imports the CHECKS-table functions FROM here, so a reverse import would be
-a cycle -- see `rm_model`'s own module docstring on why every split in this
-project keeps the import graph a DAG.
+a cycle and break the acyclic import graph.
 """
 
 from __future__ import annotations

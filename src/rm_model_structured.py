@@ -1,11 +1,10 @@
 """The structured-parse types: what an `ats` report says it RECOGNIZED.
 
-The model half of `rm_structured`, split from it for the reason every
-`rm_model_*` module exists: `rm_model_ats.AtsReport` carries a
-`StructuredParse`, and the builder imports `rm_role_lines`, which imports
-`rm_model` -- so holding the types beside the builder made a cycle. Types
-here, recognition there, matching how `rm_model_ats` holds `AtsFinding` while
-`rm_traps` builds them.
+The model half of `rm_structured`, kept separate to preserve an acyclic
+import graph: `rm_model_ats.AtsReport` carries a `StructuredParse`, and the
+builder imports `rm_role_lines`, which imports `rm_model` -- so holding the
+types beside the builder would create a cycle. Types here, recognition there,
+matching how `rm_model_ats` holds `AtsFinding` while `rm_traps` builds them.
 
 **Nothing in this module infers anything, and the absent fields are the
 point.** There is no `name`, no start/end date pair and no education or

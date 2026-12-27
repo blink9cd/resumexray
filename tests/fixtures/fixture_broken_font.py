@@ -6,15 +6,13 @@ Every other recipe in `make_fixtures.py` is canvas *drawing* -- coordinates,
 sizes, colors. This one is font *embedding*: it reaches into how reportlab
 writes a subset TrueType font's PDF objects, a different concern with a
 different failure mode, and one that has to be verified with a different
-tool. Keeping it apart also leaves the recipe registry inside the
-repo-wide file-length cap (see `fixture_common`'s docstring).
+tool.
 
 A PDF stores glyph *codes*; a `/ToUnicode` CMap is the only thing telling a
 text extractor which character each code means. Remove it and a viewer still
 renders the correct glyphs -- the embedded font maps code to outline -- while
-every extractor is left guessing. That is exactly the defect the design contract
-names: "text that looks correct to a human but extracts as unusable character
-codes."
+every extractor is left guessing: text that looks correct to a human but
+extracts as unusable character codes.
 
 Producing it takes BOTH halves. reportlab always writes a `/ToUnicode`
 (`reportlab.pdfbase.ttfonts.TTFont.addObjects`), and under its default
@@ -26,8 +24,7 @@ falling back to a standard encoding would still recover the text.
 Verified against poppler's `pdffonts`, whose `uni` column reports `/ToUnicode`
 presence directly: `yes` for a normal reportlab TrueType embed, `no` for this
 one. `pdfminer` then yields `(cid:N)` for every glyph, which is the signal
-`rm_ats.measure_char_recovery` counts. The recorded tool output is in the
-task report.
+`rm_ats.measure_char_recovery` counts.
 
 The embedded face is the one reportlab ships inside its own package, so the
 fixture depends on the pinned dependency rather than on a font installed on

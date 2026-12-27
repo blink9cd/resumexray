@@ -13,8 +13,7 @@ text pass, which is precisely the regression the merge rule's own tests
 exist to catch.
 
 Lives here rather than in one suite because the grid is rendered by one
-function and asserted on by more than one file, and because
-`test_report_ats_checks.py` sits close enough to the repo-wide 500-line cap that carrying a shared helper inline pushed it over.
+function and asserted on by more than one file.
 """
 
 from __future__ import annotations

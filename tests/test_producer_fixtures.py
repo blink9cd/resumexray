@@ -32,8 +32,7 @@ These do:
   `tex_resume.pdf`, set to US Letter, so the two are like for like.
 
 What the Typst fixture measured beside the TeX one, and the three producer
-facts it pins, are in `tests/test_producer_typst.py`, split out when this
-file crossed the 500-line cap.
+facts it pins, live in `tests/test_producer_typst.py`.
 
 **These tests pin PROPERTIES, not bytes.** A TeX Live upgrade moves the
 committed PDF's bytes -- the engine version is in its `/Producer` string and

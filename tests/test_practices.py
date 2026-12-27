@@ -1,15 +1,13 @@
 """`rm_practices` -- best-practice convention checks driven by data.
 
-The specification's own tests are included verbatim, together with the
-two groups that read the check CONFIG rather than the checks themselves:
-that a per-check disable is first-class, and that a violation names its
-offenders.
+Core smoke tests together with the two groups that read the check CONFIG rather
+than the checks themselves: that a per-check disable is first-class, and that a
+violation names its offenders.
 
 **The check-by-check discrimination tests live in
-`test_practices_discriminate.py`.** They moved there when this suite
-reached the repo-wide 500-line cap; that module's
-docstring carries the reasoning for why they exist at all, which is that
-two of the specification's three tests cannot fail for the reason they name.
+`test_practices_discriminate.py`.** That module's docstring carries the
+reasoning for why they exist: a smoke check that only asserts a check_id
+reached the output cannot fail for the reason it names.
 
 Every input is built by `tests/practices_inputs.py`, shared with that
 module rather than duplicated.

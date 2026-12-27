@@ -14,13 +14,10 @@ for the same list, and because it is where a `source_format` crosses into
 a roster key (its own docstring says why that crossing belongs in one
 place).
 
-**Split out of `rm_ats_pipeline` when the roster post-pass doubled it and
-that module crossed the repo-wide 500-line cap**. The
-seam is the one the second function's existence exposed: composing the
-pipeline is a different job from stamping what the declarations say about
-what it produced, and the two stamping passes belong beside each other
-because they read one file's two columns and must agree about which rows
-exist.
+Composing the pipeline in `rm_ats_pipeline` is a separate job from stamping
+what the declarations say about what it produced, and the two stamping passes
+belong beside each other because they read one file's two columns and must
+agree about which rows exist.
 
 The catalog below lives here for the same reason: it is what the
 applicability pass rewrites a row's wording FROM, and it is assembled from

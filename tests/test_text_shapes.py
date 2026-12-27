@@ -230,8 +230,8 @@ class TestUrlSpansAreCaseInsensitive(unittest.TestCase):
 class TestEmailAndPhoneSpans(unittest.TestCase):
     """`email_spans`/`phone_spans`: the span-returning siblings of `has_email`/`has_phone`.
 
-    Added for `ra_terms.frequency_tokens`, which needs
-    to know WHERE a contact-shaped run sits, not merely whether one exists.
+    Supports callers that need to know WHERE a contact-shaped run sits, not
+    merely whether one exists.
     """
 
     def test_email_spans_locates_the_whole_address(self) -> None:

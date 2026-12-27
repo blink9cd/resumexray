@@ -1,15 +1,13 @@
 """Does a piece of text NAME a section? -- the alias half of `rm_sections`.
 
-Split out when `rm_sections` crossed the repo-wide 500-line cap, along the seam the module already had: everything here answers one
-question about one STRING -- "which canonical section, if any, does this
-name?" -- and knows nothing about lines, spans, documents or geometry. The
-other half builds spans out of the answers.
+Everything here answers one question about one STRING -- "which canonical
+section, if any, does this name?" -- and knows nothing about lines, spans,
+documents or geometry. `rm_sections` builds spans out of the answers.
 
-That is why the split is this one and not another. `recognize` grew a second
-route in (a heading recovered from page geometry rather than from its own
-line), and both routes ask this same question of different text: the whole
-line, then the line's leading gutter-separated block. A matcher that is a
-function of text alone can be asked twice without knowing why.
+That pure-matcher boundary is deliberate: `recognize` has two routes in (a
+line's whole text, and a line's leading gutter-separated block recovered from
+page geometry), and both ask this same question of different text. A matcher
+that is a function of text alone can be asked twice without knowing why.
 
 Pure: every input arrives as an argument and nothing here reads a file. The
 CLI edge loads `data/sections.json` once and passes its `"canonical"` mapping

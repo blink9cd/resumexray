@@ -11,9 +11,8 @@ running the tool over the three inputs BEFORE the roster reached
 produced. Deriving it from a run of the wired code would make the
 behavior-preservation test a tautology, which is the one thing this file
 exists not to be. Re-capture it only from a deliberate, reviewed verdict
-change -- never to make a red run green. It sits in a sibling module because
-this file reached the repo-wide line cap; the roster `_MATRIX` below stays
-here, because it is the gate.
+change -- never to make a red run green. The captured table sits in a sibling
+module; the roster `_MATRIX` below stays here, because it is the gate.
 """
 
 from __future__ import annotations
@@ -28,9 +27,9 @@ from src import rm_ats_pipeline, rm_ats_stamps, rm_ingest, rm_rule_basis, rm_tra
 from src.rm_model import AtsFinding, AtsReport, Outcome
 from tests.applicability_rows import EXPECTED_ROWS
 
-#: check id -> the formats it can be measured on. The design's section 3.1,
-#: restated here on purpose: this file is the gate, so deriving it from the
-#: data file it gates would assert only that a file equals itself.
+#: check id -> the formats it can be measured on. Restated here on purpose:
+#: this file is the gate, so deriving it from the data file it gates would
+#: assert only that a file equals itself.
 _MATRIX: dict[str, frozenset[str]] = {
     "multi_column": frozenset({"pdf"}),
     "broken_font_encoding": frozenset({"pdf"}),
@@ -176,7 +175,7 @@ def _findings_before_applicability(fmt: str) -> Sequence[AtsFinding]:
 
 
 class TestTheDeclaredRoster(unittest.TestCase):
-    """`data/rule_basis.json` must say what the design's own table says."""
+    """`data/rule_basis.json` must match the declared format matrix."""
 
     def test_the_data_file_matches_the_matrix(self) -> None:
         self.assertEqual(rm_rule_basis.check_formats(), _MATRIX)
@@ -204,10 +203,10 @@ class TestTheThreeInputsAreOneResume(unittest.TestCase):
 
 
 class TestTheSentinelGate(unittest.TestCase):
-    """Spec 4.6: the families already agree with the roster, before the pass."""
+    """The families already agree with the roster, before the post-pass."""
 
     def test_rows_are_not_measured_for_exactly_the_unlisted_checks(self) -> None:
-        """The sentinel gate (spec 4.6): the families already agree with the roster.
+        """The sentinel gate: the families already agree with the roster.
 
         Runs the real pipeline over the same resume content in each format and
         reads the assembled list BEFORE `apply_applicability`, so a check that

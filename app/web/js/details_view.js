@@ -157,7 +157,7 @@ function renderHiddenText(doc, report) {
     const tech = Array.isArray(run.techniques) ? run.techniques.join(", ") : "";
     ul.appendChild(
       el(doc, "li", {}, [
-        `Page ${run.page}: "${run.text}" (${tech} — ${run.detail})`,
+        `Page ${run.page}: "${run.text}" (${tech}: ${run.detail})`,
       ]),
     );
   }
@@ -298,7 +298,7 @@ function renderMetadataAndResidue(doc, report, onStripMetadata) {
       : "None";
   residueWrap.appendChild(
     el(doc, "p", { class: "small-note" }, [
-      `DOCX Residue — Insertions: ${residue.tracked_insertions}, Deletions: ${residue.tracked_deletions}, Comments: ${commentText}`,
+      `DOCX Residue: Insertions: ${residue.tracked_insertions}, Deletions: ${residue.tracked_deletions}, Comments: ${commentText}`,
     ]),
   );
   if (residue.hidden_runs.length > 0) {

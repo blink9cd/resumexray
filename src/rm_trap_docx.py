@@ -1,14 +1,12 @@
 """The two traps that read a DOCX's own objects: layout tables, floating text boxes.
 
-Split out of `rm_traps` when the `structure_tags` row crossed the repo-wide
-500-line cap there, along the seam the other trap
-modules draw: `rm_trap_geometry` reads pages, `rm_trap_permissions` reads
-the file's catalog, `rm_trap_text` reads the normalized text, and this
-reads the two measurements only `rm_ingest`'s DOCX path can make -- a
-table count and one word count per anchored text box -- which a PDF
-cannot supply (it stores no such objects) and plain text cannot carry.
-`rm_traps.detect_traps` still emits each row in its fixed order; only the
-functions that build them live here.
+Each trap module reads one layer: `rm_trap_geometry` reads pages,
+`rm_trap_permissions` reads the file's catalog, `rm_trap_text` reads the
+normalized text, and this module reads the two measurements only `rm_ingest`'s
+DOCX path can make -- a table count and one word count per anchored text box --
+which a PDF cannot supply (it stores no such objects) and plain text cannot
+carry. `rm_traps.detect_traps` still emits each row in its fixed order; only
+the functions that build them live here.
 """
 
 from __future__ import annotations

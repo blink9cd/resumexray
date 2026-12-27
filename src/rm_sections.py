@@ -5,24 +5,20 @@
 the CLI edge loads that file once and passes its `"canonical"` mapping in,
 per this project's "pure stages take their data as arguments" constraint.
 
-Whether a piece of TEXT names a section is `rm_section_aliases`' question,
-split out when this module crossed the 500-line cap; this one turns those
-answers into spans over a document. `recognize` asks it twice per line --
-of the line, then of the line's leading gutter-separated block -- which is
-what a matcher that is a function of text alone makes possible.
+Whether a piece of TEXT names a section is `rm_section_aliases`' question;
+this module turns those answers into spans over a document. `recognize` asks
+it twice per line -- of the line, then of the line's leading gutter-separated
+block -- which is what a matcher that is a function of text alone makes
+possible.
 
 `SectionSpan.start`/`.end` here are LINE INDICES into the caller's own
 `lines` sequence, not character offsets into `RawParse.text`. `end` is
 EXCLUSIVE -- one past the section's last line -- so spans are contiguous and
 non-overlapping: `earlier.end <= later.start` always holds for any input
 (proven for arbitrary text by the property test `test_fuzz_recognize` in
-`tests/test_sections_fuzz.py`, the design contract). Note: `rm_model.SectionSpan`'s
-own docstring describes `start`/`end` as character offsets into `RawParse.
-text`; that predates this task's pinned design (this module's `lines:
-Sequence[str]` signature has no character-offset mapping to produce a
-char-offset span from). Flagged rather than silently reconciled --
-correcting `rm_model.py`'s docstring is outside this task's
-file list.
+`tests/test_sections_fuzz.py`). Note: `rm_model.SectionSpan`'s docstring
+describes `start`/`end` as character offsets into `RawParse.text`, whereas
+this module's `lines: Sequence[str]` signature produces line-index spans.
 """
 
 from __future__ import annotations

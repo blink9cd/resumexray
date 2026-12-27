@@ -289,9 +289,9 @@ class TestAtsReportRendering(unittest.TestCase):
                 self.assertIn("page size: 8.50in x 11.00in", rendered)
 
     def test_declared_margins_are_labeled_declared_not_measured(self) -> None:
-        # The DOCX path (this task): `margin_source` is DECLARED, and the
-        # TYPOGRAPHY block must say so rather than reusing the PDF path's
-        # "measured" label on a number nothing measured.
+        # The DOCX path: `margin_source` is DECLARED, and the TYPOGRAPHY block
+        # must say so rather than reusing the PDF path's "measured" label on a
+        # number nothing measured.
         report = AtsReport(
             findings=(),
             parsability=Parsability(extractable_ratio=1.0, blocks_found={}),

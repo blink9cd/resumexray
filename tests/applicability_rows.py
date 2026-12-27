@@ -25,9 +25,8 @@ engines read every word of the clean sample, so its message quotes nothing
 -- and the format abstention on the two formats that have one reading and
 no second engine.
 
-Lives beside the suite rather than in it for the reason `checks_grid.py`
-gives for its own existence: the suite sits at the repo-wide 500-line cap, and a data table this size is the part of it that
-is written out on purpose and read, not code that needs to be near its
+Lives beside the suite rather than in it because a data table this size is
+written out on purpose and read, not code that needs to be near its
 assertions. The name is public because it crosses a module boundary; the
 suite's `_MATRIX` stays private and stays there, because that one is the
 gate itself.

@@ -1,8 +1,8 @@
 """The injected I/O boundary around `python-docx`.
 
-Split out of `rm_seams` when it crossed the repo-wide 500-line cap, along the only seam that was ever really there: one half wraps
-`pdfminer.six` and the other wraps `python-docx`, and they share nothing but
-the contract they both keep.
+Kept separate from `rm_seams` along the library boundary: `rm_seams` wraps
+`pdfminer.six` and this module wraps `python-docx`, sharing only the contract
+they both keep.
 
 **That contract, restated because it is what makes this module worth
 isolating:** no library object crosses out of here. Everything returned is a
@@ -10,8 +10,7 @@ plain `dict`/`list`/`str`/`int`/`float`, so `rm_ingest` can be tested against
 a hand-built dict and a same-language browser port stays possible.
 
 `rm_seams` re-exports `read_docx`, because the seam is injected wholesale --
-callers pass `seams=rm_seams` and reach for `seams.read_docx` -- so the split
-must not change what that object offers.
+callers pass `seams=rm_seams` and reach for `seams.read_docx`.
 """
 
 from __future__ import annotations

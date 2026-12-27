@@ -1,9 +1,8 @@
 """The injected I/O boundary around `pypdf`: the SECOND PDF text engine.
 
-Split from `rm_seams` along the seam that module already uses for its DOCX
-and metadata readers, and re-exported from it, so a caller injecting the
-seam wholesale still finds every reader in one place. `pypdf` is here for
-one reason: `rm_trap_engines` compares two independent extractors' readings
+Re-exported from `rm_seams` alongside its DOCX and metadata readers, so a
+caller injecting the seam wholesale still finds every reader in one place.
+`pypdf` is here for one reason: `rm_trap_engines` compares two independent extractors' readings
 of the same page, and pdfminer -- the engine every other check reads
 through -- can only ever be one of them. `pypdf` is pure Python with no
 required dependency, so it installs under browser WebAssembly runtimes, and

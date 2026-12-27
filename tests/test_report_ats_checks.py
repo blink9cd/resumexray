@@ -1,27 +1,22 @@
 """The merged CHECKS table: one row per finding, its STATUS and OBSERVED columns.
 
-Its own module rather than more of `test_report_ats.py`, mirroring the seam
-`test_report_ats_applicable.py` already used for the same reason (that
-suite's own docstring): the CHECKS table is a big enough addition to carry
-its own suite rather than crowd an already-large one. It drives the table
-both through `ra_report.render` end to end (`rm_report_ats.py`'s own
-dispatch contract) AND directly against `rm_report_ats_checks`, the leaf
-module the table's own builders live in (split off `rm_report_ats.py` for
-the identical file-length reason once this table pushed it over the cap).
+Companion to `test_report_ats.py`, mirroring the seam
+`test_report_ats_applicable.py` uses. It drives the table both through
+`ra_report.render` end to end (`rm_report_ats.py`'s dispatch contract) AND
+directly against `rm_report_ats_checks`, the leaf module holding the table's
+builders.
 
-**The merged DETAIL line beneath a row is `test_report_ats_detail_line.py`**,
-which moved out when this suite reached the 500-line cap; that module's
-docstring carries the merge rule and the two corrections behind it. What
-stays here is the row itself: its status word, the measurement columns, the
-page suffix, and what a malformed finding renders as.
+**The merged DETAIL line beneath a row lives in
+`test_report_ats_detail_line.py`**; that module's docstring carries the merge
+rule. What stays here is the row itself: its status word, the measurement
+columns, the page suffix, and what a malformed finding renders as.
 
-**The standing no-vacuous-test rule applies directly here.** A test
-asserting "every check appears" passes trivially if the check list is
-empty, so every set-based assertion below pins the ACTUAL id set, never
-merely "the set is non-empty" -- and every PASS/INFO/WARN/FAIL/N-A claim is
-paired with a case proving the renderer can produce a DIFFERENT status for a
-different finding, so a renderer hardcoded to one label could not pass both
-halves of any pair.
+**Every set and status assertion here is non-vacuous.** A test asserting
+"every check appears" passes trivially if the check list is empty, so every
+set-based assertion below pins the ACTUAL id set, never merely "the set is
+non-empty" -- and every PASS/INFO/WARN/FAIL/N-A claim is paired with a case
+proving the renderer can produce a DIFFERENT status for a different finding,
+so a renderer hardcoded to one label could not pass both halves of any pair.
 
 The findings themselves are built by `tests/ats_check_findings.py`, shared
 with the detail-line module rather than duplicated.

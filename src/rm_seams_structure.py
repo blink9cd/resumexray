@@ -2,11 +2,8 @@
 
 Beside `rm_seams_metadata` because it is the same kind of read: the catalog
 and trailer, no page interpreted, another open of the file on the terms
-that module records. Its own module rather than a function in `rm_seams`
-because that file sat at the repo-wide 500-line cap
-when the `structure_tags` row landed on 2026-09-05; `rm_seams` re-exports
-both names, since the seam is injected wholesale and a caller reaches for
-`seams.read_pdf_structure`.
+that module records. `rm_seams` re-exports both names, since the seam is
+injected wholesale and a caller reaches for `seams.read_pdf_structure`.
 """
 
 from __future__ import annotations
@@ -16,9 +13,7 @@ from typing import TypedDict
 
 from pdfminer.pdfdocument import PDFDocument, PDFEncryptionError
 from pdfminer.pdfparser import PDFParser
-from pdfminer.pdftypes import resolve1
-
-from .rm_pdf_limits import PdfLimits, guard_pdf_size, resolve_limits
+from .rm_pdf_limits import PdfLimits, guard_pdf_size, resolve_limits, safe_resolve1
 
 
 class PdfStructure(TypedDict):
@@ -56,6 +51,8 @@ def read_pdf_structure(path: Path, *, limits: PdfLimits | None = None) -> PdfStr
         except PDFEncryptionError:
             return {"marked": False, "struct_tree_root": False}
         catalog = document.catalog
-        mark_info = resolve1(catalog.get("MarkInfo"))
-        marked = isinstance(mark_info, dict) and bool(resolve1(mark_info.get("Marked")))
+        mark_info = safe_resolve1(catalog.get("MarkInfo"))
+        marked = isinstance(mark_info, dict) and bool(
+            safe_resolve1(mark_info.get("Marked"))
+        )
         return {"marked": marked, "struct_tree_root": "StructTreeRoot" in catalog}

@@ -1,13 +1,8 @@
 """The `ats` JSON payload's shape, where the human renderings group and it does not.
 
-the design contract: grouping is a HUMAN-rendering concern. A JSON consumer gets
-one flat, ordered array, plus the two fields it would otherwise have to
-re-derive -- which formats a check can be measured on, and which format was
-actually read.
-
-Its own module rather than more of `test_report_ats.py`: that suite sits at
-the repo-wide file-length cap, which is the same reason
-`test_report_ats_applicable.py` split off from it before this did.
+Grouping is a HUMAN-rendering concern. A JSON consumer gets one flat, ordered
+array, plus the two fields it would otherwise have to re-derive -- which
+formats a check can be measured on, and which format was actually read.
 
 **These read a report the PIPELINE built, never a hand-assembled one.**
 `AtsFinding.applies_to` is stamped by `rm_ats_pipeline` and defaults to `()`

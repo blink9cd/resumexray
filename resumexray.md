@@ -12,15 +12,15 @@ Offline ATS resume forensics inspector and cross-format comparison CLI.
 ## Usage
 
 ```text
-python resumexray.py --mode check --input RESUME [--format FORMAT] [--output PATH]
+.venv/bin/python resumexray.py --mode check --input RESUME [--format FORMAT] [--output PATH]
                     [--min-font-size PT] [--min-margin-inches IN]
                     [--config PATH] [--strict]
 
-python resumexray.py --mode diff --before BEFORE --after AFTER [--format FORMAT]
+.venv/bin/python resumexray.py --mode diff --before BEFORE --after AFTER [--format FORMAT]
                     [--output PATH] [--min-font-size PT] [--min-margin-inches IN]
                     [--config PATH]
 
-python resumexray.py --mode selfcheck [--format FORMAT] [--output PATH]
+.venv/bin/python resumexray.py --mode selfcheck [--format FORMAT] [--output PATH]
                     [--config PATH]
 ```
 

@@ -17,12 +17,12 @@ Synthetic, PII-free hand-verification inputs and committed expected outputs for
 Run from the repository root and compare stdout against the committed output
 files:
 
-```text
-python resumexray.py --mode check --input samples/messy_two_column.pdf --format text
-python resumexray.py --mode check --input samples/messy_two_column.pdf --format json
-python resumexray.py --mode check --input samples/clean_single.pdf --format text
-python resumexray.py --mode check --input samples/clean_single.pdf --format json
-python resumexray.py --mode check --input samples/draft_resume.docx --format text
-python resumexray.py --mode diff --before samples/draft_resume.docx --after samples/clean_single.pdf --format text
-python resumexray.py --mode diff --before samples/draft_resume.docx --after samples/clean_single.pdf --format json
+```bash
+.venv/bin/python resumexray.py --mode check --input samples/messy_two_column.pdf --format text    # -> samples/check_messy_two_column.txt
+.venv/bin/python resumexray.py --mode check --input samples/messy_two_column.pdf --format json    # -> samples/check_messy_two_column.json
+.venv/bin/python resumexray.py --mode check --input samples/clean_single.pdf --format text        # -> samples/check_clean_single.txt
+.venv/bin/python resumexray.py --mode check --input samples/clean_single.pdf --format json        # -> samples/check_clean_single.json
+.venv/bin/python resumexray.py --mode check --input samples/draft_resume.docx --format text       # -> samples/check_draft_resume.txt
+.venv/bin/python resumexray.py --mode diff --before samples/draft_resume.docx --after samples/clean_single.pdf --format text  # -> samples/diff_draft_to_clean.txt
+.venv/bin/python resumexray.py --mode diff --before samples/draft_resume.docx --after samples/clean_single.pdf --format json  # -> samples/diff_draft_to_clean.json
 ```

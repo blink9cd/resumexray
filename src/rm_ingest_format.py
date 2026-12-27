@@ -1,15 +1,15 @@
 """Which capability class a file belongs to, read from its bytes before its name.
 
-Split out of `rm_ingest` when that module crossed the repo-wide 500-line cap, along the seam its own docstring already drew: this
-answers "what IS this file" and `rm_ingest` answers "what does it say".
-Nothing here opens a document parser, raises `IngestError` or builds a
-`RawParse`, which is what makes the boundary a real one rather than a line
-count -- and why `rm_ingest` re-exports `detect_format` unchanged, so no
-caller has to know the split happened.
+This module answers "what IS this file", while `rm_ingest` answers "what does
+it say". Nothing here opens a document parser, raises `IngestError` or builds
+a `RawParse`, which is why the boundary is separate -- and `rm_ingest`
+re-exports `detect_format` unchanged for callers.
 """
 
 from __future__ import annotations
 
+import os
+import stat
 from pathlib import Path
 
 #: How many bytes of a file's start `detect_format` reads to sniff its magic
@@ -45,6 +45,44 @@ def _looks_like_html(head: bytes) -> bool:
     return any(lowered.startswith(marker) for marker in _HTML_MARKERS)
 
 
+def regular_file_size(path: Path) -> int | None:
+    """Return `path`'s byte size if it is a regular file, or `None` for non-regular entries.
+
+    Opens with `O_NONBLOCK` and `O_NOCTTY` so FIFOs and device nodes cannot
+    hang the caller before `fstat` inspects `st_mode`. `OSError` propagates
+    for missing or unreadable paths.
+    """
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_NOCTTY", 0)
+        | getattr(os, "O_BINARY", 0)
+    )
+    fd = os.open(path, flags)
+    try:
+        st = os.fstat(fd)
+        return st.st_size if stat.S_ISREG(st.st_mode) else None
+    finally:
+        os.close(fd)
+
+
+def _read_head_regular(path: Path) -> bytes:
+    """Read up to `_SNIFF_BYTES` from `path` without blocking on non-regular files."""
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_NOCTTY", 0)
+        | getattr(os, "O_BINARY", 0)
+    )
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return b""
+        return os.read(fd, _SNIFF_BYTES)
+    finally:
+        os.close(fd)
+
+
 def detect_format(path: Path) -> str:
     """Return `"pdf" | "docx" | "ole2" | "text" | "html"` for `path`, by magic bytes then extension.
 
@@ -58,11 +96,10 @@ def detect_format(path: Path) -> str:
     denied, or (in `ingest`'s own error-path tests) a seam-injected path that
     is never meant to touch the filesystem -- detection degrades to the
     extension alone rather than failing. Reporting "this path is unreadable"
-    is `ingest`'s job (`IngestError`, the design contract), not this function's.
+    is `ingest`'s job (`IngestError`), not this function's.
     """
     try:
-        with path.open("rb") as handle:
-            head = handle.read(_SNIFF_BYTES)
+        head = _read_head_regular(path)
     except OSError:
         head = b""
     if head.startswith(_PDF_MAGIC):

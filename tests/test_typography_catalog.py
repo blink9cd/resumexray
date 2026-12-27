@@ -36,7 +36,7 @@ class CatalogTests(unittest.TestCase):
 
 
 class DeclaredMarginCatalogTests(unittest.TestCase):
-    """The DECLARED variant (this task): margins only -- `small_body_font` has none."""
+    """The DECLARED variant: margins only -- `small_body_font` has none."""
 
     def test_declared_catalogs_cover_exactly_the_four_margin_checks(self) -> None:
         self.assertEqual(set(rm_typography_catalog.TYPOGRAPHY_DECLARED), _MARGIN_IDS)

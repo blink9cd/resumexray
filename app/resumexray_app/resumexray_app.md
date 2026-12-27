@@ -8,7 +8,7 @@ envelope to stdout.
 ## Usage
 
 ```bash
-python resumexray_app.py --action selfcheck --request samples/selfcheck.request.json
+../../.venv/bin/python resumexray_app.py --action selfcheck --request samples/selfcheck.request.json
 ```
 
 | Option | Default | Meaning |

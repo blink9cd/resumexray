@@ -1,12 +1,9 @@
 """`_format_measurement`: the shared number+unit formatter behind the CHECKS table.
 
-Split out of `test_report_ats_checks.py` once this task's own INFO-status-word
-additions pushed that file over the repo-wide 500-line cap -- the same file-length reason that split `test_report_ats_checks.py` off
-`test_report_ats.py` in the first place (that file's own module docstring).
 This formatter is a pure leaf function with no dependency on the CHECKS
-table's shared fixtures (`_PASS_MEASURED` and friends), which is what makes
-it the cleanly-severable piece: `TestChecksTableCarriesTheMeasurement`, which
-exercises the identical function THROUGH the rendered table, stays behind in
+table's shared fixtures (`_PASS_MEASURED` and friends), which makes it cleanly
+testable in isolation: `TestChecksTableCarriesTheMeasurement`, which exercises
+the identical function THROUGH the rendered table, lives in
 `test_report_ats_checks.py` since it needs those fixtures.
 """
 

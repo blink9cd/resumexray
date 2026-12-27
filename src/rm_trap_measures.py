@@ -1,8 +1,7 @@
 """What a page MEASURES, separated from what a trap CONCLUDES from it.
 
-Split out of `rm_traps` when that module crossed the repo-wide 500-line cap, and along a seam worth having for its own sake: every
-function here is a pure measurement over page data, answering a question of
-fact with no notion of a threshold, a severity, or a finding. The thresholds
+Every function here is a pure measurement over page data, answering a question
+of fact with no notion of a threshold, a severity, or a finding. The thresholds
 that judge these numbers stay in `rm_traps` beside the traps that apply them,
 because a measurement and the line drawn through it are different decisions
 with different evidence behind them.
@@ -11,8 +10,7 @@ That also makes these the cheapest things in the project to test: each takes
 plain `PdfPage` data and returns a number or a bool.
 
 `rm_traps` re-exports every public name here, so `rm_traps.estimate_columns`
-and friends keep working -- the split is an internal one, and callers were
-not asked to care.
+and friends remain available on `rm_traps`.
 """
 
 from __future__ import annotations
@@ -67,7 +65,7 @@ def estimate_columns(chars: Sequence[PdfChar], page_width: float) -> int:
     share is then the second gate.
 
     **A partial-height side block is deliberately NOT a column** -- decided
-    2026-09-05 from measurement, not left over. On the 354-document layout
+    from measurement, not left over. On the 354-document layout
     corpus this counted columns on 1 rendering, while three CSS themes float a
     short block beside the body and a second engine reads those in a different
     order. Two widenings were measured against every theme. Counting rows
@@ -84,13 +82,12 @@ def estimate_columns(chars: Sequence[PdfChar], page_width: float) -> int:
     them in another order -- is `divergent_reading_order`'s finding, and with
     its measure corrected it reports the two whose stream order differs.
 
-    **A FULL-HEIGHT sidebar is not one either, and that decision is
-    2026-09-07's** -- re-measured because the reading above named the wrong
-    gate for most of those themes. Their gutter never exists: across every
-    rendering of the nine seed documents the widest page-wide empty band ANY
-    page reaches is 0.3pt in `caffeine`, 0.7pt in `macchiato`, 19.3pt in
-    `elegant` and 32.7pt in `even`, all under the share this constant asks
-    for, so `rows_straddling` is never consulted and the row-grouping
+    **A FULL-HEIGHT sidebar is not one either** -- re-measured because the
+    reading above named the wrong gate for most of those themes. Their gutter
+    never exists: across every rendering of the nine seed documents the widest
+    page-wide empty band ANY page reaches is 0.3pt in `caffeine`, 0.7pt in
+    `macchiato`, 19.3pt in `elegant` and 32.7pt in `even`, all under the share
+    this constant asks for, so `rows_straddling` is never consulted and the
     argument above does not apply to them. `orbit` is the one that reaches the
     second gate and is refused there: a real 54.0pt gutter on every first
     page, its two sides overlapping vertically over 0.79 to 0.965 of the
@@ -107,7 +104,7 @@ def estimate_columns(chars: Sequence[PdfChar], page_width: float) -> int:
     (similarity 0.899 to 0.972). On the natural discriminator -- how far the
     gutter's two sides overlap vertically -- `orbit` (0.79-0.965) does not
     separate from `paper` (0.875-0.893) at all; only a second, fitted
-    parameter does, by 0.05. That is 2026-09-05's non-separation reached from
+    parameter does, by 0.05. That is the same non-separation reached from
     a new direction, so the answer stands: this counts columns, and
     `divergent_reading_order` measures the damage (all nine `orbit` seeds,
     0.652-0.888).

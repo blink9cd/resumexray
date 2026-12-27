@@ -68,7 +68,7 @@ class TestColumns(unittest.TestCase):
     ) -> None:
         # The CSS-sidebar shape from the layout corpus: a header spanning the
         # whole width, then a short block beside the body. Pinned as ONE column
-        # by decision (2026-09-05), not oversight -- see `estimate_columns`:
+        # by decision, not oversight -- see `estimate_columns`:
         # two widened rules were measured across 354 renderings and neither
         # told this block from a role-header table or a contact block.
         chars = list(
@@ -92,7 +92,7 @@ class TestColumns(unittest.TestCase):
         # HAS a real gutter and both sides run the full text height -- it is a
         # genuine two-column layout by eye -- and is still one column, because
         # the two sides share no baseline grid and so almost never land in the
-        # same row. Pinned as a DECISION (2026-09-07), not an oversight: the
+        # same row. Pinned as a DECISION, not an oversight: the
         # rule's reach was re-measured over 198 renderings and only 18 of the 93
         # reading-order-damaged ones leave a page-wide gutter for any threshold
         # here to act on, while 14 undamaged ones do. What a sidebar costs a

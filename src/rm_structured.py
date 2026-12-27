@@ -5,9 +5,8 @@ this check fired, that one abstained. None of them states what was actually
 recovered, so nothing downstream can score the recognition itself. This
 module exposes that: which sections were named and where they end, which
 lines were read as roles and what each carries, which contact values were
-found. `tools/parse_fidelity` compares it against the JSON Resume source the
-layout corpus is rendered FROM, which is how a parse-fidelity number gets a
-real denominator instead of an invented one.
+found. Comparing this output against a known ground-truth source gives
+parse-fidelity evaluation a real denominator instead of an invented one.
 
 **It adds no recognition of its own, and that is the whole discipline.**
 Every field below comes from a recognizer that already ships and is already

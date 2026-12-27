@@ -1,8 +1,7 @@
 """The resume whose word-processor SCAFFOLDING is the trap, not its words.
 
-Split out when `fixture_samples.py` crossed the repo-wide 500-line cap, following this directory's convention of one module
-per specialized generator (`fixture_columns`, `fixture_broken_font`,
-`fixture_headings`).
+Follows this directory's convention of one module per specialized generator
+(`fixture_columns`, `fixture_broken_font`, `fixture_headings`).
 
 Its sibling `fixture_columns` holds the documents whose COLUMNS are the
 point; this holds the one whose TEMPLATE is. Both exist for the same reason:

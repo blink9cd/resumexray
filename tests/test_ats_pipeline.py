@@ -57,8 +57,8 @@ class TestAtsFindingsAsAtsFindings(unittest.TestCase):
     """
 
     def test_a_disabled_check_is_reported_not_applicable(self) -> None:
-        # The reviewer's own reproduction: turning a check OFF must not make
-        # `ats --strict` fail the run on it.
+        # Regression: turning a check OFF must not make `ats --strict` fail
+        # the run on it.
         config = {"contact_block_complete": {"severity": "fail", "enabled": False}}
         findings = rm_practices.check(_bare_raw_parse(), [], config)
         self.assertEqual(len(findings), 1)

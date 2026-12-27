@@ -1,19 +1,15 @@
 """The detail sections that QUOTE what the file carries: hidden text, links, metadata.
 
-Split out of `rm_report_ats.py` when the METADATA AND RESIDUE section would
-have pushed that module past the repo-wide 500-line cap, along the seam the three sections share: each renders a list of values
-read off the document verbatim -- a white run, a URL-shaped run, an author
-field -- below a heading, in three human formats, and each has a "could not
-run" state that must never read as "ran and found nothing". `rm_report_ats`
-keeps the CHECKS table, the two measurement sections and the format
-dispatch, and imports these bodies from here; the import runs one way.
+These three sections share one seam: each renders a list of values read off
+the document verbatim -- a white run, a URL-shaped run, an author field --
+below a heading, in three human formats, and each has a "could not run" state
+that must never read as "ran and found nothing". `rm_report_ats` owns the
+CHECKS table, the two measurement sections and the format dispatch, and
+imports these bodies from here; the import runs one way.
 
-**Hidden text and links moved unchanged.** Their per-format bodies are the
-ones `tests/test_report_ats.py` pins byte for byte, carried here rather than
-rewritten, so a reader comparing the two modules' histories finds the same
-strings. They still carry three independent per-format bodies each
-(`rm_report_ats`'s own docstring records why that is tolerated there, and
-which test stands in for the shared-builder guarantee).
+**Hidden text and links carry three independent per-format bodies each**,
+pinned byte for byte by `tests/test_report_ats.py` (see `rm_report_ats`'s
+docstring for which parity assertions stand in for a shared builder).
 
 **The metadata section is built from ONE row set and ONE value list, then
 decorated per format.** `_quoted_values` is the format-neutral builder --

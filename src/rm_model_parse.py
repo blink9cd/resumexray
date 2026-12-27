@@ -1,15 +1,10 @@
 """Parse output: what `rm_ingest` hands every later stage.
 
-Split out of `rm_model.py`; see that module's docstring for the split's full
-rationale and for the design contract (frozen+slots semantics, the
-mutable-dict-field exception, `Literal`-vs-`StrEnum`) shared by every
-`rm_model_*` submodule, stated once there rather than repeated here.
-
-This group has no dependency on any sibling `rm_model_*` module -- it is one
-of the split's leaves. `LayoutSignals`, `Typography` and `SectionSpan` are
-read by `RawParse` below (within this file); one group over,
-`rm_model_ats.AtsReport` also reads `Typography` from here, since font/page
-geometry is parse output rather than an ATS-specific measurement.
+This group is a leaf of the `rm_model_*` import DAG, depending only on
+`rm_model_enums`. `LayoutSignals`, `Typography` and `SectionSpan` are read by
+`RawParse` below (within this file); one group over, `rm_model_ats.AtsReport`
+also reads `Typography` from here, since font/page geometry is parse output
+rather than an ATS-specific measurement.
 """
 
 from __future__ import annotations

@@ -1,9 +1,7 @@
 """Documents whose TYPOGRAPHY or geometry is the point, not their words.
 
-Split out when `fixture_samples.py` and `make_fixtures.py` both crossed the
-repo-wide 500-line cap, following this directory's own
-convention of one module per specialized generator (`fixture_broken_font`,
-`fixture_headings`).
+Follows this directory's convention of one module per specialized generator
+(`fixture_broken_font`, `fixture_headings`).
 
 Keeping the pair together is the reason this module is worth having rather
 than being two arbitrary halves. They look identical on the rendered page and

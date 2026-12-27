@@ -159,7 +159,7 @@ export function renderCompareView(doc, { beforePath, afterPath, diff }) {
           el(doc, "strong", {}, [formatCheckTitle(item.check_id)]),
           " ",
           el(doc, "code", { class: "muted" }, [item.check_id]),
-          ` — ${sideLabel} (${String(item.source_format).toUpperCase()} check)`,
+          ` · ${sideLabel} (${String(item.source_format).toUpperCase()} check)`,
         ]),
       );
     }

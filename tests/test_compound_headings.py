@@ -177,11 +177,10 @@ class TestSelfDirectedLearningNamesASection(unittest.TestCase):
     **`projects` rather than `education`, and the reason is behavioral, not
     a matter of which word reads better.** The first part wins where the
     halves differ, so this choice decides how the whole block is graded.
-    `education` sits in `ra_acronyms._EXEMPT_SECTIONS` because it holds
-    RECORDS -- a degree, a school, dates -- and filing a block of
-    accomplishment bullets there suppresses its acronym findings outright.
-    A self-directed-learning section is prose bullets, so it wants the
-    grading `projects` gets: acronyms scanned, verb openings checked.
+    `education` holds RECORDS -- a degree, a school, dates -- and filing a
+    block of accomplishment bullets there treats it like credentials rather
+    than prose. A self-directed-learning section is prose bullets, so it wants
+    the grading `projects` gets.
 
     Two aliases, not a family. `continuing education` and `professional
     development` are deliberately absent: both read as formal and

@@ -1,16 +1,13 @@
 """`rm_practices` check-by-check: the same code path reaching the OPPOSITE result.
 
-Split out of `test_practices.py` when that suite reached the repo-wide
-500-line cap. This group is the bulk of it, and it is
-one coherent claim, which is what made it the seam: for every check, a real
-violation and a genuine pass, distinguished by outcome and severity rather
-than by "the row exists."
+Companion to `test_practices.py`, focused on one coherent claim: for every
+check, a real violation and a genuine pass, distinguished by outcome and
+severity rather than by "the row exists."
 
-**Why that claim needs its own suite.** The specification's own tests (kept in
-`test_practices.py`) are structurally weak alone -- one filters on
-`if f.configured_severity`, which is always true, so it proves only that a
-check_id reached the output. Every test here is the sibling that proves the
-check actually discriminated.
+**Why that claim needs its own suite.** The smoke tests in `test_practices.py`
+are structurally weak alone -- one filters on `if f.configured_severity`, which
+is always true, so it proves only that a check_id reached the output. Every
+test here is the sibling that proves the check actually discriminated.
 
 Non-vacuousness was checked by hand for every group here (deliberate
 mutation, observing red).

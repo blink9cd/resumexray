@@ -1,4 +1,4 @@
-"""Targeted regression tests for Round 2 review findings across core modules."""
+"""Targeted regression tests for edge cases across core modules."""
 
 from __future__ import annotations
 

@@ -1,9 +1,8 @@
 """The Typst fixture beside the pdfTeX one: the same résumé through a different engine.
 
-`tests/test_producer_fixtures.py` holds the corpus's foreign-producer files
-and the reason each exists; this module is the Typst half, split out when
-that file crossed the 500-line cap. It reads the same committed binaries
-and adds nothing that runs a producer.
+`tests/test_producer_fixtures.py` holds the corpus's other foreign-producer
+files and the reason each exists; this module is the Typst companion. It reads
+the same committed binaries and adds nothing that runs a producer.
 
 `typst_resume.pdf` is Typst -- the Rust engine the developer résumé
 toolchain is moving to (`modern-cv`, `alta-typst`) -- compiling the SAME
