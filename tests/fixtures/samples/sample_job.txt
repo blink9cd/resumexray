@@ -1,0 +1,18 @@
+Senior Data Analyst
+Example Corp -- Remote
+
+About the role
+We are hiring an analyst to own reporting for a growing product line.
+
+Requirements:
+- Python
+- SQL
+- data visualization
+- stakeholder communication
+- forecasting models
+
+Preferred:
+- mentoring junior analysts
+- reporting dashboards
+
+To apply, write to jobs@example.com.

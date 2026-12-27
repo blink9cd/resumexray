@@ -1,0 +1,133 @@
+{
+  "attribution": "The CATEGORY SET is enumerated by two published résumé exchange schemas: the JSON Resume schema (https://github.com/jsonresume/resume-schema) and the Europass ECV Schema v3.0.0 (https://europass.europa.eu, itself based on the HR-Open Standards and EURES specifications). Neither specifies the English HEADING TEXT that names a section, which is why the aliases below remain a convention of this tool.",
+  "schema_version": 2,
+  "canonical": {
+    "experience": [
+      "experience",
+      "work",
+      "work experience",
+      "professional experience",
+      "employment",
+      "employment history",
+      "career history",
+      "work history",
+      "professional background",
+      "positions held",
+      "where i've worked",
+      "what i've done",
+      "relevant experience"
+    ],
+    "education": [
+      "education",
+      "academic background",
+      "academic history",
+      "academic qualifications",
+      "qualifications",
+      "training"
+    ],
+    "skills": [
+      "skills",
+      "technical skills",
+      "core competencies",
+      "competencies",
+      "areas of expertise",
+      "key skills",
+      "toolkit",
+      "what i know",
+      "expertise",
+      "proficiencies",
+      "technical proficiencies"
+    ],
+    "contact": [
+      "contact",
+      "contact details",
+      "contact information",
+      "get in touch",
+      "how to reach me",
+      "personal details"
+    ],
+    "summary": [
+      "summary",
+      "profile",
+      "objective",
+      "about me",
+      "professional summary",
+      "career summary",
+      "executive summary",
+      "profile summary"
+    ],
+    "certifications": [
+      "certifications",
+      "certification",
+      "certificates",
+      "certificate",
+      "licenses",
+      "licences",
+      "credentials"
+    ],
+    "awards": [
+      "awards",
+      "award",
+      "honors",
+      "honours",
+      "recognition"
+    ],
+    "publications": [
+      "publications",
+      "publication",
+      "papers",
+      "published work"
+    ],
+    "projects": [
+      "projects",
+      "project",
+      "side projects",
+      "personal projects",
+      "portfolio",
+      "independent learning",
+      "self-study"
+    ],
+    "interests": [
+      "interests",
+      "interest",
+      "hobbies",
+      "activities",
+      "personal interests",
+      "extracurricular activities"
+    ],
+    "languages": [
+      "languages",
+      "language",
+      "language skills",
+      "spoken languages"
+    ],
+    "references": [
+      "references",
+      "reference",
+      "referees",
+      "referee"
+    ],
+    "volunteer": [
+      "volunteer",
+      "volunteering",
+      "volunteer experience",
+      "volunteer work",
+      "community involvement",
+      "community service"
+    ]
+  },
+  "bullet_markers": [
+    "•",
+    "▪",
+    "●",
+    "◦",
+    "‣",
+    "⁃",
+    "·",
+    "–",
+    "—",
+    "-",
+    "*"
+  ],
+  "bullet_indent_min_spaces": 2
+}

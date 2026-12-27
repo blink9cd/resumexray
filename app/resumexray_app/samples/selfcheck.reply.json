@@ -1,0 +1,30 @@
+{
+  "data": {
+    "data_files": {
+      "best_practices.json": true,
+      "metadata.json": true,
+      "rule_basis.json": true,
+      "sections.json": true,
+      "traps.json": true,
+      "typography.json": true
+    },
+    "dependencies": {
+      "pdfminer.six": {
+        "available": true,
+        "version": "20260107"
+      },
+      "pypdf": {
+        "available": true,
+        "version": "6.21.4"
+      },
+      "python-docx": {
+        "available": true,
+        "version": "1.2.0"
+      }
+    },
+    "ok": true,
+    "python_version": "3.12.0"
+  },
+  "ok": true,
+  "schema": 1
+}

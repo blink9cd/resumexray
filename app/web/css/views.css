@@ -1,0 +1,368 @@
+/* ResumeXray view-specific styles: findings cards, parser stream, margin box,
+   font histogram, data tables, Compare Mode, and Settings modal. Uses only
+   custom properties declared in css/app.css. */
+
+.pill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pill-btn,
+.summary-pill {
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.pill-btn {
+  cursor: pointer;
+}
+
+.pill-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.findings-list,
+.movements-list,
+.format-only-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.finding-card,
+.movement-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.finding-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.badge-fail {
+  background: var(--fail-soft);
+  color: var(--fail);
+}
+
+.badge-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.badge-info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.badge-pass {
+  background: var(--pass-soft);
+  color: var(--pass);
+}
+
+.badge-na {
+  background: var(--na-soft);
+  color: var(--na);
+}
+
+.basis-pill {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--panel-alt);
+  color: var(--muted);
+}
+
+.finding-metrics {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.finding-fix {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--panel-alt);
+  border-left: 3px solid var(--accent);
+  font-size: 13px;
+}
+
+.parser-grid,
+.details-grid,
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.card-wide {
+  grid-column: 1 / -1;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.engine-toggle {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.parser-stream {
+  margin: 8px 0 0;
+  padding: 10px 10px 10px 36px;
+  background: var(--panel-alt);
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  max-height: 460px;
+  overflow: auto;
+}
+
+.margin-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  text-align: center;
+}
+
+.margin-edge {
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--panel-alt);
+  font-size: 12px;
+}
+
+.margin-edge.is-narrow {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.margin-top {
+  grid-column: 2;
+}
+
+.margin-left {
+  grid-column: 1;
+}
+
+.margin-page {
+  grid-column: 2;
+  padding: 16px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.margin-right {
+  grid-column: 3;
+}
+
+.margin-bottom {
+  grid-column: 2;
+}
+
+.hist-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 54px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.hist-track {
+  height: 10px;
+  background: var(--panel-alt);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.hist-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.delta-negative {
+  color: var(--fail);
+  font-weight: 700;
+}
+
+.delta-positive {
+  color: var(--pass);
+  font-weight: 700;
+}
+
+.compare-header {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-bottom: 12px;
+}
+
+.compare-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--panel-alt);
+}
+
+.slot-label,
+.muted {
+  color: var(--muted);
+}
+
+.small-note {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+body.is-settings-window .settings-overlay {
+  position: static;
+  background: transparent;
+  padding: 16px;
+  align-items: flex-start;
+}
+
+body.is-settings-window .settings-card {
+  width: 100%;
+  max-height: none;
+}
+
+.settings-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  width: min(520px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.checks-fieldset {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.settings-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.inline-warning {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.inline-error {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--fail-soft);
+  color: var(--fail);
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.inline-info {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--info-soft);
+  color: var(--info);
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.empty-state {
+  color: var(--muted);
+  padding: 14px 0;
+}
+
+@media (max-width: 900px) {
+  .single-workspace,
+  .parser-grid,
+  .details-grid,
+  .compare-grid,
+  .compare-header {
+    grid-template-columns: 1fr;
+  }
+}

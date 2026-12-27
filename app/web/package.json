@@ -1,0 +1,19 @@
+{
+  "name": "resumexray-app-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ResumeXray desktop app UI: vanilla HTML, CSS, and ES modules served inside a native webview via an OS-agnostic host bridge.",
+  "scripts": {
+    "test": "node --experimental-test-coverage --test-coverage-include=\"js/**/*.js\" --test-coverage-include-all --test-coverage-exclude=\"tests/**\" --test-coverage-branches=100 --test-coverage-lines=100 --test-coverage-functions=100 --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "globals": "17.11.0",
+    "html-validate": "11.10.0",
+    "jsdom": "30.0.1",
+    "prettier": "3.9.6",
+    "stylelint": "17.14.1"
+  }
+}

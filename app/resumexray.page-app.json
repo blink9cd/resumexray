@@ -1,0 +1,131 @@
+{
+  "name": "resumexray",
+  "display_name": "ResumeXray",
+  "icon": "./icon/app-icon.svg",
+  "small_icon": "./icon/app-icon-small.svg",
+  "web_root": "./web",
+  "web_include": ["index.html", "css", "js"],
+  "document": {
+    "kind": "file",
+    "new_title": "Open Resume"
+  },
+  "accept_extensions": [".pdf", ".docx", ".txt"],
+  "quick_action": {
+    "title": "Inspect with ResumeXray",
+    "utis": [
+      "com.adobe.pdf",
+      "org.openxmlformats.wordprocessingml.document",
+      "public.plain-text"
+    ]
+  },
+  "python_floor": [3, 12],
+  "root": "..",
+  "settings_menu": true,
+  "doctor_action": "selfcheck",
+  "actions": {
+    "check": {
+      "command": [
+        "{python}",
+        "-I",
+        "./resumexray_app/resumexray_app.py",
+        "--action",
+        "check",
+        "--request",
+        "{request}"
+      ],
+      "timeout_seconds": 120,
+      "cancelable": true
+    },
+    "diff": {
+      "command": [
+        "{python}",
+        "-I",
+        "./resumexray_app/resumexray_app.py",
+        "--action",
+        "diff",
+        "--request",
+        "{request}"
+      ],
+      "timeout_seconds": 180,
+      "cancelable": true
+    },
+    "export": {
+      "command": [
+        "{python}",
+        "-I",
+        "./resumexray_app/resumexray_app.py",
+        "--action",
+        "export",
+        "--request",
+        "{request}"
+      ],
+      "timeout_seconds": 120,
+      "cancelable": false
+    },
+    "get-settings": {
+      "command": [
+        "{python}",
+        "-I",
+        "./resumexray_app/resumexray_app.py",
+        "--action",
+        "get-settings",
+        "--request",
+        "{request}"
+      ],
+      "timeout_seconds": 30,
+      "cancelable": false
+    },
+    "load-sample": {
+      "command": [
+        "{python}",
+        "-I",
+        "./resumexray_app/resumexray_app.py",
+        "--action",
+        "load-sample",
+        "--request",
+        "{request}"
+      ],
+      "timeout_seconds": 120,
+      "cancelable": true
+    },
+    "save-settings": {
+      "command": [
+        "{python}",
+        "-I",
+        "./resumexray_app/resumexray_app.py",
+        "--action",
+        "save-settings",
+        "--request",
+        "{request}"
+      ],
+      "timeout_seconds": 30,
+      "cancelable": false
+    },
+    "selfcheck": {
+      "command": [
+        "{python}",
+        "-I",
+        "./resumexray_app/resumexray_app.py",
+        "--action",
+        "selfcheck",
+        "--request",
+        "{request}"
+      ],
+      "timeout_seconds": 30,
+      "cancelable": false
+    },
+    "strip-metadata": {
+      "command": [
+        "{python}",
+        "-I",
+        "./resumexray_app/resumexray_app.py",
+        "--action",
+        "strip-metadata",
+        "--request",
+        "{request}"
+      ],
+      "timeout_seconds": 60,
+      "cancelable": false
+    }
+  }
+}

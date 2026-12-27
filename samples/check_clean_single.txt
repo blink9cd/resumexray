@@ -1,0 +1,139 @@
+CHECKS
+  ┌──────────────────────────┬──────────┬─────────────┬────────┬────────────┬────────────────────────────────────┐
+  │ CHECK                    │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES                              │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ multi_column             │ 1 column │ == 1 column │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_in_header_footer │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ image_only_page          │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ outlined_text_page       │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ broken_font_encoding     │ 0.0%     │ <= 10.0%    │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ forbidden_extraction     │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ structure_tags           │ --       │ --          │ INFO   │ convention │ The PDF carries no structure tree  │
+  │                          │          │             │        │            │ (no /MarkInfo and no               │
+  │                          │          │             │        │            │ /StructTreeRoot), so it records no │
+  │                          │          │             │        │            │ reading order: a screen reader,    │
+  │                          │          │             │        │            │ and any parser that honors tags,   │
+  │                          │          │             │        │            │ must infer one from glyph          │
+  │                          │          │             │        │            │ positions.                         │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ background_fill_text     │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ microtext                │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ off_page_text            │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ sparse_trailing_page     │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ divergent_reading_order  │ 100.0%   │ >= 90.0%    │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ divergent_engines        │ 100.0%   │ >= 95.0%    │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ unrecognized_headings    │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ mixed_script_tokens      │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_top [p1]   │ 0.99in   │ >= 1.00in   │ WARN   │ convention │ -> Widen the top margin to 1.00in  │
+  │                          │          │             │        │            │ by trimming or reflowing what      │
+  │                          │          │             │        │            │ overhangs -- it is measured from   │
+  │                          │          │             │        │            │ rendered text, not a declared      │
+  │                          │          │             │        │            │ setting. Furthest up: "Alex        │
+  │                          │          │             │        │            │ Rivera"                            │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_bottom     │ 6.44in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_left       │ 1.00in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_right      │ 2.84in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ small_body_font          │ 11.0pt   │ >= 10.0pt   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ page_count               │ 1        │ <= 2        │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_block_complete   │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ dates_on_every_role      │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ consistent_date_format   │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ reverse_chronological    │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ no_embedded_headshot     │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ file_size                │ 0 MB     │ <= 2 MB     │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ filename_hygiene         │ --       │ --          │ PASS   │ convention │                                    │
+  └──────────────────────────┴──────────┴─────────────┴────────┴────────────┴────────────────────────────────────┘
+
+NOT MEASURABLE FOR THIS FORMAT
+  Measurable on a .docx
+    text_boxes     Whether content sits in a text box could not be measured for this format.
+  Measurable on a .docx or plain text
+    layout_tables  Whether content sits in a layout table could not be measured for this format.
+
+PARSABILITY
+  extractable ratio: 100.00%
+  contact: found
+  education: found
+  experience: found
+  skills: found
+
+TYPOGRAPHY
+  min body size: 11.0pt
+  top margin: 0.99in (measured)
+  bottom margin: 6.44in (measured)
+  left margin: 1.00in (measured)
+  right margin: 2.84in (measured)
+  page size: 8.50in x 11.00in
+
+HIDDEN TEXT
+  none found
+
+LINKS
+  https://example.com [text-only]
+
+METADATA AND RESIDUE
+  ┌───────────────────┬──────────┬─────────────┬────────┬────────────┬────────────────────────────────────┐
+  │ CHECK             │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES                              │
+  ├───────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ document_metadata │ 7 fields │ == 0 fields │ INFO   │ convention │ -> Clear the document properties   │
+  │                   │          │             │        │            │ before sending, or export with     │
+  │                   │          │             │        │            │ them stripped; a recipient's       │
+  │                   │          │             │        │            │ software reads them whether or not │
+  │                   │          │             │        │            │ a person does, and the values are  │
+  │                   │          │             │        │            │ quoted below.                      │
+  └───────────────────┴──────────┴─────────────┴────────┴────────────┴────────────────────────────────────┘
+  info Author: "<sample applicant>"
+  info CreationDate: "D:20000101000000+00'00'"
+  info Creator: "anonymous"
+  info ModDate: "D:20000101000000+00'00'"
+  info Producer: "ReportLab PDF Library - (opensource)"
+  info Subject: "unspecified"
+  info Title: "Clean Single-Column Sample"
+  Not measurable for this format
+    Measurable on a .docx
+      tracked_changes   Tracked changes could not be measured for this format.
+      comments          Comments could not be measured for this format.
+      hidden_font_runs  Runs carrying Word's Hidden font property could not be measured for this format.
+
+EXTRACTED TEXT
+ 1 | Alex Rivera
+ 2 | alex.rivera@example.com | 555-010-2020 | https://example.com
+ 3 | EXPERIENCE
+ 4 | Senior Systems Engineer, Example Corp (Jan 2021 - Present)
+ 5 | - Built offline PDF and DOCX inspection pipelines for document QA.
+ 6 | - Reduced parser error rates across multi-format resume exports.
+ 7 | Software Engineer, Sample Labs (Jun 2018 - Dec 2020)
+ 8 | - Maintained deterministic text extraction and layout verification tools.
+ 9 | - Authored automated regression suites with full branch coverage.
+10 | EDUCATION
+11 | B.S. in Computer Science, Example State University (May 2018)
+12 | SKILLS
+13 | Python, SQL, Linux, Automated Testing, Document Forensics
+
+ats: 26 pass, 2 info, 1 warn, 0 fail, 5 n/a

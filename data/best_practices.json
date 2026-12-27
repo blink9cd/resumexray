@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "checks": {
+    "page_count": { "severity": "warn", "enabled": true, "max_pages": 2 },
+    "contact_block_complete": { "severity": "fail", "enabled": true },
+    "dates_on_every_role": { "severity": "warn", "enabled": true },
+    "consistent_date_format": { "severity": "warn", "enabled": true },
+    "reverse_chronological": { "severity": "warn", "enabled": true },
+    "no_embedded_headshot": { "severity": "info", "enabled": true },
+    "file_size": { "severity": "warn", "warn_mb": 2.0, "fail_mb": 5.0 },
+    "filename_hygiene": { "severity": "warn", "enabled": true }
+  }
+}

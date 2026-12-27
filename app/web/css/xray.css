@@ -1,0 +1,257 @@
+/* ResumeXray radiographic Page 1 overlay, empty-state dropzone, Autofill Preview,
+   and Side-by-Side dual-engine diff styles. Uses only custom properties declared
+   in css/app.css. */
+
+.finding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.empty-dropzone {
+  padding: 28px 20px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.empty-dropzone-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.empty-dropzone-copy {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.empty-dropzone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.parser-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stream-line.is-diff {
+  background: var(--diff-highlight);
+}
+
+.stream-line.is-hidden-match {
+  background: var(--hidden-match);
+  font-weight: 700;
+}
+
+.parser-side-by-side {
+  margin-top: 8px;
+  background: var(--panel-alt);
+  border-radius: 6px;
+  max-height: 460px;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.sbs-header {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  position: sticky;
+  top: 0;
+  background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.sbs-heading {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--panel);
+  padding: 6px 10px;
+  margin: 0;
+}
+
+.sbs-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.sbs-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+}
+
+.sbs-cell {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 6px;
+  padding: 2px 8px;
+  background: var(--panel-alt);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sbs-cell.is-empty {
+  color: var(--muted);
+}
+
+.sbs-lineno {
+  color: var(--muted);
+  text-align: right;
+  user-select: none;
+}
+
+.autofill-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.autofill-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.autofill-chip.is-found {
+  background: var(--pass-soft);
+  color: var(--pass);
+}
+
+.autofill-chip.is-missing {
+  background: var(--fail-soft);
+  color: var(--fail);
+}
+
+.autofill-warning {
+  font-size: 12px;
+  color: var(--warn);
+  background: var(--warn-soft);
+  padding: 6px 8px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+.xray-overlay {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xray-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.xray-svg {
+  width: min(220px, 100%);
+  height: auto;
+  display: block;
+}
+
+.xray-plate {
+  fill: var(--xray-bg);
+  stroke: var(--xray-safe);
+  stroke-width: 4;
+}
+
+.xray-safe-guide {
+  fill: none;
+  stroke: var(--xray-safe);
+  stroke-width: 3;
+  stroke-dasharray: 14 10;
+}
+
+.xray-measured-box {
+  fill: none;
+  stroke: var(--xray-measured);
+  stroke-width: 4;
+}
+
+.xray-column-split {
+  stroke: var(--xray-split);
+  stroke-width: 4;
+  stroke-dasharray: 10 8;
+}
+
+.xray-marker-ring {
+  fill: var(--xray-marker-fill);
+  stroke: var(--xray-marker);
+  stroke-width: 4;
+}
+
+.xray-marker-core {
+  fill: var(--xray-marker);
+}
+
+.xray-marker-tick {
+  stroke: var(--xray-marker);
+  stroke-width: 3;
+}
+
+.xray-edges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.xray-edge {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--panel-alt);
+  font-size: 12px;
+  text-align: center;
+}
+
+.xray-edge.is-narrow {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.xray-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.xray-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xray-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--xray-marker);
+  flex: none;
+}
+
+@media (max-width: 900px) {
+  .sbs-header,
+  .sbs-row {
+    grid-template-columns: 1fr;
+  }
+}

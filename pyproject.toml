@@ -1,0 +1,96 @@
+[build-system]
+requires = ["setuptools>=77,<85"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resumexray"
+version = "0.1.0"
+description = "Offline ATS resume forensics engine and desktop inspector"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.12"
+dependencies = [
+  "pdfminer.six==20260107",
+  "pypdf==6.21.4",
+  "python-docx==1.2.0",
+]
+
+[project.optional-dependencies]
+test = ["hypothesis==6.165.10", "reportlab==5.0.1"]
+fixtures = ["pillow==13.0.0", "reportlab==5.0.1"]
+
+[tool.setuptools]
+packages = []
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "PGH003", "PGH004", "D"]
+ignore = ["D401"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.per-file-ignores]
+"**/test_*.py" = ["D"]
+
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+explicit_package_bases = true
+mypy_path = [
+  "$MYPY_CONFIG_FILE_DIR/stdio_utf8",
+  "$MYPY_CONFIG_FILE_DIR/atomic_write",
+  "$MYPY_CONFIG_FILE_DIR/tests/fixtures",
+  "$MYPY_CONFIG_FILE_DIR/app/resumexray_app",
+  "$MYPY_CONFIG_FILE_DIR/app/resumexray_app/src",
+  "$MYPY_CONFIG_FILE_DIR/page_app_kit",
+  "$MYPY_CONFIG_FILE_DIR/page_app_kit/src",
+  "$MYPY_CONFIG_FILE_DIR/page_app_kit/tests",
+  "$MYPY_CONFIG_FILE_DIR/help_formatter",
+  "$MYPY_CONFIG_FILE_DIR/signed_app",
+  "$MYPY_CONFIG_FILE_DIR/signed_app/src",
+  "$MYPY_CONFIG_FILE_DIR/signed_app/tests",
+  "$MYPY_CONFIG_FILE_DIR/bounded_run",
+  "$MYPY_CONFIG_FILE_DIR/bounded_run/src",
+  "$MYPY_CONFIG_FILE_DIR/launchd_agent",
+  "$MYPY_CONFIG_FILE_DIR/launchd_agent/src",
+  "$MYPY_CONFIG_FILE_DIR/os_schedule_gen",
+  "$MYPY_CONFIG_FILE_DIR/os_schedule_gen/src",
+  "$MYPY_CONFIG_FILE_DIR/inkscape_locate",
+  "$MYPY_CONFIG_FILE_DIR/swift_gate/src",
+  "$MYPY_CONFIG_FILE_DIR/pyproject_config",
+  "$MYPY_CONFIG_FILE_DIR/pyproject_config/src",
+  "$MYPY_CONFIG_FILE_DIR/venv_prune",
+  "$MYPY_CONFIG_FILE_DIR/nested_checkout",
+  "$MYPY_CONFIG_FILE_DIR/tool_subdirs",
+  "$MYPY_CONFIG_FILE_DIR/live_pid_guard",
+  "$MYPY_CONFIG_FILE_DIR/menubar_kit",
+  "$MYPY_CONFIG_FILE_DIR/menubar_kit/src",
+  "$MYPY_CONFIG_FILE_DIR/status_report",
+  "$MYPY_CONFIG_FILE_DIR/menubar_kit/tests",
+]
+
+[[tool.mypy.overrides]]
+module = ["pdfminer.*", "docx.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["reportlab.*"]
+ignore_missing_imports = true
+
+[tool.coverage.report]
+exclude_also = [
+  'pragma:\s*only-on\s+posix\b(?!${OS-})',
+  'pragma:\s*only-on\s+win32\b${OS-}',
+]
+
+[tool.swift_gate]
+macos_floor = "14"
+exclude = [
+  "page_app_kit/app/Sources/PageAppLive",
+  "page_app_kit/app/Sources/page-app",
+  "menubar_kit/swift/Sources/MenubarKitViews",
+]

@@ -1,0 +1,423 @@
+{
+  "before_format": "docx",
+  "after_format": "pdf",
+  "movements": [
+    {
+      "check_id": "narrow_margin_top",
+      "before": {
+        "check_id": "narrow_margin_top",
+        "configured_severity": "info",
+        "message": "The top margin is set to 1.00in, at or above the convention.",
+        "suggestion": "",
+        "outcome": "clean",
+        "observed": 1.0,
+        "threshold": 1.0,
+        "unit": "in",
+        "comparison": ">=",
+        "page": null,
+        "basis_kind": "convention",
+        "basis_note": "Widely-followed page-layout practice. No ATS vendor publishes a margin threshold; the one-inch default is a convention this tool adopts, and it is adjustable via --min-margin-inches or config.",
+        "applies_to": [
+          "pdf",
+          "docx"
+        ]
+      },
+      "after": {
+        "check_id": "narrow_margin_top",
+        "configured_severity": "warn",
+        "message": "The top margin measures 0.99in, below the 1.00in convention. Furthest up: \"Alex Rivera\"",
+        "suggestion": "Widen the top margin to 1.00in by trimming or reflowing what overhangs -- it is measured from rendered text, not a declared setting. Furthest up: \"Alex Rivera\"",
+        "outcome": "violated",
+        "observed": 0.9893055555555558,
+        "threshold": 1.0,
+        "unit": "in",
+        "comparison": ">=",
+        "page": 1,
+        "basis_kind": "convention",
+        "basis_note": "Widely-followed page-layout practice. No ATS vendor publishes a margin threshold; the one-inch default is a convention this tool adopts, and it is adjustable via --min-margin-inches or config.",
+        "applies_to": [
+          "pdf",
+          "docx"
+        ]
+      },
+      "direction": "regressed"
+    },
+    {
+      "check_id": "dates_on_every_role",
+      "before": {
+        "check_id": "dates_on_every_role",
+        "configured_severity": "warn",
+        "message": "2 of 3 role line(s) have no visible date: \"Core Stack\", \"Python, SQL, Linux\".",
+        "suggestion": "Add a start/end date to every role.",
+        "outcome": "violated",
+        "observed": null,
+        "threshold": null,
+        "unit": null,
+        "comparison": null,
+        "page": null,
+        "basis_kind": "convention",
+        "basis_note": "Widely-repeated recruiting guidance with no authoritative source: a role a reader cannot date is a role they cannot place. What the check can MEASURE is narrower than the convention, and the gap matters. A resume records no marker saying \"this line is a job\", so roles are identified by two document-relative comparisons and nothing else. First, a line directly below a dated line is part of that entry rather than a new role, but only where the document does that CONSISTENTLY -- the title/dates then employer/location layout is extremely common, and a single instance is not a format. Second, an undated line is a role only if its typography matches the lines that DO carry dates, which are roles by construction. Where a document distinguishes nothing either way, every undated line is reported: excluding one needs evidence. Treat this as a prompt to check, not a defect.",
+        "applies_to": [
+          "pdf",
+          "docx",
+          "text"
+        ]
+      },
+      "after": {
+        "check_id": "dates_on_every_role",
+        "configured_severity": "info",
+        "message": "Every detected role line carries a date.",
+        "suggestion": "",
+        "outcome": "clean",
+        "observed": null,
+        "threshold": null,
+        "unit": null,
+        "comparison": null,
+        "page": null,
+        "basis_kind": "convention",
+        "basis_note": "Widely-repeated recruiting guidance with no authoritative source: a role a reader cannot date is a role they cannot place. What the check can MEASURE is narrower than the convention, and the gap matters. A resume records no marker saying \"this line is a job\", so roles are identified by two document-relative comparisons and nothing else. First, a line directly below a dated line is part of that entry rather than a new role, but only where the document does that CONSISTENTLY -- the title/dates then employer/location layout is extremely common, and a single instance is not a format. Second, an undated line is a role only if its typography matches the lines that DO carry dates, which are roles by construction. Where a document distinguishes nothing either way, every undated line is reported: excluding one needs evidence. Treat this as a prompt to check, not a defect.",
+        "applies_to": [
+          "pdf",
+          "docx",
+          "text"
+        ]
+      },
+      "direction": "fixed"
+    },
+    {
+      "check_id": "reverse_chronological",
+      "before": {
+        "check_id": "reverse_chronological",
+        "configured_severity": "warn",
+        "message": "Not enough dated roles to verify chronological order.",
+        "suggestion": "",
+        "outcome": "not_measured",
+        "observed": null,
+        "threshold": null,
+        "unit": null,
+        "comparison": null,
+        "page": null,
+        "basis_kind": "convention",
+        "basis_note": "The dominant expectation in most markets, so a departure surprises a skimming reader. It is a genuine stylistic choice, not an error: functional and skills-first resumes order roles deliberately.",
+        "applies_to": [
+          "pdf",
+          "docx",
+          "text"
+        ]
+      },
+      "after": {
+        "check_id": "reverse_chronological",
+        "configured_severity": "info",
+        "message": "Roles appear in reverse-chronological order.",
+        "suggestion": "",
+        "outcome": "clean",
+        "observed": null,
+        "threshold": null,
+        "unit": null,
+        "comparison": null,
+        "page": null,
+        "basis_kind": "convention",
+        "basis_note": "The dominant expectation in most markets, so a departure surprises a skimming reader. It is a genuine stylistic choice, not an error: functional and skills-first resumes order roles deliberately.",
+        "applies_to": [
+          "pdf",
+          "docx",
+          "text"
+        ]
+      },
+      "direction": "changed"
+    },
+    {
+      "check_id": "filename_hygiene",
+      "before": {
+        "check_id": "filename_hygiene",
+        "configured_severity": "warn",
+        "message": "Filename \"draft_resume.docx\" uses a generic filename without a candidate name.",
+        "suggestion": "Rename to a clean pattern such as FirstName_LastName_Resume.pdf using letters, digits, hyphens, or underscores.",
+        "outcome": "violated",
+        "observed": null,
+        "threshold": null,
+        "unit": null,
+        "comparison": null,
+        "page": null,
+        "basis_kind": "convention",
+        "basis_note": "Recruiters and hiring managers often download resumes into shared folders, where generic names like resume.pdf or messy names like FINAL FINAL (1).pdf collide or look unfinished, and special characters can trigger URL-encoding issues in portals. This is a naming convention and may be disabled in settings.",
+        "applies_to": [
+          "pdf",
+          "docx",
+          "text"
+        ]
+      },
+      "after": {
+        "check_id": "filename_hygiene",
+        "configured_severity": "info",
+        "message": "Filename \"clean_single.pdf\" follows clean naming conventions.",
+        "suggestion": "",
+        "outcome": "clean",
+        "observed": null,
+        "threshold": null,
+        "unit": null,
+        "comparison": null,
+        "page": null,
+        "basis_kind": "convention",
+        "basis_note": "Recruiters and hiring managers often download resumes into shared folders, where generic names like resume.pdf or messy names like FINAL FINAL (1).pdf collide or look unfinished, and special characters can trigger URL-encoding issues in portals. This is a naming convention and may be disabled in settings.",
+        "applies_to": [
+          "pdf",
+          "docx",
+          "text"
+        ]
+      },
+      "direction": "fixed"
+    }
+  ],
+  "format_only": [
+    {
+      "check_id": "multi_column",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "layout_tables",
+      "side": "before",
+      "source_format": "docx"
+    },
+    {
+      "check_id": "text_boxes",
+      "side": "before",
+      "source_format": "docx"
+    },
+    {
+      "check_id": "outlined_text_page",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "broken_font_encoding",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "forbidden_extraction",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "structure_tags",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "background_fill_text",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "microtext",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "off_page_text",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "sparse_trailing_page",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "divergent_reading_order",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "divergent_engines",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "page_count",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "tracked_changes",
+      "side": "before",
+      "source_format": "docx"
+    },
+    {
+      "check_id": "comments",
+      "side": "before",
+      "source_format": "docx"
+    },
+    {
+      "check_id": "hidden_font_runs",
+      "side": "before",
+      "source_format": "docx"
+    }
+  ],
+  "section_word_deltas": [
+    {
+      "section": "experience",
+      "lost": [
+        [
+          "core",
+          1
+        ],
+        [
+          "drafted",
+          1
+        ],
+        [
+          "engineers",
+          1
+        ],
+        [
+          "for",
+          1
+        ],
+        [
+          "internal",
+          1
+        ],
+        [
+          "linux",
+          1
+        ],
+        [
+          "new",
+          1
+        ],
+        [
+          "notes",
+          1
+        ],
+        [
+          "onboarding",
+          1
+        ],
+        [
+          "python",
+          1
+        ],
+        [
+          "sql",
+          1
+        ],
+        [
+          "stack",
+          1
+        ]
+      ],
+      "gained": [
+        [
+          "2018",
+          1
+        ],
+        [
+          "2020",
+          1
+        ],
+        [
+          "and",
+          1
+        ],
+        [
+          "authored",
+          1
+        ],
+        [
+          "automated",
+          1
+        ],
+        [
+          "branch",
+          1
+        ],
+        [
+          "coverage",
+          1
+        ],
+        [
+          "dec",
+          1
+        ],
+        [
+          "deterministic",
+          1
+        ],
+        [
+          "engineer",
+          1
+        ],
+        [
+          "extraction",
+          1
+        ],
+        [
+          "full",
+          1
+        ],
+        [
+          "jun",
+          1
+        ],
+        [
+          "labs",
+          1
+        ],
+        [
+          "layout",
+          1
+        ],
+        [
+          "maintained",
+          1
+        ],
+        [
+          "regression",
+          1
+        ],
+        [
+          "sample",
+          1
+        ],
+        [
+          "software",
+          1
+        ],
+        [
+          "suites",
+          1
+        ],
+        [
+          "text",
+          1
+        ],
+        [
+          "tools",
+          1
+        ],
+        [
+          "verification",
+          1
+        ],
+        [
+          "with",
+          1
+        ]
+      ]
+    }
+  ],
+  "summary": {
+    "fixed": 2,
+    "regressed": 1,
+    "worse": 0,
+    "improved": 0,
+    "changed": 1,
+    "unchanged": 13,
+    "format_only": 17
+  },
+  "sections_only_before": [],
+  "sections_only_after": []
+}

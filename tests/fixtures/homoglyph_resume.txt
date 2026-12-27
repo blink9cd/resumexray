@@ -1,0 +1,15 @@
+Jordan Example
+jordan.example@example.com | +1 (555) 010-0100 | example.com/in/jordanexample
+EXPERIENCE
+Senior Data Analyst, Example Corp -- 2021-2026
+- Led a migration of 40 reporting pipelines across four business units,
+cutting the nightly refresh time by 30% and retiring two schedulers.
+- Mentored 4 junior analysts through their first 2 review cycles.
+- Automated 12 manual reports, saving 15 hours every month.
+Data Analyst, Example Labs -- 2018-2021
+- Built 3 forecasting models that improved accuracy by 18%.
+- Designed 25 dashboards adopted by 6 partner teams.
+EDUCATION
+B.S. in Statistics, Example State University -- 2017
+SKILLS
+рython, SQL, data visualization, stakeholder communication

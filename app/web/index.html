@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Offline, deterministic ATS resume forensics and cross-format comparison."
+    />
+    <title>ResumeXray</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/views.css" />
+    <link rel="stylesheet" href="css/xray.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="brand-group">
+        <svg
+          class="brand-mark"
+          viewBox="0 0 32 32"
+          width="32"
+          height="32"
+          aria-hidden="true"
+        >
+          <rect
+            class="mark-plate"
+            x="1"
+            y="1"
+            width="30"
+            height="30"
+            rx="7"
+          ></rect>
+          <rect
+            class="mark-paper"
+            x="6"
+            y="5"
+            width="20"
+            height="7"
+            rx="1.5"
+          ></rect>
+          <line class="mark-beam" x1="4" y1="13" x2="28" y2="13"></line>
+          <rect
+            class="mark-xray"
+            x="6"
+            y="15"
+            width="20"
+            height="12"
+            rx="1.5"
+          ></rect>
+          <rect
+            class="mark-defect"
+            x="14"
+            y="19"
+            width="13"
+            height="3"
+            rx="1"
+          ></rect>
+          <circle class="mark-reticle" cx="21" cy="20.5" r="4.5"></circle>
+        </svg>
+        <div class="brand-copy">
+          <div class="brand-row">
+            <h1 class="app-title">ResumeXray</h1>
+            <span class="offline-badge">Offline &middot; Local Only</span>
+          </div>
+          <p id="active-file-subtitle" class="file-subtitle">
+            Drop a PDF, DOCX, or TXT resume to inspect
+          </p>
+        </div>
+      </div>
+
+      <div class="toolbar-actions" role="toolbar" aria-label="Primary actions">
+        <button type="button" id="btn-open" class="btn btn-primary">
+          Open Resume&hellip;
+        </button>
+        <button type="button" id="btn-compare" class="btn" aria-pressed="false">
+          Compare Two Files
+        </button>
+        <div class="export-group">
+          <label class="sr-only" for="export-format">Export format</label>
+          <select id="export-format" class="select-input">
+            <option value="markdown">Markdown</option>
+            <option value="json">JSON</option>
+            <option value="text">Text</option>
+          </select>
+          <button type="button" id="btn-export" class="btn" disabled>
+            Export
+          </button>
+        </div>
+        <button type="button" id="btn-settings" class="btn">
+          Settings&hellip;
+        </button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" role="alert" aria-live="assertive" hidden>
+      <p id="banner-text" class="banner-text"></p>
+      <button
+        type="button"
+        id="banner-dismiss"
+        class="btn btn-small"
+        aria-label="Dismiss message"
+      >
+        Dismiss
+      </button>
+    </div>
+
+    <main class="main-shell">
+      <div id="single-workspace" class="single-workspace">
+        <aside class="sidebar" aria-label="Scan overview">
+          <section class="card" aria-labelledby="verdict-heading">
+            <h2 id="verdict-heading" class="card-title">Scan Verdict</h2>
+            <div id="verdict-grid" class="verdict-grid"></div>
+          </section>
+
+          <section class="card" aria-labelledby="families-heading">
+            <h2 id="families-heading" class="card-title">Check Families</h2>
+            <div
+              id="family-list"
+              class="family-list"
+              role="group"
+              aria-label="Filter by check family"
+            ></div>
+          </section>
+
+          <section class="card" aria-labelledby="parsability-heading">
+            <h2 id="parsability-heading" class="card-title">Parsability</h2>
+            <div class="parsability-header">
+              <span class="muted">Extractable text</span>
+              <strong id="parsability-ratio">&mdash;</strong>
+            </div>
+            <div id="parsability-blocks" class="parsability-blocks"></div>
+          </section>
+        </aside>
+
+        <section class="workspace-main" aria-label="Inspection views">
+          <div class="tab-bar" role="tablist" aria-label="Workspace tabs">
+            <button
+              type="button"
+              id="tab-findings"
+              class="tab-btn"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-findings"
+              tabindex="0"
+            >
+              Findings
+            </button>
+            <button
+              type="button"
+              id="tab-parser"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-parser"
+              tabindex="-1"
+            >
+              Parser View
+            </button>
+            <button
+              type="button"
+              id="tab-details"
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-details"
+              tabindex="-1"
+            >
+              Typography, Links &amp; Metadata
+            </button>
+          </div>
+
+          <div
+            id="panel-findings"
+            class="tab-panel"
+            role="tabpanel"
+            aria-labelledby="tab-findings"
+          >
+            <div
+              id="severity-pills"
+              class="pill-bar"
+              role="group"
+              aria-label="Filter by severity"
+            ></div>
+            <div id="findings-list" class="findings-list">
+              <div class="empty-dropzone">
+                <p class="empty-dropzone-title">
+                  Drop a PDF, DOCX, or TXT resume anywhere to inspect
+                </p>
+                <p class="empty-dropzone-copy">
+                  100% offline deterministic ATS forensics. No files ever leave
+                  your machine.
+                </p>
+                <div class="empty-dropzone-actions">
+                  <button
+                    type="button"
+                    id="btn-empty-open"
+                    class="btn btn-primary"
+                  >
+                    Open Resume&hellip;
+                  </button>
+                  <button type="button" id="btn-try-sample" class="btn">
+                    Try Sample Resume
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            id="panel-parser"
+            class="tab-panel"
+            role="tabpanel"
+            aria-labelledby="tab-parser"
+            hidden
+          >
+            <div class="parser-grid">
+              <section class="card" aria-labelledby="parser-stream-heading">
+                <div class="section-header">
+                  <h2 id="parser-stream-heading" class="card-title">
+                    Extracted Text Stream
+                  </h2>
+                  <div class="parser-controls">
+                    <button
+                      type="button"
+                      id="btn-copy-text"
+                      class="btn btn-small"
+                    >
+                      Copy Extracted Text
+                    </button>
+                    <div
+                      class="engine-toggle"
+                      role="group"
+                      aria-label="PDF engine"
+                    >
+                      <button
+                        type="button"
+                        id="engine-primary"
+                        class="btn btn-small"
+                        aria-pressed="true"
+                      >
+                        pdfminer.six
+                      </button>
+                      <button
+                        type="button"
+                        id="engine-secondary"
+                        class="btn btn-small"
+                        aria-pressed="false"
+                        hidden
+                        disabled
+                      >
+                        pypdf
+                      </button>
+                      <button
+                        type="button"
+                        id="engine-side-by-side"
+                        class="btn btn-small"
+                        aria-pressed="false"
+                        hidden
+                        disabled
+                      >
+                        Side-by-Side
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <p id="parser-engine-note" class="muted small-note"></p>
+                <ol id="parser-stream" class="parser-stream"></ol>
+                <div
+                  id="parser-side-by-side"
+                  class="parser-side-by-side"
+                  hidden
+                ></div>
+              </section>
+
+              <section class="card" aria-labelledby="structured-heading">
+                <h2 id="structured-heading" class="card-title">
+                  Autofill Preview (How Portals Read Your Fields)
+                </h2>
+                <div id="structured-parse" class="structured-parse"></div>
+              </section>
+            </div>
+          </div>
+
+          <div
+            id="panel-details"
+            class="tab-panel"
+            role="tabpanel"
+            aria-labelledby="tab-details"
+            hidden
+          >
+            <div class="details-grid">
+              <section class="card" aria-labelledby="margins-heading">
+                <h2 id="margins-heading" class="card-title">Page Margins</h2>
+                <div id="margin-diagram" class="margin-diagram"></div>
+              </section>
+
+              <section class="card" aria-labelledby="histogram-heading">
+                <h2 id="histogram-heading" class="card-title">
+                  Body Font Size Histogram
+                </h2>
+                <div id="font-histogram" class="font-histogram"></div>
+              </section>
+
+              <section class="card" aria-labelledby="hidden-text-heading">
+                <h2 id="hidden-text-heading" class="card-title">
+                  Hidden &amp; Concealed Text
+                </h2>
+                <div id="hidden-text-list"></div>
+              </section>
+
+              <section class="card" aria-labelledby="links-heading">
+                <h2 id="links-heading" class="card-title">Link Audit</h2>
+                <div id="links-table"></div>
+              </section>
+
+              <section
+                class="card card-wide"
+                aria-labelledby="metadata-heading"
+              >
+                <div class="section-header">
+                  <h2 id="metadata-heading" class="card-title">
+                    Document Metadata &amp; Residue
+                  </h2>
+                  <button
+                    type="button"
+                    id="btn-strip-metadata"
+                    class="btn btn-small"
+                    hidden
+                    disabled
+                  >
+                    Save Metadata-Clean Copy&hellip;
+                  </button>
+                </div>
+                <div id="metadata-table"></div>
+                <div id="residue-panel" class="residue-panel"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="compare-workspace" class="compare-workspace" hidden>
+        <section class="card compare-header" aria-label="Compare file pickers">
+          <div class="compare-slot">
+            <span class="slot-label">Before</span>
+            <strong id="compare-before-name">No file chosen</strong>
+            <button type="button" id="btn-pick-before" class="btn btn-small">
+              Choose Before&hellip;
+            </button>
+          </div>
+          <div class="compare-slot">
+            <span class="slot-label">After</span>
+            <strong id="compare-after-name">No file chosen</strong>
+            <button type="button" id="btn-pick-after" class="btn btn-small">
+              Choose After&hellip;
+            </button>
+          </div>
+        </section>
+
+        <div id="compare-summary" class="pill-bar"></div>
+
+        <div class="compare-grid">
+          <section class="card" aria-labelledby="movements-heading">
+            <h2 id="movements-heading" class="card-title">Check Movement</h2>
+            <div id="compare-movements" class="movements-list"></div>
+          </section>
+
+          <section class="card" aria-labelledby="format-only-heading">
+            <h2 id="format-only-heading" class="card-title">
+              Format-Only Checks
+            </h2>
+            <p class="muted small-note">
+              Checks that apply to only one of the two file formats are listed
+              here and are never counted as fixed or regressed.
+            </p>
+            <div id="compare-format-only" class="format-only-list"></div>
+          </section>
+        </div>
+
+        <section class="card" aria-labelledby="word-deltas-heading">
+          <h2 id="word-deltas-heading" class="card-title">
+            Section Word Deltas
+          </h2>
+          <div id="compare-word-deltas"></div>
+        </section>
+      </div>
+    </main>
+
+    <section
+      id="settings-panel"
+      class="settings-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-heading"
+      hidden
+    >
+      <div class="settings-card">
+        <div class="section-header">
+          <h2 id="settings-heading" class="card-title">Settings</h2>
+          <button type="button" id="btn-settings-close" class="btn btn-small">
+            Close
+          </button>
+        </div>
+        <p id="settings-warning" class="inline-warning" role="alert" hidden></p>
+        <p id="settings-error" class="inline-error" role="alert" hidden></p>
+        <p
+          id="settings-status"
+          class="inline-info"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></p>
+        <form id="settings-form" class="settings-form" novalidate>
+          <div class="field-row">
+            <label for="setting-min-font">Minimum body font size (pt)</label>
+            <input
+              id="setting-min-font"
+              type="number"
+              min="0.01"
+              step="any"
+              value="10"
+            />
+          </div>
+          <div class="field-row">
+            <label for="setting-min-margin">Minimum page margin (in)</label>
+            <input
+              id="setting-min-margin"
+              type="number"
+              min="0.01"
+              step="any"
+              value="1"
+            />
+          </div>
+          <fieldset class="checks-fieldset">
+            <legend>Convention Checks</legend>
+            <div id="settings-checks" class="settings-checks"></div>
+          </fieldset>
+          <div class="settings-actions">
+            <button type="button" id="btn-settings-reset" class="btn">
+              Reset to Defaults
+            </button>
+            <button
+              type="submit"
+              id="btn-settings-save"
+              class="btn btn-primary"
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "checks": {
+    "narrow_margin_top": { "severity": "warn", "enabled": true },
+    "narrow_margin_bottom": { "severity": "warn", "enabled": true },
+    "narrow_margin_left": { "severity": "warn", "enabled": true },
+    "narrow_margin_right": { "severity": "warn", "enabled": true },
+    "small_body_font": { "severity": "warn", "enabled": true }
+  }
+}

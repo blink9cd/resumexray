@@ -1,0 +1,18 @@
+manifest OK: resumexray
+display name: ResumeXray
+bundle id: local.pageappkit.resumexray
+installs to: ~/Applications/ResumeXray.app
+document: file, new title "Open Resume"
+python floor: 3.12
+actions:
+  check: timeout 120s, cancelable
+  diff: timeout 180s, cancelable
+  export: timeout 120s, not cancelable
+  get-settings: timeout 30s, not cancelable
+  load-sample: timeout 120s, cancelable
+  save-settings: timeout 30s, not cancelable
+  selfcheck: timeout 30s, not cancelable
+  strip-metadata: timeout 60s, not cancelable
+accept extensions: .pdf, .docx, .txt
+quick action: Inspect with ResumeXray
+doctor action: selfcheck

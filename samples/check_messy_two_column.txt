@@ -1,0 +1,164 @@
+CHECKS
+  ┌──────────────────────────────┬──────────┬─────────────┬────────┬────────────┬────────────────────────────────────┐
+  │ CHECK                        │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES                              │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ multi_column [p1]            │ 2 column │ == 1 column │ WARN   │ mechanical │ -> Use a single-column layout: a   │
+  │                              │          │             │        │            │ parser reading left to right       │
+  │                              │          │             │        │            │ interleaves the two columns of a   │
+  │                              │          │             │        │            │ page into nonsense.                │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_in_header_footer     │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ image_only_page              │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ outlined_text_page           │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ broken_font_encoding         │ 0.0%     │ <= 10.0%    │ PASS   │ mechanical │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ forbidden_extraction         │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ structure_tags               │ --       │ --          │ INFO   │ convention │ The PDF carries no structure tree  │
+  │                              │          │             │        │            │ (no /MarkInfo and no               │
+  │                              │          │             │        │            │ /StructTreeRoot), so it records no │
+  │                              │          │             │        │            │ reading order: a screen reader,    │
+  │                              │          │             │        │            │ and any parser that honors tags,   │
+  │                              │          │             │        │            │ must infer one from glyph          │
+  │                              │          │             │        │            │ positions.                         │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ background_fill_text         │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ microtext                    │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ off_page_text                │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ sparse_trailing_page         │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ divergent_reading_order [p1] │ 71.3%    │ >= 90.0%    │ WARN   │ mechanical │ -> Lay the page out in a single    │
+  │                              │          │             │        │            │ linear flow: the text is           │
+  │                              │          │             │        │            │ positioned so that recovering the  │
+  │                              │          │             │        │            │ intended order takes analysis a    │
+  │                              │          │             │        │            │ simpler parser does not do, and    │
+  │                              │          │             │        │            │ such a parser reads it             │
+  │                              │          │             │        │            │ interleaved.                       │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ divergent_engines            │ 100.0%   │ >= 95.0%    │ PASS   │ measured   │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ unrecognized_headings        │ --       │ --          │ WARN   │ mechanical │ Heading(s) bound no section, so    │
+  │                              │          │             │        │            │ their content reads as part of the │
+  │                              │          │             │        │            │ section above: "MY SUPERPOWERS     │
+  │                              │          │             │        │            │ EXPERIENCE"                        │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ mixed_script_tokens          │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_top [p1]       │ 0.30in   │ >= 1.00in   │ WARN   │ convention │ -> Widen the top margin to 1.00in  │
+  │                              │          │             │        │            │ by trimming or reflowing what      │
+  │                              │          │             │        │            │ overhangs -- it is measured from   │
+  │                              │          │             │        │            │ rendered text, not a declared      │
+  │                              │          │             │        │            │ setting. Furthest up: "Alex        │
+  │                              │          │             │        │            │ Rivera"                            │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_bottom         │ 7.84in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_left [p1]      │ 0.42in   │ >= 1.00in   │ WARN   │ convention │ -> Widen the left margin to 1.00in │
+  │                              │          │             │        │            │ by trimming or reflowing what      │
+  │                              │          │             │        │            │ overhangs -- it is measured from   │
+  │                              │          │             │        │            │ rendered text, not a declared      │
+  │                              │          │             │        │            │ setting. Furthest left: 12 rows    │
+  │                              │          │             │        │            │ tied, e.g. "Alex Rivera"           │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_right          │ 2.05in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ small_body_font              │ 8.5pt    │ >= 10.0pt   │ WARN   │ convention │ -> Raise body text to at least     │
+  │                              │          │             │        │            │ 10.0pt; below that a human         │
+  │                              │          │             │        │            │ reviewer skims rather than reads,  │
+  │                              │          │             │        │            │ whatever a parser recovers.        │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ page_count                   │ 1        │ <= 2        │ PASS   │ convention │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_block_complete       │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ dates_on_every_role          │ --       │ --          │ N/A    │ convention │ No experience section was          │
+  │                              │          │             │        │            │ detected.                          │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ consistent_date_format       │ --       │ --          │ WARN   │ convention │ Multiple date formats are used:    │
+  │                              │          │             │        │            │ month_year ("Distributed Systems   │
+  │                              │          │             │        │            │ Jan 2021 - Present"),              │
+  │                              │          │             │        │            │ numeric_slash ("B.S. Computer      │
+  │                              │          │             │        │            │ Science 06/2018 - 12/2020").       │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ reverse_chronological        │ --       │ --          │ N/A    │ convention │ No experience section was          │
+  │                              │          │             │        │            │ detected.                          │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ no_embedded_headshot         │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ file_size                    │ 0 MB     │ <= 2 MB     │ PASS   │ measured   │                                    │
+  ├──────────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ filename_hygiene             │ --       │ --          │ PASS   │ convention │                                    │
+  └──────────────────────────────┴──────────┴─────────────┴────────┴────────────┴────────────────────────────────────┘
+
+NOT MEASURABLE FOR THIS FORMAT
+  Measurable on a .docx
+    text_boxes     Whether content sits in a text box could not be measured for this format.
+  Measurable on a .docx or plain text
+    layout_tables  Whether content sits in a layout table could not be measured for this format.
+
+PARSABILITY
+  extractable ratio: 100.00%
+  contact: found
+  education: found
+  experience: missing
+  skills: missing
+
+TYPOGRAPHY
+  min body size: 8.5pt
+  top margin: 0.30in (measured)
+  bottom margin: 7.84in (measured)
+  left margin: 0.42in (measured)
+  right margin: 2.05in (measured)
+  page size: 8.50in x 11.00in
+
+HIDDEN TEXT
+  none found
+
+LINKS
+  none found
+
+METADATA AND RESIDUE
+  ┌───────────────────┬──────────┬─────────────┬────────┬────────────┬────────────────────────────────────┐
+  │ CHECK             │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES                              │
+  ├───────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ document_metadata │ 7 fields │ == 0 fields │ INFO   │ convention │ -> Clear the document properties   │
+  │                   │          │             │        │            │ before sending, or export with     │
+  │                   │          │             │        │            │ them stripped; a recipient's       │
+  │                   │          │             │        │            │ software reads them whether or not │
+  │                   │          │             │        │            │ a person does, and the values are  │
+  │                   │          │             │        │            │ quoted below.                      │
+  └───────────────────┴──────────┴─────────────┴────────┴────────────┴────────────────────────────────────┘
+  info Author: "<sample applicant>"
+  info CreationDate: "D:20000101000000+00'00'"
+  info Creator: "anonymous"
+  info ModDate: "D:20000101000000+00'00'"
+  info Producer: "ReportLab PDF Library - (opensource)"
+  info Subject: "unspecified"
+  info Title: "Messy Two-Column Sample"
+  Not measurable for this format
+    Measurable on a .docx
+      tracked_changes   Tracked changes could not be measured for this format.
+      comments          Comments could not be measured for this format.
+      hidden_font_runs  Runs carrying Word's Hidden font property could not be measured for this format.
+
+EXTRACTED TEXT
+ 1 | Alex Rivera
+ 2 | alex.rivera@example.com | 555-010-2020
+ 3 | MY SUPERPOWERS EXPERIENCE
+ 4 | Python, SQL, Linux Senior Systems Engineer, Example Corp
+ 5 | Distributed Systems Jan 2021 - Present
+ 6 | Document Forensics - Built offline PDF inspection tools.
+ 7 | Automated Testing - Verified multi-column reading order.
+ 8 | EDUCATION Software Engineer, Sample Labs
+ 9 | B.S. Computer Science 06/2018 - 12/2020
+10 | Example State Univ (2018) - Maintained text extraction suite.
+11 | AWARDS - Authored full-coverage unit tests.
+12 | Engineering Excellence - Shipped zero-network desktop apps.
+
+ats: 18 pass, 2 info, 7 warn, 0 fail, 7 n/a

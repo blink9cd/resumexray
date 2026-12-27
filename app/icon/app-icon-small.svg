@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg-sm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#145378" />
+      <stop offset="1" stop-color="#041324" />
+    </linearGradient>
+  </defs>
+
+  <!-- Deep cobalt-to-navy squircle -->
+  <rect x="48" y="48" width="928" height="928" rx="216" fill="url(#bg-sm)" />
+
+  <!-- Top warm-paper resume strip -->
+  <path d="M216 208 Q216 168 256 168 L768 168 Q808 168 808 208 L808 416 L216 416 Z" fill="#fbfaf7" />
+  <rect x="280" y="232" width="272" height="40" rx="16" fill="#1f1d1a" />
+  <rect x="280" y="304" width="448" height="32" rx="14" fill="#c7c1b5" />
+
+  <!-- Lower radiographic blue plate -->
+  <path d="M216 416 L808 416 L808 816 Q808 856 768 856 L256 856 Q216 856 216 816 Z" fill="#083052" />
+
+  <!-- Simplified radiographic text bars -->
+  <rect x="280" y="496" width="188" height="32" rx="14" fill="#7dd3fc" opacity="0.68" />
+  <rect x="280" y="576" width="188" height="32" rx="14" fill="#7dd3fc" opacity="0.55" />
+  <rect x="280" y="728" width="416" height="32" rx="14" fill="#7dd3fc" opacity="0.55" />
+
+  <!-- Overflowing red defect bar + bold red crosshair reticle -->
+  <rect x="524" y="608" width="268" height="44" rx="20" fill="#ff5c5c" />
+  <g stroke="#ff5c5c" fill="none" stroke-linecap="round" stroke-width="26">
+    <circle cx="724" cy="630" r="88" />
+    <line x1="724" y1="504" x2="724" y2="564" />
+    <line x1="724" y1="696" x2="724" y2="756" />
+    <line x1="598" y1="630" x2="658" y2="630" />
+    <line x1="790" y1="630" x2="850" y2="630" />
+  </g>
+
+  <!-- Bold cyan horizontal scanline beam -->
+  <rect x="144" y="396" width="736" height="40" rx="20" fill="#38bdf8" />
+</svg>

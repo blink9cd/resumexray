@@ -1,0 +1,776 @@
+{
+  "findings": [
+    {
+      "check_id": "multi_column",
+      "configured_severity": "warn",
+      "message": "Text is laid out in more than one column.",
+      "suggestion": "Use a single-column layout: a parser reading left to right interleaves the two columns of a page into nonsense.",
+      "outcome": "violated",
+      "observed": 2.0,
+      "threshold": 1.0,
+      "unit": "column",
+      "comparison": "==",
+      "page": 1,
+      "basis_kind": "mechanical",
+      "basis_note": "A PDF stores positioned glyphs, not reading order, so text laid out in columns extracts as one stream with the columns interleaved. The damage is to the recovered text itself, not to any convention about layout. Counts a boundary only where the page leaves an empty vertical band no glyph anywhere crosses AND most text rows put ink on both sides of it, which in practice means two columns set on a shared baseline grid. Neither a short block floated beside the body (2026-09-05) nor a CSS sidebar running the full page height (2026-09-07) is counted, and the second is the limit worth knowing: no threshold on this check can reach most column damage, because 75 of the 93 reading-order-damaged documents in a 198-rendering layout measurement leave no such band at all. What a sidebar costs a naive parser is divergent_reading_order's finding.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "contact_in_header_footer",
+      "configured_severity": "info",
+      "message": "Contact details are not in the header or footer band.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Header and footer regions sit outside the main text flow, and extractors commonly drop them or emit them out of order. Contact details placed there can therefore be absent from what a parser reads.",
+      "applies_to": [
+        "pdf",
+        "docx"
+      ]
+    },
+    {
+      "check_id": "layout_tables",
+      "configured_severity": "warn",
+      "message": "Whether content sits in a layout table could not be measured for this format.",
+      "suggestion": "Check by eye, or convert to a format that records tables: a PDF stores no table objects, only the text a table positioned.",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A DOCX stores table objects a parser can walk; a PDF keeps only the positioned text those cells contained. The same visual layout is recoverable from one format and unrecoverable from the other, which is why this reports N/A on PDFs rather than passing.",
+      "applies_to": [
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "text_boxes",
+      "configured_severity": "warn",
+      "message": "Whether content sits in a text box could not be measured for this format.",
+      "suggestion": "Check by eye, or measure it on the .docx: a PDF stores no text-box objects, only the text a box positioned, and plain text cannot carry one.",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A text box is anchored in a run and drawn over the page: its content sits in a w:txbxContent that is neither a body paragraph nor a table cell, so a parser walking paragraphs and tables never reaches it, and one walking the whole tree reaches it at the anchor -- the position Word records, not the one the box is drawn at -- and, for a modern box, twice, since Word writes a DrawingML form and a VML fallback of the same content. The finding claims only what every one of those parsers shares, that the words are outside the body flow; which failure a given parser produces -- dropped, misplaced or doubled -- is not claimed, which is why the grading is mechanical rather than measured. This tool reads the box at its anchor so no other row reports a symptom of it, and this row alone names the cause. A PDF stores no text-box objects, only the positioned text a box held, and plain text cannot carry one, so both report N/A rather than passing.",
+      "applies_to": [
+        "docx"
+      ]
+    },
+    {
+      "check_id": "image_only_page",
+      "configured_severity": "info",
+      "message": "No image-only page was found.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A page with no text layer yields nothing at all to a text extractor. However the page looks to a human, a parser receives an empty page unless the document has been through OCR.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "outlined_text_page",
+      "configured_severity": "info",
+      "message": "No page carries vector outlines in place of text.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "measured",
+      "basis_note": "Text converted to vector outlines (Illustrator's Create Outlines, many Canva and print-ready exports, Ghostscript's -dNoOutputFonts) keeps every path the glyphs made and drops the font and the character codes, so a text extractor reads a blank page; that half is mechanical. The threshold is measured: outlining 27 synthetic reportlab and pdfTeX fixture pages and 19 browser-printed pages with Ghostscript cost 1.2 to 1.5 path objects per glyph on every producer, so the sparsest full page (96 glyphs) became 119 paths and a sparse trailing page of 19 glyphs became 26; page furniture (rules, borders, bullets, icons) across 66 browser-printed pages from 20 layout themes never exceeded 64 paths on a page, and the two remaining themes draw a path per glyph beside the text, which a glyph-free page cannot carry. The line at 100 sits between those poles and nearer the outlined one, because a false positive would call a decorated blank page unreadable text while a false negative leaves the existing not-measured row standing. A trailing page holding a few outlined lines is therefore below the line by design.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "broken_font_encoding",
+      "configured_severity": "info",
+      "message": "Every glyph decodes to usable text.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": 0.0,
+      "threshold": 10.0,
+      "unit": "%",
+      "comparison": "<=",
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A font without a usable ToUnicode mapping extracts as replacement characters, so text that renders perfectly on screen can still reach a parser as garbage. The failure is invisible in a PDF viewer, which is what makes it worth measuring.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "forbidden_extraction",
+      "configured_severity": "info",
+      "message": "Text extraction is permitted: the file is not encrypted.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A PDF encrypted with an owner password and an empty user password opens without a prompt, but its /Encrypt dictionary carries a /P permission integer whose cleared bit 5 (value 16) forbids copying or otherwise extracting text and graphics; bit 10 (value 512) is the accessibility-extraction variant, which PDF 2.0 deprecates. pdfminer ignores the integer and extracts anyway. A parser that honors it does not: Apache PDFBox's text stripper refuses with a permission error whenever the document's access permission does not allow content extraction, and PDFBox sits under Tika and many pipelines. So a file an exporter's \"no copying\" checkbox produced looks perfect, reads perfectly here, and is blank to that part of the market. Graded fail rather than warn because the content is unreachable to such a parser, the same claim image_only_page makes about a scan; that other parsers read it anyway is the same counter-argument OCR makes there, and it is answered the same way. The rule reads bit 5 only, since that is the bit the refusing parsers read; bit 10 is carried and named in the message, never gating. A file that needs a password to open is a different case and still refused at ingest, since nothing about it can be measured.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "structure_tags",
+      "configured_severity": "info",
+      "message": "The PDF carries no structure tree (no /MarkInfo and no /StructTreeRoot), so it records no reading order: a screen reader, and any parser that honors tags, must infer one from glyph positions.",
+      "suggestion": "Export a tagged PDF: turn on the exporter's \"document structure tags for accessibility\" option (Word, LibreOffice, Typst and Chrome's print-to-PDF write them; reportlab, TeX engines and the common online r\u00e9sum\u00e9 builders do not). A tagged file declares the order a screen reader follows.",
+      "outcome": "violated",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "A PDF stores positioned glyphs and records no reading order unless it is tagged: a /StructTreeRoot holds the logical structure in order, and /MarkInfo << /Marked true >> is the producer's declaration that it wrote one. Without the tree, a screen reader and any parser that honors tags must infer an order from glyph positions -- exactly the inference divergent_reading_order measures the failure of. That OBSERVATION is mechanical (the key is present or it is not) and the message states it. The VERDICT that its absence is a finding is a convention, and the row is graded by its verdict: no parser this tool measures needs the tree, since every one of them infers an order, so the only reader an untagged PDF fails is a screen reader, and 'a r\u00e9sum\u00e9 ought to be readable by one' is a practice university career centers publish and no ATS vendor requires. The roster's own rule settles what a split like this must grade as: a mechanical check cannot be quieted to info or switched off, because the condition would still be present, while reportlab and every TeX engine write no tags and neither does the builder behind 2,484 real r\u00e9sum\u00e9s, of which not one is tagged (Chrome's print-to-PDF does tag: all 354 browser-rendered layouts carry a structure tree) -- so a mechanical grading would fail --strict on nearly every real PDF for a condition that does not stop a parser reading it, and 'convention' is the one grading under which 'reported, and yours to weigh' is expressible. Info by default and adjustable, on those terms. The tree is the pass, not the flag: /MarkInfo alone is a claim with nothing behind it, and the message names which half is missing. Presence only, by design: PDF/UA validation (is the tree complete, are the roles right, is alternative text present) is out of scope, so a pass means the file declares an order, never that the declared order is correct. The follow-on this check makes possible and does not build: when a tree exists, divergent_reading_order gains a third, DECLARED order to compare its two inferred ones against. A DOCX reports not measured: its XML is its own structure, and the tags are written only at export. tests/fixtures/typst_resume.pdf is the corpus's one tagged PDF, and tests/test_producer_typst.py pins that it stays one.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "background_fill_text",
+      "configured_severity": "info",
+      "message": "No run of text is filled to match the page background.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "measured",
+      "basis_note": "A glyph filled in the color painted under it is drawn and never seen, and a text extractor reads it like any other glyph; that half is mechanical, and the background is read from the file rather than assumed: the seam carries every filled path's box and color, and a glyph is judged against the last filled path containing it, else the page's white. That reading was measured before it replaced the white-page assumption: across 354 browser-printed documents from 22 layout themes, four themes set the name or a sidebar in white on a filled band on 44 documents, every such glyph inside a non-white filled path, and the assumption reported all 44 as concealed; reading the painted background reports 2 runs of 3 and 7 glyphs, both white sidebar text overflowing the band's edge onto the white page, which a reader genuinely cannot see. Across 2,484 real r\u00e9sum\u00e9s it reports three documents: two carrying a pair of white glyphs on the bare page, and one whose sixteen white labels sit under a near-white panel its template paints over them last -- a rasterizer puts the pixels there at 0.97 gray -- so all three are unreadable in fact, and the rule that reads paint order rather than assuming white is what tells that panel from the band it also covers. The tolerance is measured too: the lightest text any of those 24 producers (the themes, reportlab, pdfTeX and the browser) sets on purpose is 0.6 gray (#999, a 2.85:1 contrast), and across 2,484 real r\u00e9sum\u00e9s nothing lighter than 0.275 gray, so the line at 0.1 -- a fill of 0.9 or lighter against white, a 1.28:1 contrast no guideline calls readable -- sits 0.3 clear of every legitimate run and catches the #FEFEFE, #FAFAFA and #F0F0F0 an injection hides behind. It was 0.02 before the measurement, which let a 0.94 fill through unreported. What it abstains on, by design: a raster image painted under text is not a fill, so white text over a dark photograph reports as concealed.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "microtext",
+      "configured_severity": "info",
+      "message": "No run of text is set below 4.0pt.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "measured",
+      "basis_note": "A glyph set below 4pt is unreadable to a person at any ordinary zoom and read in full by a parser, which is what makes microtext an injection technique; a footnote set that small is reported on the same terms, because unreadable is the finding and the file records only the size. The floor is measured against what r\u00e9sum\u00e9s actually set: across 2,484 real r\u00e9sum\u00e9s the smallest glyph carrying text is 7.2pt, across this project's 33 fixtures and samples 8pt, and across 354 browser-printed documents from 22 layout themes 5.25pt, where one theme sets its smallest labels. Every one of those 2,871 documents therefore clears the floor by more than a point, while the 1 to 3pt an injection uses sits well under it. The floor is at 4pt rather than the 3pt first proposed because nothing legitimate sits between them and a 3.5pt injection would otherwise pass; it is not higher because 5pt would sit a quarter point from a real theme, and 6pt fine print is set to be read.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "off_page_text",
+      "configured_severity": "info",
+      "message": "No run of text sits outside the page box.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A viewer clips every glyph to the page box and a text extractor clips nothing, so a glyph whose box lies wholly outside the box reaches a parser and never reaches a reader. Wholly, on every edge: a glyph straddling the edge is partly drawn and partly read, so it is reported from the first glyph that clears the edge entirely, which is what a reader loses. Measured only to confirm the mechanism finds real cases and not noise: across 2,484 real r\u00e9sum\u00e9s one carries seven glyphs a few points past its right edge, a line that ran off the page, and across 354 browser-printed documents none. The page box is the media box, translated to the origin, because that is the only box pdfminer applies; a file declaring a smaller crop box shows less than the media box, so a glyph between the two is drawn for a parser and clipped by a viewer without being reported here -- a miss this check abstains on rather than a false claim, since the seam does not read the crop box.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "sparse_trailing_page",
+      "configured_severity": "info",
+      "message": "The last page carries enough content to justify itself.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Widely-repeated layout guidance with no authoritative source: a last page carrying a few lines reads as a spillover rather than a section. The claim is deliberately about a TRAILING page and not about density in general, because a deliberately short resume with generous whitespace is a choice -- the same one-directional reasoning that keeps the margin rule reporting only \"too small\". The threshold itself IS measured against the shipped corpus and bracketed to (0.010, 0.192] of page height, the upper bound being a complete short resume occupying one page; but a measured threshold for a convention does not make the convention cited, so treat this as a prompt to check, not a defect.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "divergent_reading_order",
+      "configured_severity": "warn",
+      "message": "Read without layout analysis, this page comes out in a different order: only 71.3% of the text matches.",
+      "suggestion": "Lay the page out in a single linear flow: the text is positioned so that recovering the intended order takes analysis a simpler parser does not do, and such a parser reads it interleaved.",
+      "outcome": "violated",
+      "observed": 71.2890625,
+      "threshold": 90.0,
+      "unit": "%",
+      "comparison": ">=",
+      "page": 1,
+      "basis_kind": "mechanical",
+      "basis_note": "How a PDF stores text: positioned glyphs, with no recorded reading order. Recovering the intended order takes layout analysis, and a parser that does none reads the glyphs in the order the content stream draws them. This check reads the same page BOTH ways and reports the disagreement -- it makes no claim about which order is correct, because nothing in the file records that. Measured across the corpus: every well-formed page scores 1.0000, and a page whose content stream alternates between columns scores 0.5507. The ratio runs with difflib's junk heuristic off, which was a correction: with it on, any page over 200 characters had nearly every letter discarded as junk and two readings sharing every line but with blocks reordered scored 0.027. Re-measured without it (2026-09-05) over 354 browser-printed layouts and 2,484 real resumes against a second engine's order agreement, the 0.90 line flags 89 layouts and 3 real documents; 0.95 would flag 20 real documents, 15 of them ones a second engine reads identically.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "divergent_engines",
+      "configured_severity": "info",
+      "message": "Two independent PDF text extractors agree on 100.0% of the words.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": 100.0,
+      "threshold": 95.0,
+      "unit": "%",
+      "comparison": ">=",
+      "page": null,
+      "basis_kind": "measured",
+      "basis_note": "Two independent PDF text extractors -- pdfminer, through the tool's own ingest text, and pypdf -- read the same page, and the check reports the share of WORDS both produced plus the words each produced alone. Where two engines disagree on a word, a third parser nobody has seen will differ there too; where they agree, the file is unambiguous. Agreement is not proof: two engines read nothing from an outlined page and agree perfectly about it, which is outlined_text_page's row to report. Disagreement is evidence of ambiguity, not of failure, and no reading is called the right one. Both readings are normalized first (ligatures, smart punctuation, hyphenation, then split on whitespace), so how an engine spells a ligature or wraps a line never counts and a dropped word space does. The comparison is of word MULTISETS, not word sequences, and the corpus decided that: as sequences, the 354 browser-printed layout-corpus documents had a median ratio of 0.916 with 67 at 1.0, because a browser draws in DOM order, pypdf follows the content stream and the seam reads geometric rows -- the same order disagreement divergent_reading_order already reports on 222 of them. As multisets the median is 1.0 with 199 documents there; tools/engine_divergence, measuring pdfminer against Apache Tika over the same corpora, found the same thing independently (the engines recovered the same tokens to within 0.4% each way, and what differs is the sequence). Every remaining difference is engine-level: pypdf fusing words across a gap no space glyph fills (a date to its title, an inline skills list into one token, an icon glyph into a heading), pypdf splitting a small-caps or enlarged-initial heading, pypdf emitting a control byte for a glyph pdfminer decodes, and the tool's own row reader interleaving two side-by-side columns letter by letter. The line at 0.95 sits above the split-heading fixture (0.8767, three headings a second-engine parser recognizes no section from) and below the pdfTeX fixture's one fused date (0.9600 on a 38-word toy page, where one word costs four points). On the layout corpus it fires on 26 of 354 documents, each with fifteen to a hundred ambiguous words, and stays quiet on the 81 with three. The occupation corpus of 2,484 real resumes from one producer brackets it from above: 2,461 score exactly 1.0, the lowest 0.9676, and the 23 that differ at all differ on 144 of two million words, so no real resume reaches the line; pypdf opened every one of the 2,838 documents across both corpora. PDF-only: a DOCX or plain text has one reading and no second engine to disagree with it.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "unrecognized_headings",
+      "configured_severity": "warn",
+      "message": "Heading(s) bound no section, so their content reads as part of the section above: \"MY SUPERPOWERS EXPERIENCE\"",
+      "suggestion": "Rename these to a conventional equivalent, or set them larger or bolder than the body text; as written, nothing marks a section start.",
+      "outcome": "violated",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Reported against THIS tool's own section vocabulary in data/sections.json. It fires only where a heading bounds NO section, so the lines beneath it are attributed to the section ABOVE rather than to one of their own -- which is why such a heading can also produce findings in checks that read section content, such as undated role lines. A heading the vocabulary cannot name but whose typography marks it as a heading DOES bound its section, so it is not reported here -- and nothing else reports its wording either, which is a deliberate cost rather than an oversight: no text-only test separates a creative section title from a styled job title, so the tool declines the question instead of guessing at it. Where such a heading names a block this tool expects, the PARSABILITY block still reports that block as missing. What any given third-party ATS recognizes is not published by its vendor, and no claim about that is made here.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "mixed_script_tokens",
+      "configured_severity": "info",
+      "message": "Every token is written in one script.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A keyword matcher compares code points, and a Cyrillic er (U+0440) is not the Latin p it is drawn like, so a token mixing scripts spells correctly to a reader and matches nothing to a machine; that is how every matcher this project knows of behaves, including its own `match`, and it holds on every format because every format has a text layer. The token rules are choices, stated so they can be weighed: a token is a run of letters, so digits, apostrophes and hyphens end one and a physics r\u00e9sum\u00e9's \u03b1-helix is two clean tokens; a letter's script is the first word of its Unicode name; a wholly non-Latin token is a foreign word, never reported, so a r\u00e9sum\u00e9 in Russian is not a page of findings; and the letters named are the token's minority script, the substituted ones whichever way round the substitution went. The cost of the rule is a Greek letter fused to a Latin word with no hyphen (\u03b1helix), which is reported, and that is deliberate: at that point the token really does match no keyword. This check lives in `ats`, not `quality`, because the claim is about what a machine can match, and because `quality` abstains on a document that does not read as English, which would switch this off exactly where a Cyrillic letter is likeliest.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "narrow_margin_top",
+      "configured_severity": "warn",
+      "message": "The top margin measures 0.30in, below the 1.00in convention. Furthest up: \"Alex Rivera\"",
+      "suggestion": "Widen the top margin to 1.00in by trimming or reflowing what overhangs -- it is measured from rendered text, not a declared setting. Furthest up: \"Alex Rivera\"",
+      "outcome": "violated",
+      "observed": 0.30483333333333307,
+      "threshold": 1.0,
+      "unit": "in",
+      "comparison": ">=",
+      "page": 1,
+      "basis_kind": "convention",
+      "basis_note": "Widely-followed page-layout practice. No ATS vendor publishes a margin threshold; the one-inch default is a convention this tool adopts, and it is adjustable via --min-margin-inches or config.",
+      "applies_to": [
+        "pdf",
+        "docx"
+      ]
+    },
+    {
+      "check_id": "narrow_margin_bottom",
+      "configured_severity": "info",
+      "message": "The bottom margin measures 7.84in, at or above the convention.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": 7.836673611111111,
+      "threshold": 1.0,
+      "unit": "in",
+      "comparison": ">=",
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Widely-followed page-layout practice. No ATS vendor publishes a margin threshold; the one-inch default is a convention this tool adopts, and it is adjustable via --min-margin-inches or config.",
+      "applies_to": [
+        "pdf",
+        "docx"
+      ]
+    },
+    {
+      "check_id": "narrow_margin_left",
+      "configured_severity": "warn",
+      "message": "The left margin measures 0.42in, below the 1.00in convention. Furthest left: 12 rows tied, e.g. \"Alex Rivera\"",
+      "suggestion": "Widen the left margin to 1.00in by trimming or reflowing what overhangs -- it is measured from rendered text, not a declared setting. Furthest left: 12 rows tied, e.g. \"Alex Rivera\"",
+      "outcome": "violated",
+      "observed": 0.4166666666666667,
+      "threshold": 1.0,
+      "unit": "in",
+      "comparison": ">=",
+      "page": 1,
+      "basis_kind": "convention",
+      "basis_note": "Widely-followed page-layout practice. No ATS vendor publishes a margin threshold; the one-inch default is a convention this tool adopts, and it is adjustable via --min-margin-inches or config.",
+      "applies_to": [
+        "pdf",
+        "docx"
+      ]
+    },
+    {
+      "check_id": "narrow_margin_right",
+      "configured_severity": "info",
+      "message": "The right margin measures 2.05in, at or above the convention.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": 2.049020833333333,
+      "threshold": 1.0,
+      "unit": "in",
+      "comparison": ">=",
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Widely-followed page-layout practice. No ATS vendor publishes a margin threshold; the one-inch default is a convention this tool adopts, and it is adjustable via --min-margin-inches or config.",
+      "applies_to": [
+        "pdf",
+        "docx"
+      ]
+    },
+    {
+      "check_id": "small_body_font",
+      "configured_severity": "warn",
+      "message": "Body text is set at 8.5pt, below the 10.0pt convention.",
+      "suggestion": "Raise body text to at least 10.0pt; below that a human reviewer skims rather than reads, whatever a parser recovers.",
+      "outcome": "violated",
+      "observed": 8.5,
+      "threshold": 10.0,
+      "unit": "pt",
+      "comparison": ">=",
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "A legibility convention for print and on-screen review, aimed at the human reader rather than the parser: extraction is indifferent to point size. No authoritative minimum exists for resumes; the ten-point default is adjustable.",
+      "applies_to": [
+        "pdf",
+        "docx"
+      ]
+    },
+    {
+      "check_id": "page_count",
+      "configured_severity": "info",
+      "message": "Resume is 1 page(s), within the recommended maximum of 2.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": 1.0,
+      "threshold": 2.0,
+      "unit": null,
+      "comparison": "<=",
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Widely-repeated recruiting guidance with no authoritative source. Norms vary sharply by field and seniority -- academic CVs and senior technical resumes routinely and correctly exceed two pages -- so treat this as a prompt to check, not a defect.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "contact_block_complete",
+      "configured_severity": "info",
+      "message": "Contact block includes both an email address and a phone number.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Which contact channels count is convention and varies by region and role: a phone number is expected in some markets and deliberately omitted in others. The underlying requirement is not itself conventional -- an employer cannot reply to a document carrying no reachable address at all -- which is why this check ships at fail severity rather than as advice.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "dates_on_every_role",
+      "configured_severity": "warn",
+      "message": "No experience section was detected.",
+      "suggestion": "",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Widely-repeated recruiting guidance with no authoritative source: a role a reader cannot date is a role they cannot place. What the check can MEASURE is narrower than the convention, and the gap matters. A resume records no marker saying \"this line is a job\", so roles are identified by two document-relative comparisons and nothing else. First, a line directly below a dated line is part of that entry rather than a new role, but only where the document does that CONSISTENTLY -- the title/dates then employer/location layout is extremely common, and a single instance is not a format. Second, an undated line is a role only if its typography matches the lines that DO carry dates, which are roles by construction. Where a document distinguishes nothing either way, every undated line is reported: excluding one needs evidence. Treat this as a prompt to check, not a defect.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "consistent_date_format",
+      "configured_severity": "warn",
+      "message": "Multiple date formats are used: month_year (\"Distributed Systems Jan 2021 - Present\"), numeric_slash (\"B.S. Computer Science 06/2018 - 12/2020\").",
+      "suggestion": "Use one consistent date format throughout.",
+      "outcome": "violated",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Partly mechanical: a single format is easier for any date parser, including this tool's own. The requirement that all roles agree is convention -- no source specifies a resume date format.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "reverse_chronological",
+      "configured_severity": "warn",
+      "message": "No experience section was detected.",
+      "suggestion": "",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "The dominant expectation in most markets, so a departure surprises a skimming reader. It is a genuine stylistic choice, not an error: functional and skills-first resumes order roles deliberately.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "no_embedded_headshot",
+      "configured_severity": "info",
+      "message": "No embedded images were found.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Strongly region-specific, and this default suits some markets and not others. Photos are customary in parts of Europe and Asia; in US and UK hiring they are commonly discouraged as a bias risk. Disable this check where a photo is expected.",
+      "applies_to": [
+        "pdf",
+        "docx"
+      ]
+    },
+    {
+      "check_id": "file_size",
+      "configured_severity": "info",
+      "message": "File size is 0.00 MB, within the 2.0 MB portal limit.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": 0.0,
+      "threshold": 2.0,
+      "unit": "MB",
+      "comparison": "<=",
+      "page": null,
+      "basis_kind": "measured",
+      "basis_note": "Measures the actual on-disk file size in megabytes against common applicant-tracking upload caps: 2.0 MB warning and 5.0 MB hard limit (many Workday, Greenhouse, and Taleo portals reject resumes over 2-5 MB). Abstains when analyzing raw text with no file on disk.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "filename_hygiene",
+      "configured_severity": "info",
+      "message": "Filename \"messy_two_column.pdf\" follows clean naming conventions.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "Recruiters and hiring managers often download resumes into shared folders, where generic names like resume.pdf or messy names like FINAL FINAL (1).pdf collide or look unfinished, and special characters can trigger URL-encoding issues in portals. This is a naming convention and may be disabled in settings.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    }
+  ],
+  "parsability": {
+    "extractable_ratio": 1.0,
+    "blocks_found": {
+      "contact": true,
+      "experience": false,
+      "education": true,
+      "skills": false
+    }
+  },
+  "typography": {
+    "applicable": true,
+    "min_body_pt": 8.5,
+    "body_pt_histogram": {
+      "8.5": 454,
+      "14.0": 10
+    },
+    "margins_in": {
+      "top": 0.30483333333333307,
+      "bottom": 7.836673611111111,
+      "left": 0.4166666666666667,
+      "right": 2.049020833333333
+    },
+    "margin_source": "measured",
+    "margin_attribution": {
+      "top": [
+        1,
+        "Alex Rivera",
+        1
+      ],
+      "bottom": [
+        1,
+        "Engineering Excellence",
+        1
+      ],
+      "left": [
+        1,
+        "Alex Rivera",
+        12
+      ],
+      "right": [
+        1,
+        "Senior Systems Engineer, Example Corp",
+        1
+      ]
+    },
+    "page_size_in": [
+      8.5,
+      11.0
+    ]
+  },
+  "extracted_text": "Alex Rivera\nalex.rivera@example.com | 555-010-2020\nMY SUPERPOWERS EXPERIENCE\nPython, SQL, Linux Senior Systems Engineer, Example Corp\nDistributed Systems Jan 2021 - Present\nDocument Forensics - Built offline PDF inspection tools.\nAutomated Testing - Verified multi-column reading order.\nEDUCATION Software Engineer, Sample Labs\nB.S. Computer Science 06/2018 - 12/2020\nExample State Univ (2018) - Maintained text extraction suite.\nAWARDS - Authored full-coverage unit tests.\nEngineering Excellence - Shipped zero-network desktop apps.",
+  "hidden_text": [],
+  "links": [],
+  "source_format": "pdf",
+  "hidden_text_applicable": true,
+  "links_applicable": true,
+  "metadata_findings": [
+    {
+      "check_id": "document_metadata",
+      "configured_severity": "info",
+      "message": "Metadata travels with the file outside any page (7 fields): Author, CreationDate, Creator, ModDate, Producer, Subject, Title.",
+      "suggestion": "Clear the document properties before sending, or export with them stripped; a recipient's software reads them whether or not a person does, and the values are quoted below.",
+      "outcome": "violated",
+      "observed": 7,
+      "threshold": 0,
+      "unit": "fields",
+      "comparison": "==",
+      "page": null,
+      "basis_kind": "convention",
+      "basis_note": "A PDF's Info dictionary and XMP packet, and a DOCX's core and app properties, travel with the file outside any page: an author name, a template, a company, an editing history. That the file carries them is mechanical; whether carrying them is a defect is a privacy convention the applicant may reject, which is why this check is graded info and may be switched off. Plain text has no container to read, so it abstains.",
+      "applies_to": [
+        "pdf",
+        "docx"
+      ]
+    },
+    {
+      "check_id": "tracked_changes",
+      "configured_severity": "warn",
+      "message": "Tracked changes could not be measured for this format.",
+      "suggestion": "Only a DOCX records revisions as markup; measure it on the .docx the document was written in, or check the original by eye.",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A DOCX with unresolved revisions carries both texts: the inserted runs inside w:ins and the deleted ones inside w:del. Measured on two readers of the same file: python-docx, this tool's own extractor, returns neither the inserted nor the deleted text, while a parser that reads every text node keeps the deleted text as if it were still there. Which document a recipient sees depends on their parser. Only a DOCX records revisions this way.",
+      "applies_to": [
+        "docx"
+      ]
+    },
+    {
+      "check_id": "comments",
+      "configured_severity": "warn",
+      "message": "Comments could not be measured for this format.",
+      "suggestion": "Only a DOCX carries a comments part; measure it on the .docx the document was written in.",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "A DOCX keeps its comments in a part of their own, and software that reads the part shows them -- author, date and text -- whether or not the page does. Only a DOCX carries the part, so only a DOCX can be measured.",
+      "applies_to": [
+        "docx"
+      ]
+    },
+    {
+      "check_id": "hidden_font_runs",
+      "configured_severity": "warn",
+      "message": "Runs carrying Word's Hidden font property could not be measured for this format.",
+      "suggestion": "Only a DOCX records the property; a PDF's invisible text is what the HIDDEN TEXT section's fill-color check reads instead.",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Word's Hidden font property keeps a run in the file and off the page; a parser reads the run's text regardless. A different mechanism from the fill-color check on a PDF, and only a DOCX records it. Direct formatting only: a run inheriting hidden from a style carries no property of its own to read.",
+      "applies_to": [
+        "docx"
+      ]
+    }
+  ],
+  "document_metadata": {
+    "fields": [
+      {
+        "source": "info",
+        "name": "Author",
+        "value": "<sample applicant>"
+      },
+      {
+        "source": "info",
+        "name": "CreationDate",
+        "value": "D:20000101000000+00'00'"
+      },
+      {
+        "source": "info",
+        "name": "Creator",
+        "value": "anonymous"
+      },
+      {
+        "source": "info",
+        "name": "ModDate",
+        "value": "D:20000101000000+00'00'"
+      },
+      {
+        "source": "info",
+        "name": "Producer",
+        "value": "ReportLab PDF Library - (opensource)"
+      },
+      {
+        "source": "info",
+        "name": "Subject",
+        "value": "unspecified"
+      },
+      {
+        "source": "info",
+        "name": "Title",
+        "value": "Messy Two-Column Sample"
+      }
+    ],
+    "residue": null
+  },
+  "structured_parse": {
+    "basics": {
+      "emails": [
+        "alex.rivera@example.com"
+      ],
+      "phones": [
+        "555-010-2020"
+      ],
+      "urls": []
+    },
+    "sections": [
+      {
+        "canonical": "education",
+        "heading": "EDUCATION Software Engineer, Sample Labs",
+        "lines": [
+          "B.S. Computer Science 06/2018 - 12/2020",
+          "Example State Univ (2018) - Maintained text extraction suite."
+        ]
+      },
+      {
+        "canonical": "awards",
+        "heading": "AWARDS - Authored full-coverage unit tests.",
+        "lines": [
+          "Engineering Excellence - Shipped zero-network desktop apps."
+        ]
+      }
+    ],
+    "work": []
+  },
+  "secondary_extracted_text": "Alex Rivera\nalex.rivera@example.com | 555-010-2020\nMY SUPERPOWERS\nEXPERIENCE\nPython, SQL, Linux\nSenior Systems Engineer, Example Corp\nDistributed Systems\nJan 2021 - Present\nDocument Forensics\n- Built offline PDF inspection tools.\nAutomated Testing\n- Verified multi-column reading order.\nEDUCATION\nSoftware Engineer, Sample Labs\nB.S. Computer Science\n06/2018 - 12/2020\nExample State Univ (2018)\n- Maintained text extraction suite.\nAWARDS\n- Authored full-coverage unit tests.\nEngineering Excellence\n- Shipped zero-network desktop apps.\n",
+  "page1_overlay": {
+    "page_width_in": 8.5,
+    "page_height_in": 11.0,
+    "margins_in": {
+      "top": 0.3,
+      "bottom": 7.84,
+      "left": 0.42,
+      "right": 2.05
+    },
+    "min_margin_in": 1.0,
+    "column_split_x_pct": 40.7,
+    "trap_markers": [
+      {
+        "check_id": "multi_column",
+        "label": "Multi-column split",
+        "severity": "warn",
+        "x_pct": 40.7,
+        "y_pct": 50.0
+      },
+      {
+        "check_id": "narrow_margin_top",
+        "label": "Narrow top margin",
+        "severity": "warn",
+        "x_pct": 50.0,
+        "y_pct": 2.8
+      },
+      {
+        "check_id": "narrow_margin_left",
+        "label": "Narrow left margin",
+        "severity": "warn",
+        "x_pct": 4.9,
+        "y_pct": 50.0
+      }
+    ],
+    "narrow_edges": [
+      "top",
+      "left"
+    ]
+  }
+}

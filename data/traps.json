@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "checks": {
+    "multi_column": { "severity": "warn" },
+    "contact_in_header_footer": { "severity": "fail" },
+    "layout_tables": { "severity": "warn" },
+    "text_boxes": { "severity": "warn" },
+    "image_only_page": { "severity": "fail" },
+    "outlined_text_page": { "severity": "fail" },
+    "broken_font_encoding": { "severity": "fail" },
+    "forbidden_extraction": { "severity": "fail" },
+    "structure_tags": { "severity": "info", "enabled": true },
+    "background_fill_text": { "severity": "fail" },
+    "microtext": { "severity": "warn" },
+    "off_page_text": { "severity": "fail" },
+    "sparse_trailing_page": { "severity": "warn", "enabled": true },
+    "divergent_reading_order": { "severity": "warn" },
+    "divergent_engines": { "severity": "warn" },
+    "unrecognized_headings": { "severity": "warn" },
+    "mixed_script_tokens": { "severity": "warn" }
+  }
+}
