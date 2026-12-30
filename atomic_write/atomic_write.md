@@ -15,10 +15,9 @@ whole until one indivisible step swaps in the new one.
 
 ## Who calls it
 
-The Dock app's kit, `dock_kit`, writes its queue, its run history, its stored settings,
-and the app's install files through it. The review app's kit, `page_app_kit`, writes its
-install record through it, and `launchd_agent` and `menubar_kit` write their files
-through it.
+ResumeXray's app kit, `page_app_kit`, writes its install record through it, `resumexray`
+writes its CLI output and user settings through it, and `launchd_agent` and `menubar_kit`
+write their files through it.
 
 ## Why it exists rather than being re-typed
 

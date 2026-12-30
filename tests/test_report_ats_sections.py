@@ -120,7 +120,7 @@ class TestTheSectionRendersInEveryHumanFormat(unittest.TestCase):
         report = _pipeline_report("clean_resume.pdf")
         headings = {
             "text": "METADATA AND RESIDUE",
-            "markdown": "## Metadata and residue",
+            "markdown": "## Metadata and Residue",
             "html": "<h2>Metadata and residue</h2>",
         }
         for fmt in _HUMAN_FORMATS:

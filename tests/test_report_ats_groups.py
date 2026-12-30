@@ -70,8 +70,10 @@ class TestPartition(unittest.TestCase):
         self.assertEqual(
             [(h, [r.check_id for r in rows]) for h, rows in groups],
             [
-                ("Measurable on a .docx", ["text_boxes"]),
-                ("Measurable on a .docx or plain text", ["layout_tables"]),
+                (
+                    "Measurable on a .docx",
+                    ["layout_tables", "text_boxes", "smartart_or_footnotes"],
+                ),
             ],
         )
 
@@ -81,11 +83,12 @@ class TestPartition(unittest.TestCase):
         self.assertEqual(
             [r.check_id for _, rows in groups for r in rows],
             [
-                "multi_column",
                 "outlined_text_page",
                 "broken_font_encoding",
                 "forbidden_extraction",
                 "structure_tags",
+                "form_field_text",
+                "page_orientation",
                 "background_fill_text",
                 "microtext",
                 "off_page_text",
@@ -164,13 +167,9 @@ class TestNotMeasurableText(unittest.TestCase):
 class TestNotMeasurableMarkdown(unittest.TestCase):
     """The second section as nested Markdown bullets, one heading per group."""
 
-    def test_the_heading_is_sentence_case_not_title_case(self) -> None:
-        # Style consistency rule: `_SECTION_TITLE.title()` would
-        # give "Not Measurable For This Format", clashing with this
-        # renderer family's own sentence-case headings ("## Extracted
-        # text", "## Links").
+    def test_the_heading_is_title_case(self) -> None:
         lines = not_measurable_markdown(partition(pipeline_report("docx"))[1])
-        self.assertEqual(lines[0], "## Not measurable for this format")
+        self.assertEqual(lines[0], "## Not Measurable for This Format")
 
     def test_every_group_heading_and_check_id_appear_as_bullets(self) -> None:
         _, groups = partition(pipeline_report("text"))

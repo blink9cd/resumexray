@@ -364,7 +364,7 @@ class BridgeEdgesTest(unittest.TestCase):
             os.utime(old_dir, (1_000_000, 1_000_000))
 
             vanished_entry = mock.Mock(spec=Path)
-            vanished_entry.stat.side_effect = OSError("gone")
+            vanished_entry.lstat.side_effect = OSError("gone")
             real_iterdir = Path.iterdir
 
             def _iter_with_vanished(self_path: Path) -> Iterator[Path]:
@@ -373,7 +373,9 @@ class BridgeEdgesTest(unittest.TestCase):
 
             with (
                 mock.patch.object(
-                    rma_actions, "_staging_root", return_value=stage_root
+                    rma_actions.rma_staging,
+                    "fixed_staging_root",
+                    return_value=stage_root,
                 ),
                 mock.patch.object(Path, "iterdir", _iter_with_vanished),
             ):
@@ -422,6 +424,76 @@ class BridgeEdgesTest(unittest.TestCase):
             self.assertFalse(limit_reply["ok"])
             self.assertEqual(limit_reply["code"], "pdf_limit_exceeded")
             self.assertEqual(list(stage_root.iterdir()), [])
+
+    def test_load_sample_two_page_resume_has_distinct_page_findings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            settings_file = Path(tmp) / "settings.json"
+            reply = rma_actions.dispatch_action(
+                "load-sample",
+                {"sample": "two_page_resume.pdf"},
+                settings_path=settings_file,
+            )
+            self.assertTrue(reply["ok"])
+            data = reply["data"]
+            assert isinstance(data, dict)
+            self.assertEqual(data["display_name"], "two_page_resume.pdf")
+            report = data["report"]
+            assert isinstance(report, dict)
+            violated = [f for f in report["findings"] if f.get("outcome") == "violated"]
+            p1_ids = {f["check_id"] for f in violated if f.get("page") == 1}
+            p2_ids = {f["check_id"] for f in violated if f.get("page") == 2}
+            self.assertIn("narrow_margin_top", p1_ids)
+            self.assertIn("multi_column", p1_ids)
+            self.assertIn("narrow_margin_left", p2_ids)
+            self.assertIn("sparse_trailing_page", p2_ids)
+
+    def test_load_sample_clean_pdf_and_two_column_docx(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            settings_file = Path(tmp) / "settings.json"
+            clean_reply = rma_actions.dispatch_action(
+                "load-sample",
+                {"sample": "alex_rivera_resume.pdf"},
+                settings_path=settings_file,
+            )
+            self.assertTrue(clean_reply["ok"])
+            clean_data = clean_reply["data"]
+            assert isinstance(clean_data, dict)
+            self.assertEqual(clean_data["display_name"], "alex_rivera_resume.pdf")
+            clean_report = clean_data["report"]
+            assert isinstance(clean_report, dict)
+            fail_or_warn = [
+                f
+                for f in (
+                    *clean_report["findings"],
+                    *clean_report["metadata_findings"],
+                )
+                if f.get("outcome") == "violated"
+                and f.get("configured_severity") in {"fail", "warn"}
+            ]
+            self.assertEqual(fail_or_warn, [])
+
+            docx_reply = rma_actions.dispatch_action(
+                "load-sample",
+                {"sample": "two_column_resume.docx"},
+                settings_path=settings_file,
+            )
+            self.assertTrue(docx_reply["ok"])
+            docx_data = docx_reply["data"]
+            assert isinstance(docx_data, dict)
+            docx_report = docx_data["report"]
+            assert isinstance(docx_report, dict)
+            violated_ids = {
+                f["check_id"]
+                for f in docx_report["findings"]
+                if f.get("outcome") == "violated"
+            }
+            self.assertIn("multi_column", violated_ids)
+            preview = docx_data["document_preview"]
+            assert isinstance(preview, dict)
+            blocks = preview["blocks"]
+            assert isinstance(blocks, list)
+            self.assertTrue(any(b.get("columns") is None for b in blocks))
+            self.assertTrue(any(b.get("columns") == 2 for b in blocks))
 
 
 if __name__ == "__main__":  # pragma: no cover - direct test execution

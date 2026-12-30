@@ -359,7 +359,8 @@ test("handleDoctor formats failing checks, recent check failure keeps Compare Mo
   assert.equal(handle.state.severityFilter, "all");
 
   // Failed recent drop in Compare Mode does NOT prematurely switch to single mode.
-  doc.getElementById("btn-compare").click();
+  doc.getElementById("btn-home").click();
+  doc.getElementById("btn-empty-compare").click();
   assert.equal(handle.state.mode, "compare");
   failCheck = true;
   bridge.emit({

@@ -13,7 +13,7 @@ from typing import TypedDict
 
 from pdfminer.pdfdocument import PDFDocument, PDFEncryptionError
 from pdfminer.pdfparser import PDFParser
-from .rm_pdf_limits import PdfLimits, guard_pdf_size, resolve_limits, safe_resolve1
+from .rm_pdf_limits import PdfLimits, open_pdf_stream, resolve_limits, safe_resolve1
 
 
 class PdfStructure(TypedDict):
@@ -31,7 +31,9 @@ class PdfStructure(TypedDict):
     struct_tree_root: bool
 
 
-def read_pdf_structure(path: Path, *, limits: PdfLimits | None = None) -> PdfStructure:
+def read_pdf_structure(
+    path: Path, *, limits: PdfLimits | None = None, data: bytes | None = None
+) -> PdfStructure:
     """Read whether `path`'s catalog declares structure tags, as plain data.
 
     Another open of the same file, on `rm_seams_metadata.read_pdf_metadata`'s
@@ -44,8 +46,7 @@ def read_pdf_structure(path: Path, *, limits: PdfLimits | None = None) -> PdfStr
     PDF specification, which is what a missing key reads as here.
     """
     limits = resolve_limits(limits)
-    guard_pdf_size(path, limits)
-    with path.open("rb") as handle:
+    with open_pdf_stream(path, limits, data=data) as handle:
         try:
             document = PDFDocument(PDFParser(handle))
         except PDFEncryptionError:

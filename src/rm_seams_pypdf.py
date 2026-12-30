@@ -36,7 +36,7 @@ from pathlib import Path
 from pypdf import PasswordType, PdfReader
 from pypdf.errors import DependencyError, PyPdfError
 
-from .rm_pdf_limits import ParseBudget, PdfLimits, guard_pdf_size, resolve_limits
+from .rm_pdf_limits import ParseBudget, PdfLimits, open_pdf_stream, resolve_limits
 
 #: The empty user password: what an owner-only file opens with, and what a
 #: viewer tries silently before prompting. A file that refuses it needs a
@@ -46,7 +46,7 @@ _EMPTY_PASSWORD = ""
 
 
 def read_pdf_pypdf_texts(
-    path: Path, *, limits: PdfLimits | None = None
+    path: Path, *, limits: PdfLimits | None = None, data: bytes | None = None
 ) -> list[str] | None:
     """Each page's text as `pypdf` reads it, or `None` if pypdf cannot read the file.
 
@@ -70,11 +70,10 @@ def read_pdf_pypdf_texts(
     earlier three spend this one's.
     """
     limits = resolve_limits(limits)
-    guard_pdf_size(path, limits)
     budget = ParseBudget(path, limits)
     texts: list[str] = []
     try:
-        with path.open("rb") as handle:
+        with open_pdf_stream(path, limits, data=data) as handle:
             reader = PdfReader(handle)
             if reader.is_encrypted and (
                 reader.decrypt(_EMPTY_PASSWORD) is PasswordType.NOT_DECRYPTED

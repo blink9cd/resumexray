@@ -4,6 +4,8 @@
  */
 
 import { clear, el } from "./dom.js";
+import { allFindings } from "./state.js";
+import { buildDocxOverlayModel } from "./xray_findings.js";
 import { renderPage1Overlay } from "./xray_overlay.js";
 
 /**
@@ -18,6 +20,32 @@ function marginThreshold(report) {
       typeof item.threshold === "number",
   );
   return row ? row.threshold : 1.0;
+}
+
+/**
+ * Build a radiographic margin plate model for DOCX from findings or declared
+ * typography margins so DOCX renders the same plate & 4-edge readout as PDF.
+ * @param {Record<string, any>} report
+ * @param {Record<string, any>} typo
+ * @returns {Record<string, any>}
+ */
+function buildDocxPlateModel(report, typo) {
+  const fromFindings = buildDocxOverlayModel(
+    { page_size_in: typo.page_size_in, margins_in: typo.margins_in },
+    allFindings(report),
+  );
+  if (fromFindings) {
+    return fromFindings;
+  }
+  const size = Array.isArray(typo.page_size_in) ? typo.page_size_in : [];
+  return {
+    page_width_in: typeof size[0] === "number" && size[0] > 0 ? size[0] : 8.5,
+    page_height_in: typeof size[1] === "number" && size[1] > 0 ? size[1] : 11.0,
+    min_margin_in: marginThreshold(report),
+    margins_in: typo.margins_in ?? {},
+    column_split_x_pct: null,
+    trap_markers: [],
+  };
 }
 
 /**
@@ -42,6 +70,13 @@ function renderMargins(doc, report) {
       el(doc, "p", { class: "muted" }, [
         "Not measurable for this file format.",
       ]),
+    );
+    return;
+  }
+
+  if (report.source_format === "docx") {
+    container.appendChild(
+      renderPage1Overlay(doc, buildDocxPlateModel(report, typo)),
     );
     return;
   }
@@ -99,9 +134,19 @@ function renderFontHistogram(doc, report) {
     return;
   }
 
-  const entries = Object.entries(typo.body_pt_histogram).sort(
-    ([a], [b]) => Number(a) - Number(b),
-  );
+  const hist =
+    typo.body_pt_histogram && typeof typo.body_pt_histogram === "object"
+      ? typo.body_pt_histogram
+      : {};
+  const entries = Object.entries(hist)
+    .map(([pt, rawCount]) => {
+      const parsed = Number(rawCount);
+      return /** @type {[string, number]} */ ([
+        pt,
+        Number.isFinite(parsed) && parsed > 0 ? parsed : 0,
+      ]);
+    })
+    .sort(([a], [b]) => Number(a) - Number(b));
   if (entries.length === 0) {
     container.appendChild(
       el(doc, "p", { class: "muted" }, ["No font-size histogram data."]),
@@ -109,9 +154,8 @@ function renderFontHistogram(doc, report) {
     return;
   }
 
-  const maxCount = Math.max(...entries.map(([, count]) => Number(count)), 1);
-  for (const [pt, rawCount] of entries) {
-    const count = Number(rawCount);
+  const maxCount = Math.max(...entries.map(([, count]) => count), 1);
+  for (const [pt, count] of entries) {
     const fill = el(doc, "div", { class: "hist-fill" });
     fill.style.width = `${Math.max(4, Math.round((count / maxCount) * 100))}%`;
     container.appendChild(

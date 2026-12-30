@@ -1,0 +1,21 @@
+Alex Rivera
+alex.rivera@example.com | 555-010-2020 | https://example.com
+
+EXPERIENCE
+Senior Software Engineer, Exаmple Corp | Jan 2022 - Present
+- Built offline document parsers handling PDF and DOCX pipelines.
+- Reduced ingestion latency by 38 percent across batch workloads.
+- Mentored four engineers on test automation and static analysis.
+
+Software Engineer, Sample Labs | Jun 2019 - Dec 2021
+- Implemented schema validation services for structured exports.
+- Maintained cross-platform CLI utilities with 100 percent coverage.
+- Automated release verification checks across three operating systems.
+
+EDUCATION
+B.S. in Computer Science, Example State University | Sep 2015 - May 2019
+
+SKILLS
+Languages: Python, TypeScript, SQL, Bash
+Systems: Linux, Distributed Systems â€” Document Parsing, CI/CD
+Quality: Automated Testing, Static Typing, Security Review

@@ -297,6 +297,28 @@ class TestContactSpans(unittest.TestCase):
         spans = rm_text_shapes.contact_spans(text)
         self.assertEqual(spans, [(0, len("5550100100@example.com"))])
 
+    def test_phone_sharing_row_with_date_range_is_detected(self) -> None:
+        line = "555-010-2020 2022 - 2026"
+        self.assertTrue(rm_text_shapes.has_phone(line))
+        self.assertEqual(
+            [line[s:e] for s, e in rm_text_shapes.phone_spans(line)], ["555-010-2020"]
+        )
+        leading = "2022 - 2026 555-010-2020"
+        self.assertTrue(rm_text_shapes.has_phone(leading))
+        self.assertEqual(
+            [leading[s:e] for s, e in rm_text_shapes.phone_spans(leading)],
+            ["555-010-2020"],
+        )
+        uk = "020 7946 2021"
+        self.assertTrue(rm_text_shapes.has_phone(uk))
+
+    def test_email_trims_trailing_sentence_period(self) -> None:
+        line = "Reach me at jane@example.com."
+        self.assertEqual(
+            [line[s:e] for s, e in rm_text_shapes.email_spans(line)],
+            ["jane@example.com"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

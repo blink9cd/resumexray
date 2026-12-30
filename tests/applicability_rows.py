@@ -52,6 +52,10 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
             Outcome.NOT_MEASURED,
             "Whether content sits in a text box could not be measured for this format.",
         ),
+        "smartart_or_footnotes": (
+            Outcome.NOT_MEASURED,
+            "Whether content sits in SmartArt, footnotes, or endnotes could not be measured for this format.",
+        ),
         "image_only_page": (Outcome.CLEAN, "No image-only page was found."),
         "outlined_text_page": (
             Outcome.CLEAN,
@@ -65,6 +69,14 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
         "structure_tags": (
             Outcome.VIOLATED,
             "The PDF carries no structure tree (no /MarkInfo and no /StructTreeRoot), so it records no reading order: a screen reader, and any parser that honors tags, must infer one from glyph positions.",
+        ),
+        "form_field_text": (
+            Outcome.CLEAN,
+            "No interactive form-field text was found.",
+        ),
+        "page_orientation": (
+            Outcome.CLEAN,
+            "All pages are upright portrait.",
         ),
         "background_fill_text": (
             Outcome.CLEAN,
@@ -89,6 +101,10 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
             "Every detected heading bounds its own section.",
         ),
         "mixed_script_tokens": (Outcome.CLEAN, "Every token is written in one script."),
+        "invisible_chars": (
+            Outcome.CLEAN,
+            "No invisible characters or mojibake artifacts were found.",
+        ),
         "narrow_margin_top": (
             Outcome.CLEAN,
             # Deliberately re-captured from 1.00in when the top edge began
@@ -115,7 +131,7 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
         ),
         "page_count": (
             Outcome.CLEAN,
-            "Resume is 1 page(s), within the recommended maximum of 2.",
+            "Resume is 1 page, within the recommended maximum of 2.",
         ),
         "contact_block_complete": (
             Outcome.CLEAN,
@@ -160,16 +176,17 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
         ),
     },
     "docx": {
-        "multi_column": (
-            Outcome.NOT_MEASURED,
-            "Column layout could not be measured for this format.",
-        ),
+        "multi_column": (Outcome.CLEAN, "Text uses a single column."),
         "contact_in_header_footer": (
             Outcome.CLEAN,
             "Contact details are not in the header or footer band.",
         ),
         "layout_tables": (Outcome.CLEAN, "No layout tables were detected."),
         "text_boxes": (Outcome.CLEAN, "No text box was found."),
+        "smartart_or_footnotes": (
+            Outcome.CLEAN,
+            "No SmartArt diagram, footnote, or endnote text was found.",
+        ),
         "image_only_page": (Outcome.CLEAN, "No image-only page was found."),
         "outlined_text_page": (
             Outcome.NOT_MEASURED,
@@ -186,6 +203,14 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
         "structure_tags": (
             Outcome.NOT_MEASURED,
             "Whether the file declares structure tags could not be measured for this format.",
+        ),
+        "form_field_text": (
+            Outcome.NOT_MEASURED,
+            "Interactive form-field text could not be measured for this format.",
+        ),
+        "page_orientation": (
+            Outcome.NOT_MEASURED,
+            "Page orientation could not be measured for this format.",
         ),
         "background_fill_text": (
             Outcome.NOT_MEASURED,
@@ -216,6 +241,10 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
             "Every detected heading bounds its own section.",
         ),
         "mixed_script_tokens": (Outcome.CLEAN, "Every token is written in one script."),
+        "invisible_chars": (
+            Outcome.CLEAN,
+            "No invisible characters or mojibake artifacts were found.",
+        ),
         "narrow_margin_top": (
             Outcome.CLEAN,
             "The top margin is set to 1.00in, at or above the convention.",
@@ -291,12 +320,22 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
             Outcome.NOT_MEASURED,
             "Whether contact details sit in a page header or footer could not be measured for this format.",
         ),
-        "layout_tables": (Outcome.CLEAN, "No layout tables were detected."),
+        "layout_tables": (
+            Outcome.NOT_MEASURED,
+            "Whether content sits in a layout table could not be measured for this format.",
+        ),
         "text_boxes": (
             Outcome.NOT_MEASURED,
             "Whether content sits in a text box could not be measured for this format.",
         ),
-        "image_only_page": (Outcome.CLEAN, "No image-only page was found."),
+        "smartart_or_footnotes": (
+            Outcome.NOT_MEASURED,
+            "Whether content sits in SmartArt, footnotes, or endnotes could not be measured for this format.",
+        ),
+        "image_only_page": (
+            Outcome.NOT_MEASURED,
+            "Whether any page is image-only could not be measured for this format.",
+        ),
         "outlined_text_page": (
             Outcome.NOT_MEASURED,
             "Whether text is drawn as vector outlines could not be measured for this format.",
@@ -312,6 +351,14 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
         "structure_tags": (
             Outcome.NOT_MEASURED,
             "Whether the file declares structure tags could not be measured for this format.",
+        ),
+        "form_field_text": (
+            Outcome.NOT_MEASURED,
+            "Interactive form-field text could not be measured for this format.",
+        ),
+        "page_orientation": (
+            Outcome.NOT_MEASURED,
+            "Page orientation could not be measured for this format.",
         ),
         "background_fill_text": (
             Outcome.NOT_MEASURED,
@@ -342,6 +389,10 @@ EXPECTED_ROWS: dict[str, dict[str, tuple[Outcome, str]]] = {
             "Every detected heading bounds its own section.",
         ),
         "mixed_script_tokens": (Outcome.CLEAN, "Every token is written in one script."),
+        "invisible_chars": (
+            Outcome.CLEAN,
+            "No invisible characters or mojibake artifacts were found.",
+        ),
         "narrow_margin_top": (
             Outcome.NOT_MEASURED,
             "The top margin could not be measured for this format.",

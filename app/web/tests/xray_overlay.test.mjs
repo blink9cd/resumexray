@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { svgEl } from "../js/dom.js";
-import { renderPage1Overlay } from "../js/xray_overlay.js";
+import { buildLiveOverlaySvg, renderPage1Overlay } from "../js/xray_overlay.js";
 import { loadPage, loadSampleReport } from "./dom_helpers.mjs";
 
 test("renderPage1Overlay renders radiographic SVG plate with guides, column split, and markers", () => {
@@ -139,4 +139,120 @@ test("renderPage1Overlay handles clean single-column page without split or marke
   assert.equal(Number(safeGuide.getAttribute("x")), 425);
   assert.equal(Number(safeGuide.getAttribute("y")), 425);
   assert.equal(Number(safeGuide.getAttribute("width")), 0);
+  assert.equal(hugeMargin.querySelector(".xray-pill"), null);
+});
+
+test("buildLiveOverlaySvg renders inline narrow-margin, column-split, and clamped marker pills", () => {
+  const win = loadPage();
+  const doc = win.document;
+
+  const svg = buildLiveOverlaySvg(doc, {
+    page_width_in: 8.5,
+    page_height_in: 11.0,
+    margins_in: { top: 0.99, bottom: 0.4, left: 0.3, right: 0.25 },
+    min_margin_in: 1.0,
+    column_split_x_pct: 48,
+    trap_markers: [
+      { label: "White text", severity: "fail", x_pct: 10, y_pct: 20 },
+      { label: "Right-edge trap", severity: "warn", x_pct: 99, y_pct: 99 },
+    ],
+  });
+  assert.ok(svg, "expected live overlay SVG");
+  assert.equal(svg.getAttribute("preserveAspectRatio"), "xMidYMin meet");
+  assert.equal(svg.querySelector(".xray-plate"), null);
+  assert.equal(svg.querySelectorAll(".xray-narrow-edge").length, 4);
+
+  const pillTexts = [...svg.querySelectorAll(".xray-pill-text")].map(
+    (node) => node.textContent,
+  );
+  assert.deepEqual(pillTexts, [
+    "Top margin: 0.99in (< 1.00in)",
+    "Bottom margin: 0.40in (< 1.00in)",
+    "Left margin: 0.30in (< 1.00in)",
+    "Right margin: 0.25in (< 1.00in)",
+    "2-Column Split",
+    "White text",
+    "Right-edge trap",
+  ]);
+
+  // Every pill background stays clamped inside viewBox (0..850 x 0..1100).
+  for (const bg of svg.querySelectorAll(".xray-pill-bg")) {
+    const x = Number(bg.getAttribute("x"));
+    const y = Number(bg.getAttribute("y"));
+    const w = Number(bg.getAttribute("width"));
+    const h = Number(bg.getAttribute("height"));
+    assert.ok(x >= 0 && x + w <= 850, `pill X out of bounds: ${x}..${x + w}`);
+    assert.ok(y >= 0 && y + h <= 1100, `pill Y out of bounds: ${y}..${y + h}`);
+  }
+
+  // Backend narrow_edges with min_margin_in <= 0 omits the "(< ...)" suffix,
+  // and non-narrow edges are skipped.
+  const partial = buildLiveOverlaySvg(doc, {
+    page_width_in: 8.5,
+    page_height_in: 11.0,
+    margins_in: { top: 0.4, bottom: 1.0, left: 1.0, right: 1.0 },
+    min_margin_in: 0,
+    narrow_edges: ["top"],
+    column_split_x_pct: null,
+    trap_markers: [],
+  });
+  assert.ok(partial);
+  assert.equal(partial.querySelectorAll(".xray-narrow-edge").length, 1);
+  assert.equal(
+    partial.querySelector(".xray-pill-text").textContent,
+    "Top margin: 0.40in",
+  );
+
+  // Invalid geometry returns null.
+  assert.equal(
+    buildLiveOverlaySvg(doc, { page_width_in: 0, page_height_in: 11 }),
+    null,
+  );
+
+  // Sparse trailing page band with measured margins draws dashed band + pill.
+  const sparseLive = buildLiveOverlaySvg(doc, {
+    page_width_in: 8.5,
+    page_height_in: 11.0,
+    margins_in: { top: 0.7, bottom: 9.0, left: 0.4, right: 1.0 },
+    min_margin_in: 1.0,
+    narrow_edges: ["left"],
+    column_split_x_pct: null,
+    trap_markers: [],
+    sparse_fill_pct: 7.4,
+  });
+  assert.ok(sparseLive);
+  const band = sparseLive.querySelector(".xray-sparse-band");
+  assert.ok(band, "expected sparse trailing band rect");
+  assert.ok(Number(band.getAttribute("height")) >= 120);
+  const sparsePills = [...sparseLive.querySelectorAll(".xray-pill-text")].map(
+    (node) => node.textContent,
+  );
+  assert.ok(sparsePills.includes("Sparse trailing page (7% fill)"));
+
+  // Sparse trailing page band without margins_in falls back to vh * 0.35.
+  const sparseNoMargins = buildLiveOverlaySvg(doc, {
+    page_width_in: 8.5,
+    page_height_in: 11.0,
+    margins_in: null,
+    min_margin_in: 1.0,
+    sparse_fill_pct: 12.6,
+  });
+  assert.ok(sparseNoMargins);
+  const fallbackBand = sparseNoMargins.querySelector(".xray-sparse-band");
+  assert.ok(fallbackBand);
+  assert.equal(Number(fallbackBand.getAttribute("y")), 385);
+  assert.equal(
+    sparseNoMargins.querySelector(".xray-pill-text").textContent,
+    "Sparse trailing page (13% fill)",
+  );
+
+  // Plate mode (includePlate: true) does not render the live sparse band.
+  const plateWithSparse = renderPage1Overlay(doc, {
+    page_width_in: 8.5,
+    page_height_in: 11.0,
+    margins_in: { top: 1.0, bottom: 9.0, left: 1.0, right: 1.0 },
+    min_margin_in: 1.0,
+    sparse_fill_pct: 7.4,
+  });
+  assert.equal(plateWithSparse.querySelector(".xray-sparse-band"), null);
 });

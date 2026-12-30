@@ -53,7 +53,7 @@ from .rm_metadata_xml import (
 )
 from .rm_pdf_limits import (
     PdfLimits,
-    guard_pdf_size,
+    open_pdf_stream,
     resolve_limits,
     safe_resolve1,
 )
@@ -125,8 +125,8 @@ _W_VANISH = _W_NS + "vanish"
 _W_T = _W_NS + "t"
 
 #: `w:vanish` values that switch the property OFF -- the shape a run takes
-#: when it inherits hidden from a style and overrides it.
-_VANISH_OFF = frozenset({"0", "false"})
+#: when it inherits hidden from a style and overrides it (OOXML ST_OnOff).
+_VANISH_OFF = frozenset({"0", "false", "off", "none"})
 
 
 def decode_pdf_string(raw: bytes) -> str | None:
@@ -224,7 +224,9 @@ def _xmp_entries(document: PDFDocument) -> list[MetadataEntry]:
     return xmp_entries(blob)
 
 
-def read_pdf_metadata(path: Path, *, limits: PdfLimits | None = None) -> PdfMetadata:
+def read_pdf_metadata(
+    path: Path, *, limits: PdfLimits | None = None, data: bytes | None = None
+) -> PdfMetadata:
     """Read `path`'s Info dictionary and XMP packet as plain data.
 
     A fourth open of the same file after `rm_ingest` and `rm_seams`'s two
@@ -235,8 +237,7 @@ def read_pdf_metadata(path: Path, *, limits: PdfLimits | None = None) -> PdfMeta
     has already refused such a file before this is ever reached.
     """
     limits = resolve_limits(limits)
-    guard_pdf_size(path, limits)
-    with path.open("rb") as handle:
+    with open_pdf_stream(path, limits, data=data) as handle:
         try:
             document = PDFDocument(PDFParser(handle))
         except PDFEncryptionError:
@@ -273,7 +274,7 @@ def _find_package_part(
         if rel.reltype == reltype:
             return rel.target_part.blob
     for part in document.part.package.iter_parts():
-        if str(part.partname) == fallback_partname:
+        if str(part.partname).casefold() == fallback_partname.casefold():
             return part.blob
     return None
 
@@ -298,17 +299,30 @@ def _app_entries(document: docx.document.Document) -> list[MetadataEntry]:
     return entries
 
 
+#: Maximum XML nesting depth walked iteratively in DOCX body trees.
+_MAX_XML_DEPTH = 128
+
+
 def _iter_active_elements(element: BaseOxmlElement) -> Iterator[BaseOxmlElement]:
-    """Yield descendants of *element*, skipping `mc:Fallback` when `mc:Choice` exists."""
-    for child in element.iterchildren():
+    """Yield descendants of *element* iteratively, skipping `mc:Fallback` when `mc:Choice` exists."""
+    stack: list[tuple[BaseOxmlElement, int]] = [
+        (child, 0) for child in reversed(list(element.iterchildren()))
+    ]
+    while stack:
+        child, depth = stack.pop()
         if child.tag == _ALTERNATE_CONTENT:
+            if depth >= _MAX_XML_DEPTH:
+                continue
             choice = child.find(_CHOICE)
             branch = choice if choice is not None else child.find(_FALLBACK)
             if branch is not None:
-                yield from _iter_active_elements(branch)
+                for sub in reversed(list(branch.iterchildren())):
+                    stack.append((sub, depth + 1))
         else:
             yield child
-            yield from _iter_active_elements(child)
+            if depth < _MAX_XML_DEPTH:
+                for sub in reversed(list(child.iterchildren())):
+                    stack.append((sub, depth + 1))
 
 
 def _hidden_run_texts(active: Sequence[BaseOxmlElement]) -> list[str]:
@@ -328,7 +342,10 @@ def _hidden_run_texts(active: Sequence[BaseOxmlElement]) -> list[str]:
         if rpr is None:
             continue
         vanish = rpr.find(_W_VANISH)
-        if vanish is None or vanish.get(qn("w:val")) in _VANISH_OFF:
+        if vanish is None:
+            continue
+        raw_val = vanish.get(qn("w:val"))
+        if raw_val is not None and raw_val.strip().casefold() in _VANISH_OFF:
             continue
         text = "".join(t.text or "" for t in elem.findall(_W_T))
         if text:
@@ -360,7 +377,10 @@ def read_docx_metadata(path: Path) -> DocxMetadata:
     MOVE is recorded as a different pair of elements and is not counted.
     Skips `mc:Fallback` subtrees when `mc:Choice` exists.
     """
-    document = docx.Document(str(path))
+    from .rm_ingest import open_guarded_zip
+
+    with open_guarded_zip(path) as stream:
+        document = docx.Document(stream)
     body = document.element.body
     active = list(_iter_active_elements(body))
     return {

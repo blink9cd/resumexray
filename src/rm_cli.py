@@ -98,9 +98,10 @@ def _resolve_effective_config(args: argparse.Namespace) -> EffectiveConfig:
         config_arg, Path.cwd(), os.environ, Path.home()
     )
     effective = rm_config.resolve(flags, discovered)
-    rm_check_config.validate_overrides(
-        effective.check_overrides, rm_rule_basis.check_kinds()
-    )
+    if args.mode != "selfcheck" and effective.check_overrides:
+        rm_check_config.validate_overrides(
+            effective.check_overrides, rm_rule_basis.check_kinds()
+        )
     return effective
 
 
@@ -109,6 +110,8 @@ def _write_output(rendered: str, output_path: Path | None) -> None:
     if output_path is None:
         print(rendered, file=sys.stdout)
         return
+    if output_path.is_symlink():
+        raise ConfigError(f"output path must not be a symbolic link: {output_path}")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write.replace_text(output_path, rendered + "\n", mode=0o600)
 

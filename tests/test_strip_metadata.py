@@ -353,6 +353,76 @@ class TestStripDocumentMetadata(unittest.TestCase):
             leftovers = [p for p in tmp_path.iterdir() if p.suffix == ".partial"]
             self.assertEqual(leftovers, [])
 
+    def test_strip_docx_clears_unlinked_app_and_custom_parts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "unlinked.docx"
+            dst = Path(tmp) / "unlinked_clean.docx"
+            _write_docx_with_metadata(src, include_custom=True)
+            # Move app.xml and custom.xml relationships from package _rels/.rels
+            # to word/_rels/document.xml.rels so they remain reachable via
+            # iter_parts() without appearing in package.rels.
+            raw_entries: dict[str, bytes] = {}
+            with zipfile.ZipFile(src, "r") as zin:
+                for info in zin.infolist():
+                    raw_entries[info.filename] = zin.read(info.filename)
+            pkg_rels = raw_entries["_rels/.rels"].decode("utf-8")
+            # Strip app.xml and custom.xml rels from package rels.
+            import re
+
+            pkg_rels = re.sub(
+                r'<Relationship[^>]*docProps/(?:app|custom)\.xml"[^>]*/>', "", pkg_rels
+            )
+            raw_entries["_rels/.rels"] = pkg_rels.encode("utf-8")
+            doc_rels_key = "word/_rels/document.xml.rels"
+            doc_rels = raw_entries[doc_rels_key].decode("utf-8")
+            extra = (
+                '<Relationship Id="rId901" '
+                'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" '
+                'Target="../docProps/app.xml"/>'
+                '<Relationship Id="rId902" '
+                'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" '
+                'Target="../docProps/custom.xml"/>'
+            )
+            raw_entries[doc_rels_key] = doc_rels.replace(
+                "</Relationships>", f"{extra}</Relationships>"
+            ).encode("utf-8")
+            with zipfile.ZipFile(src, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+                for name, data in raw_entries.items():
+                    zout.writestr(name, data)
+
+            stripped = rm_strip_metadata.strip_document_metadata(src, dst)
+            self.assertIn("Application", stripped)
+            self.assertIn("ClientSecret", stripped)
+            after = rm_seams_metadata.read_docx_metadata(dst)
+            self.assertEqual(after["app"], [])
+
+    def test_strip_pdf_annot_cycle_and_node_cap(self) -> None:
+        from pypdf.generic import IndirectObject
+
+        class _FakeIndirect(IndirectObject):
+            def __init__(self, idnum: int, target: object) -> None:
+                super().__init__(idnum, 0, None)  # type: ignore[arg-type]
+                self._target = target
+
+            def get_object(self) -> object:  # type: ignore[override]
+                return self._target
+
+        ref_a = _FakeIndirect(1, None)
+        ref_b = _FakeIndirect(2, ref_a)
+        ref_a._target = ref_b
+        with self.assertRaises(rm_pdf_limits.PdfLimitExceeded):
+            rm_strip_metadata._safe_pypdf_resolve(ref_a)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "annots.pdf"
+            dst = Path(tmp) / "annots_clean.pdf"
+            _write_pdf_with_metadata(src, include_annot_meta=True)
+            with (
+                mock.patch.object(rm_strip_metadata, "_MAX_ANNOT_NODES", 0),
+                self.assertRaises(rm_pdf_limits.PdfLimitExceeded),
+            ):
+                rm_strip_metadata.strip_document_metadata(src, dst)
+
 
 if __name__ == "__main__":
     unittest.main()

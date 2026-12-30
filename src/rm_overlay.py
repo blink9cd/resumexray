@@ -1,15 +1,15 @@
-"""Page 1 radiographic overlay geometry for PDF X-Ray visualizations.
+"""Per-page radiographic overlay geometry for PDF X-Ray visualizations.
 
-Pure stage that computes normalized 0-100% coordinates on Page 1 for
-margins, multi-column gutter splits, header/footer contact bands, and
-hidden-text runs so the desktop UI can draw calibrated overlay guides and
-trap crosshairs directly over the Page 1 plate.
+Pure stage that computes normalized 0-100% coordinates on each PDF page for
+margins, multi-column gutter splits, header/footer contact bands, hidden-text
+runs, and sparse trailing-page fill so the desktop UI can draw calibrated
+overlay guides and trap crosshairs directly over any rendered page.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from math import ceil
+from math import ceil, isfinite
 
 from . import rm_geometry, rm_margins, rm_trap_measures
 from .rm_model import (
@@ -31,11 +31,13 @@ _MAX_PCT = 98.0
 
 def _clamp_pct(value: float) -> float:
     """Clamp a percentage into `[2.0, 98.0]` so markers stay inside the plate."""
+    if not isfinite(value):
+        return _MIN_PCT
     return round(max(_MIN_PCT, min(_MAX_PCT, value)), 1)
 
 
-def _page1_column_split_pct(page: PdfPage) -> float | None:
-    """Return the normalized X percentage of Page 1's first multi-column gutter."""
+def _page_column_split_pct(page: PdfPage) -> float | None:
+    """Return the normalized X percentage of *page*'s first multi-column gutter."""
     rows = rm_geometry.text_rows(page["chars"])
     if not rows:
         return None
@@ -58,7 +60,7 @@ def _margin_markers(
     min_margin_in: float,
     violated_by_id: Mapping[str, AtsFinding],
 ) -> list[OverlayMarker]:
-    """Build Page 1 markers for any edge narrower than *min_margin_in*."""
+    """Build page markers for any edge narrower than *min_margin_in*."""
     markers: list[OverlayMarker] = []
     positions: dict[str, tuple[float, float]] = {}
     if "top" in raw_margins:
@@ -104,7 +106,7 @@ def _margin_markers(
 def _contact_band_marker(
     page: PdfPage, violated_by_id: Mapping[str, AtsFinding]
 ) -> OverlayMarker | None:
-    """Return a Page 1 marker if contact text sits in the header/footer band."""
+    """Return a page marker if contact text sits in the header/footer band."""
     finding = violated_by_id.get("contact_in_header_footer")
     if finding is None:
         return None
@@ -127,14 +129,15 @@ def _contact_band_marker(
 
 def _hidden_text_markers(
     page: PdfPage,
+    page_number: int,
     hidden_text: Sequence[HiddenText],
     violated_by_id: Mapping[str, AtsFinding],
 ) -> list[OverlayMarker]:
-    """Build Page 1 markers for hidden-text techniques detected on Page 1."""
+    """Build markers for hidden-text techniques detected on *page_number*."""
     markers: list[OverlayMarker] = []
     seen_checks: set[str] = set()
     for item in hidden_text:
-        if item.page != 1:
+        if item.page != page_number:
             continue
         for check_id in item.techniques:
             if check_id in seen_checks:
@@ -161,20 +164,23 @@ def _hidden_text_markers(
     return markers
 
 
-def build_page1_overlay(
-    pages: Sequence[PdfPage],
+def _build_single_page_overlay(
+    page: PdfPage,
     *,
-    findings: Sequence[AtsFinding],
+    page_number: int,
+    total_pages: int,
+    violated_by_id: Mapping[str, AtsFinding],
     min_margin_in: float,
-    hidden_text: Sequence[HiddenText] = (),
+    hidden_text: Sequence[HiddenText],
 ) -> PageOverlay | None:
-    """Compute Page 1 geometry and trap markers for a PDF, or `None` if unavailable."""
-    if not pages:
-        return None
-    page = pages[0]
+    """Compute overlay geometry and trap markers for one 1-indexed PDF page."""
     width_pt = page["width"]
     height_pt = page["height"]
-    if width_pt <= 0.0 or height_pt <= 0.0:
+    if (
+        not (isfinite(width_pt) and isfinite(height_pt) and isfinite(min_margin_in))
+        or width_pt <= 0.0
+        or height_pt <= 0.0
+    ):
         return None
 
     raw_width_in = width_pt / _POINTS_PER_INCH
@@ -183,9 +189,12 @@ def build_page1_overlay(
     page_height_in = round(raw_height_in, 2)
     if page_width_in <= 0.0 or page_height_in <= 0.0:
         return None
-    violated_by_id = {f.check_id: f for f in findings if f.outcome is Outcome.VIOLATED}
 
-    raw_margins = rm_margins.page_margins_in(page)
+    raw_margins = {
+        edge: val
+        for edge, val in rm_margins.page_margins_in(page).items()
+        if isfinite(val)
+    }
     margins_in = {edge: round(val, 2) for edge, val in raw_margins.items()}
     min_margin_rounded = round(min_margin_in, 2)
     narrow_edges = tuple(
@@ -200,7 +209,7 @@ def build_page1_overlay(
     column_split_x_pct: float | None = None
     multi_finding = violated_by_id.get("multi_column")
     if multi_finding is not None:
-        column_split_x_pct = _page1_column_split_pct(page)
+        column_split_x_pct = _page_column_split_pct(page)
         if column_split_x_pct is not None:
             markers.append(
                 OverlayMarker(
@@ -224,7 +233,17 @@ def build_page1_overlay(
     contact_marker = _contact_band_marker(page, violated_by_id)
     if contact_marker is not None:
         markers.append(contact_marker)
-    markers.extend(_hidden_text_markers(page, hidden_text, violated_by_id))
+    markers.extend(_hidden_text_markers(page, page_number, hidden_text, violated_by_id))
+
+    sparse_fill_pct: float | None = None
+    if page_number == total_pages:
+        sparse_finding = violated_by_id.get("sparse_trailing_page")
+        if (
+            sparse_finding is not None
+            and sparse_finding.observed is not None
+            and isfinite(sparse_finding.observed)
+        ):
+            sparse_fill_pct = round(sparse_finding.observed, 1)
 
     return PageOverlay(
         page_width_in=page_width_in,
@@ -234,4 +253,49 @@ def build_page1_overlay(
         column_split_x_pct=column_split_x_pct,
         trap_markers=tuple(markers),
         narrow_edges=narrow_edges,
+        sparse_fill_pct=sparse_fill_pct,
+        page=page_number,
     )
+
+
+def build_page_overlays(
+    pages: Sequence[PdfPage],
+    *,
+    findings: Sequence[AtsFinding],
+    min_margin_in: float,
+    hidden_text: Sequence[HiddenText] = (),
+) -> tuple[PageOverlay | None, ...]:
+    """Compute per-page overlay geometry indexed 1:1 with *pages* (`None` when unavailable)."""
+    if not pages:
+        return ()
+    violated_by_id = {f.check_id: f for f in findings if f.outcome is Outcome.VIOLATED}
+    total_pages = len(pages)
+    overlays: list[PageOverlay | None] = []
+    for page_number, page in enumerate(pages, start=1):
+        overlay = _build_single_page_overlay(
+            page,
+            page_number=page_number,
+            total_pages=total_pages,
+            violated_by_id=violated_by_id,
+            min_margin_in=min_margin_in,
+            hidden_text=hidden_text,
+        )
+        overlays.append(overlay)
+    return tuple(overlays)
+
+
+def build_page1_overlay(
+    pages: Sequence[PdfPage],
+    *,
+    findings: Sequence[AtsFinding],
+    min_margin_in: float,
+    hidden_text: Sequence[HiddenText] = (),
+) -> PageOverlay | None:
+    """Compute Page 1 geometry and trap markers for a PDF, or `None` if unavailable."""
+    overlays = build_page_overlays(
+        pages,
+        findings=findings,
+        min_margin_in=min_margin_in,
+        hidden_text=hidden_text,
+    )
+    return overlays[0] if overlays else None

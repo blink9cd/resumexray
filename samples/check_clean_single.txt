@@ -1,6 +1,25 @@
+RESUMEXRAY INSPECTION REPORT
+  format:  PDF
+  verdict: 0 FAIL | 1 WARN | 2 INFO | 29 PASS | 6 N/A
+
 CHECKS
   ┌──────────────────────────┬──────────┬─────────────┬────────┬────────────┬────────────────────────────────────┐
   │ CHECK                    │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES                              │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_top [p1]   │ 0.99in   │ >= 1.00in   │ WARN   │ convention │ -> Widen the top margin to 1.00in  │
+  │                          │          │             │        │            │ by trimming or reflowing what      │
+  │                          │          │             │        │            │ overhangs -- it is measured from   │
+  │                          │          │             │        │            │ rendered text, not a declared      │
+  │                          │          │             │        │            │ setting. Furthest up: "Alex        │
+  │                          │          │             │        │            │ Rivera"                            │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ structure_tags           │ --       │ --          │ INFO   │ convention │ The PDF carries no structure tree  │
+  │                          │          │             │        │            │ (no /MarkInfo and no               │
+  │                          │          │             │        │            │ /StructTreeRoot), so it records no │
+  │                          │          │             │        │            │ reading order: a screen reader,    │
+  │                          │          │             │        │            │ and any parser that honors tags,   │
+  │                          │          │             │        │            │ must infer one from glyph          │
+  │                          │          │             │        │            │ positions.                         │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
   │ multi_column             │ 1 column │ == 1 column │ PASS   │ mechanical │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
@@ -14,13 +33,9 @@ CHECKS
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
   │ forbidden_extraction     │ --       │ --          │ PASS   │ mechanical │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
-  │ structure_tags           │ --       │ --          │ INFO   │ convention │ The PDF carries no structure tree  │
-  │                          │          │             │        │            │ (no /MarkInfo and no               │
-  │                          │          │             │        │            │ /StructTreeRoot), so it records no │
-  │                          │          │             │        │            │ reading order: a screen reader,    │
-  │                          │          │             │        │            │ and any parser that honors tags,   │
-  │                          │          │             │        │            │ must infer one from glyph          │
-  │                          │          │             │        │            │ positions.                         │
+  │ form_field_text          │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ page_orientation         │ --       │ --          │ PASS   │ mechanical │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
   │ background_fill_text     │ --       │ --          │ PASS   │ measured   │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
@@ -38,12 +53,7 @@ CHECKS
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
   │ mixed_script_tokens      │ --       │ --          │ PASS   │ mechanical │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
-  │ narrow_margin_top [p1]   │ 0.99in   │ >= 1.00in   │ WARN   │ convention │ -> Widen the top margin to 1.00in  │
-  │                          │          │             │        │            │ by trimming or reflowing what      │
-  │                          │          │             │        │            │ overhangs -- it is measured from   │
-  │                          │          │             │        │            │ rendered text, not a declared      │
-  │                          │          │             │        │            │ setting. Furthest up: "Alex        │
-  │                          │          │             │        │            │ Rivera"                            │
+  │ invisible_chars          │ --       │ --          │ PASS   │ mechanical │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
   │ narrow_margin_bottom     │ 6.44in   │ >= 1.00in   │ PASS   │ convention │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
@@ -65,16 +75,16 @@ CHECKS
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
   │ no_embedded_headshot     │ --       │ --          │ PASS   │ convention │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
-  │ file_size                │ 0 MB     │ <= 2 MB     │ PASS   │ measured   │                                    │
+  │ file_size                │ 0.00 MB  │ <= 2.00 MB  │ PASS   │ measured   │                                    │
   ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
   │ filename_hygiene         │ --       │ --          │ PASS   │ convention │                                    │
   └──────────────────────────┴──────────┴─────────────┴────────┴────────────┴────────────────────────────────────┘
 
 NOT MEASURABLE FOR THIS FORMAT
   Measurable on a .docx
-    text_boxes     Whether content sits in a text box could not be measured for this format.
-  Measurable on a .docx or plain text
-    layout_tables  Whether content sits in a layout table could not be measured for this format.
+    layout_tables          Whether content sits in a layout table could not be measured for this format.
+    text_boxes             Whether content sits in a text box could not be measured for this format.
+    smartart_or_footnotes  Whether content sits in SmartArt, footnotes, or endnotes could not be measured for this format.
 
 PARSABILITY
   extractable ratio: 100.00%
@@ -136,4 +146,4 @@ EXTRACTED TEXT
 12 | SKILLS
 13 | Python, SQL, Linux, Automated Testing, Document Forensics
 
-ats: 26 pass, 2 info, 1 warn, 0 fail, 5 n/a
+ats: 29 pass, 2 info, 1 warn, 0 fail, 6 n/a

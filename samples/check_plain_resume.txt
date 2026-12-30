@@ -1,0 +1,116 @@
+RESUMEXRAY INSPECTION REPORT
+  format:  TEXT
+  verdict: 0 FAIL | 3 WARN | 0 INFO | 6 PASS | 29 N/A
+
+CHECKS
+  ┌────────────────────────┬──────────┬─────────────┬────────┬────────────┬────────────────────────────────────┐
+  │ CHECK                  │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES                              │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ unrecognized_headings  │ --       │ --          │ WARN   │ mechanical │ Heading(s) bound no section, so    │
+  │                        │          │             │        │            │ their content reads as part of the │
+  │                        │          │             │        │            │ section above: "MY SUPERPOWERS"    │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ mixed_script_tokens    │ 1 token  │ <= 0 tokens │ WARN   │ mechanical │ -> Retype each token in one script │
+  │                        │          │             │        │            │ -- the letters named are the ones  │
+  │                        │          │             │        │            │ that do not belong, usually pasted │
+  │                        │          │             │        │            │ in from a web page. A keyword      │
+  │                        │          │             │        │            │ matcher compares code points, and  │
+  │                        │          │             │        │            │ a Cyrillic letter is not the Latin │
+  │                        │          │             │        │            │ one it resembles.                  │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ invisible_chars        │ 1 char   │ <= 0 chars  │ WARN   │ mechanical │ -> Remove zero-width characters    │
+  │                        │          │             │        │            │ and fix encoding artifacts by      │
+  │                        │          │             │        │            │ retyping or pasting through a      │
+  │                        │          │             │        │            │ plain-text editor.                 │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_block_complete │ --       │ --          │ PASS   │ convention │                                    │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ dates_on_every_role    │ --       │ --          │ PASS   │ convention │                                    │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ consistent_date_format │ --       │ --          │ PASS   │ convention │                                    │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ reverse_chronological  │ --       │ --          │ PASS   │ convention │                                    │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ file_size              │ 0.00 MB  │ <= 2.00 MB  │ PASS   │ measured   │                                    │
+  ├────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ filename_hygiene       │ --       │ --          │ PASS   │ convention │                                    │
+  └────────────────────────┴──────────┴─────────────┴────────┴────────────┴────────────────────────────────────┘
+
+NOT MEASURABLE FOR THIS FORMAT
+  Measurable on a PDF
+    outlined_text_page        Whether text is drawn as vector outlines could not be measured for this format.
+    broken_font_encoding      Font-encoding recovery could not be measured for this format.
+    forbidden_extraction      Whether text extraction is permitted could not be measured for this format.
+    structure_tags            Whether the file declares structure tags could not be measured for this format.
+    form_field_text           Interactive form-field text could not be measured for this format.
+    page_orientation          Page orientation could not be measured for this format.
+    background_fill_text      Whether text is filled to match the page background could not be measured for this format.
+    microtext                 Whether text is set too small to read could not be measured for this format.
+    off_page_text             Whether text sits outside the page box could not be measured for this format.
+    sparse_trailing_page      Whether the last page carries enough content could not be measured for this format.
+    divergent_reading_order   Reading order could not be measured for this format.
+    divergent_engines         Whether two extraction engines agree could not be measured for this format.
+    page_count                Page count could not be measured for this format.
+  Measurable on a PDF or a .docx
+    multi_column              Column layout could not be measured for this format.
+    contact_in_header_footer  Whether contact details sit in a page header or footer could not be measured for this format.
+    image_only_page           Whether any page is image-only could not be measured for this format.
+    narrow_margin_top         The top margin could not be measured for this format.
+    narrow_margin_bottom      The bottom margin could not be measured for this format.
+    narrow_margin_left        The left margin could not be measured for this format.
+    narrow_margin_right       The right margin could not be measured for this format.
+    small_body_font           This input records no font sizes to measure.
+    no_embedded_headshot      This format does not report embedded images, so none were counted.
+  Measurable on a .docx
+    layout_tables             Whether content sits in a layout table could not be measured for this format.
+    text_boxes                Whether content sits in a text box could not be measured for this format.
+    smartart_or_footnotes     Whether content sits in SmartArt, footnotes, or endnotes could not be measured for this format.
+
+PARSABILITY
+  extractable ratio: not measurable for this format
+  contact: found
+  education: found
+  experience: found
+  skills: found
+
+TYPOGRAPHY
+  not applicable for this format
+
+HIDDEN TEXT
+  not applicable for this format
+
+LINKS
+  not applicable for this format
+
+METADATA AND RESIDUE
+  No checks.
+  Not measurable for this format
+    Measurable on a PDF or a .docx
+      document_metadata  Document metadata could not be measured for this format.
+    Measurable on a .docx
+      tracked_changes    Tracked changes could not be measured for this format.
+      comments           Comments could not be measured for this format.
+      hidden_font_runs   Runs carrying Word's Hidden font property could not be measured for this format.
+
+EXTRACTED TEXT
+ 1 | Alex Rivera
+ 2 | alex.rivera@example.com | 555-010-2020 | Austin, TX
+ 3 | 
+ 4 | EXPERIENCE
+ 5 | Senior Data Analyst, Example Corp | Jan 2022 - Present
+ 6 | - Built Exаmple analytics pipeline serving 12 internal teams.
+ 7 | - Automated monthly forecasting reports, cutting runtime by 40%.
+ 8 | 
+ 9 | Data Analyst, Northwind Labs | Jun 2019 - Dec 2021
+10 | - Maintained SQL reporting tables and executive dashboards.
+11 | 
+12 | EDUCATION
+13 | B.S. in Statistics, State University | May 2019
+14 | 
+15 | SKILLS
+16 | Python, SQL, Tableau, Git â€" Data Modeling
+17 | 
+18 | MY SUPERPOWERS
+19 | - Rapid prototyping and cross-functional stakeholder alignment.
+
+ats: 6 pass, 0 info, 3 warn, 0 fail, 29 n/a

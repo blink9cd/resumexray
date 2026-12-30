@@ -24,6 +24,8 @@ from docx.table import Table
 from docx.text.paragraph import Paragraph
 from docx.types import ProvidesStoryPart
 
+from .rm_seams_docx_extras import read_docx_smartart_and_notes
+
 
 #: The element a text box's content lives in, and the compatibility wrapper
 #: Word puts around every modern box. Clark notation rather than python-docx's
@@ -32,6 +34,10 @@ _WORDPROCESSING_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/m
 _TXBX_CONTENT = _WORDPROCESSING_NS + "txbxContent"
 _PARAGRAPH = _WORDPROCESSING_NS + "p"
 _SDT_CONTENT = _WORDPROCESSING_NS + "sdtContent"
+_SECT_PR = _WORDPROCESSING_NS + "sectPr"
+_PPR_CHANGE = _WORDPROCESSING_NS + "pPrChange"
+_COLS = _WORDPROCESSING_NS + "cols"
+_NUM = _WORDPROCESSING_NS + "num"
 _COMPAT_NS = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 _ALTERNATE_CONTENT = _COMPAT_NS + "AlternateContent"
 _CHOICE = _COMPAT_NS + "Choice"
@@ -41,142 +47,169 @@ _WP_ANCHOR = _WP_NS + "anchor"
 _DRAWING_NS = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 _A_BLIP = _DRAWING_NS + "blip"
 
+#: Maximum XML nesting depth walked iteratively in DOCX body/drawing trees.
+_MAX_XML_DEPTH = 128
+#: Sanity cap on declared Word section column count (`w:cols/@w:num`).
+_MAX_DOCX_COLUMNS = 64
+#: Caps on DOCX table rows, unique table cells, and total extracted characters.
+MAX_DOCX_TABLE_ROWS = 10_000
+MAX_DOCX_TABLE_CELLS = 50_000
+MAX_DOCX_TEXT_CHARS = 5_000_000
+
 
 def _body_paragraphs(
     container: BaseOxmlElement, parent: ProvidesStoryPart
 ) -> list[Paragraph]:
     """Every paragraph under `container`, in DOCUMENT order, tables included.
 
-    `document.paragraphs` is body-level only -- python-docx does not count a
-    paragraph inside a table cell as one of the document's paragraphs -- so
-    reading that property drops every word a résumé lays out in a table. On
-    this project's own `table_layout.docx` that was the entire skills list,
-    and the loss was silent: `match` reports an unmentioned requirement as a
-    GAP, so a résumé listing its skills in a grid was told it lacked them.
-
-    The XML body holds paragraphs (`w:p`) and tables (`w:tbl`) as siblings in
-    reading order, so walking it recovers position as well as content -- a
-    skills table belongs BETWEEN its heading and what follows, and text
-    appended at the end would land in the wrong section span.
-
-    Cells are read row-major, which is the order a parser walking the file
-    gets. For a full-page layout table that is interleaved, and deliberately
-    so: it is what happens to the document, and `layout_tables` already warns
-    that cell order is not reading order. Recursion carries this into nested
-    tables, which word-processor templates use routinely.
-
-    **A text box's paragraphs follow the paragraph that anchors it**, on the
-    same terms. A box is under neither `w:p` nor `w:tbl` -- Word nests it in
-    the anchoring RUN -- so before this the contact block or skills list a
-    resume keeps in one vanished the same way table cells once did, and with
-    the same cost: measured on `text_boxes.docx`, `match` reported three
-    listed skills as gaps and `contact_block_complete` reported a present
-    contact block missing. The anchor is where a reader that reaches the
-    box at all reaches it, and it is not where the box is drawn -- a sidebar
-    anchored in the first paragraph lands at the top of the flow -- which is
-    the caveat `text_boxes` carries, as `layout_tables` carries the one about
-    cells. The blank anchor paragraph itself stays: it is a paragraph, and
-    the walk reports what the file holds. `_anchored_text_boxes` is what
-    keeps a modern box from arriving twice.
+    Iteratively walks `w:p`, `w:tbl`, `w:sdt`, and anchored text boxes up to
+    `_MAX_XML_DEPTH` so deeply nested tables or content controls cannot hit
+    Python's recursion limit.
     """
     found: list[Paragraph] = []
-    for child in container.iterchildren():
+    total_table_rows = 0
+    total_table_cells = 0
+    # Stack entries are `(child_element, story_parent, depth)` pushed in reverse
+    # order so popping yields strict document order.
+    stack: list[tuple[BaseOxmlElement, ProvidesStoryPart, int]] = [
+        (child, parent, 0) for child in reversed(list(container.iterchildren()))
+    ]
+    while stack:
+        child, cur_parent, depth = stack.pop()
         tag = str(child.tag).rsplit("}", 1)[-1]
         if tag == "p":
-            found.append(Paragraph(child, parent))
-            for box in _anchored_text_boxes(child):
-                found.extend(_body_paragraphs(box, parent))
+            found.append(Paragraph(child, cur_parent))
+            if depth < _MAX_XML_DEPTH:
+                for box in reversed(_anchored_text_boxes(child)):
+                    for box_child in reversed(list(box.iterchildren())):
+                        stack.append((box_child, cur_parent, depth + 1))
         elif tag == "tbl":
-            table = Table(child, parent)
+            if depth >= _MAX_XML_DEPTH:
+                continue
+            table = Table(child, cur_parent)
             seen_cells: set[object] = set()
+            cell_frames: list[tuple[BaseOxmlElement, ProvidesStoryPart, int]] = []
             for row in table.rows:
+                total_table_rows += 1
+                if total_table_rows > MAX_DOCX_TABLE_ROWS:
+                    raise ValueError(
+                        f"DOCX table rows exceed the {MAX_DOCX_TABLE_ROWS:,}-row cap"
+                    )
                 for cell in row.cells:
                     tc = cell._tc
                     if tc in seen_cells:
                         continue
                     seen_cells.add(tc)
-                    found.extend(_body_paragraphs(cell._element, cell))
+                    total_table_cells += 1
+                    if total_table_cells > MAX_DOCX_TABLE_CELLS:
+                        raise ValueError(
+                            f"DOCX table cells exceed the {MAX_DOCX_TABLE_CELLS:,}-cell cap"
+                        )
+                    for cell_child in cell._element.iterchildren():
+                        cell_frames.append((cell_child, cell, depth + 1))
+            for frame in reversed(cell_frames):
+                stack.append(frame)
         elif tag == "sdt":
+            if depth >= _MAX_XML_DEPTH:
+                continue
             sdt_content = child.find(_SDT_CONTENT)
             if sdt_content is not None:
-                found.extend(_body_paragraphs(sdt_content, parent))
+                for sdt_child in reversed(list(sdt_content.iterchildren())):
+                    stack.append((sdt_child, cur_parent, depth + 1))
     return found
 
 
 def _anchored_text_boxes(element: BaseOxmlElement) -> list[BaseOxmlElement]:
     """Every text box anchored under `element`, ONE element per box, in anchor order.
 
-    Returns the `w:txbxContent` elements, which hold the box's paragraphs the
-    way the body holds the document's. The walk stops at each one it finds
-    rather than descending, so a box nested inside another box is that box's
-    content here and its own box only when its container is walked in turn.
-
-    **An `mc:AlternateContent` is one box, not two.** Word wraps every modern
-    text box in one, with a `mc:Choice` holding the DrawingML form
-    (`w:drawing//wps:txbx`) and a `mc:Fallback` holding a VML copy
-    (`w:pict//v:textbox`) of the SAME content, so a reader that walks the
-    whole tree for `w:txbxContent` counts each such box twice -- proven by
-    `tests/test_docx_text_boxes.py`, whose first test over-counted exactly
-    that way against the naive walk. The Choice is read where it holds a
-    box; the Fallback only where the Choice holds none, since a Fallback
-    exists to be read by a consumer that cannot read the Choice. A bare
-    legacy `w:pict` with no wrapper -- Word 2003-2007's form, and what some
-    converters still write -- is reached by the ordinary descent and counted
-    once like anything else.
+    Iteratively walks descendants up to `_MAX_XML_DEPTH`, deduplicating
+    `mc:AlternateContent` by preferring `mc:Choice` over `mc:Fallback`.
     """
     found: list[BaseOxmlElement] = []
-    for child in element.iterchildren():
-        tag = child.tag
+    # Each stack item is either `("node", elem, depth)` or
+    # `("fallback_if_empty", fallback_elem, depth, count_before_choice)`.
+    stack: list[tuple[str, BaseOxmlElement, int, int]] = [
+        ("node", child, 0, 0) for child in reversed(list(element.iterchildren()))
+    ]
+    while stack:
+        kind, elem, depth, mark = stack.pop()
+        if kind == "fallback_if_empty":
+            if len(found) == mark:
+                for sub in reversed(list(elem.iterchildren())):
+                    stack.append(("node", sub, depth, 0))
+            continue
+        tag = elem.tag
         if tag == _TXBX_CONTENT:
-            found.append(child)
-        elif tag == _ALTERNATE_CONTENT:
-            choice = child.find(_CHOICE)
-            boxes = _anchored_text_boxes(choice) if choice is not None else []
-            fallback = child.find(_FALLBACK)
-            if not boxes and fallback is not None:
-                boxes = _anchored_text_boxes(fallback)
-            found.extend(boxes)
+            found.append(elem)
+            continue
+        if depth >= _MAX_XML_DEPTH:
+            continue
+        if tag == _ALTERNATE_CONTENT:
+            choice = elem.find(_CHOICE)
+            fallback = elem.find(_FALLBACK)
+            if choice is not None:
+                if fallback is not None:
+                    stack.append(("fallback_if_empty", fallback, depth + 1, len(found)))
+                for sub in reversed(list(choice.iterchildren())):
+                    stack.append(("node", sub, depth + 1, 0))
+            elif fallback is not None:
+                for sub in reversed(list(fallback.iterchildren())):
+                    stack.append(("node", sub, depth + 1, 0))
         else:
-            found.extend(_anchored_text_boxes(child))
+            for sub in reversed(list(elem.iterchildren())):
+                stack.append(("node", sub, depth + 1, 0))
     return found
 
 
 def _text_boxes(container: BaseOxmlElement) -> list[BaseOxmlElement]:
-    """Every text box under `container`, in anchor order, wherever its anchor sits.
-
-    A box is anchored in a paragraph, and that paragraph can sit in a table
-    cell, a content control or another box, so this descends through
-    everything that is not a paragraph and asks each paragraph what it
-    anchors. A box found inside a box is listed right after its container,
-    which is walked as soon as it is found -- the same in-place rule
-    `_body_paragraphs` applies to a nested table.
-    """
+    """Every text box under `container`, in anchor order, wherever its anchor sits."""
     found: list[BaseOxmlElement] = []
-    for child in container.iterchildren():
+    # Stack items: `(kind, elem, depth, count_before)` mirroring `_anchored_text_boxes`.
+    stack: list[tuple[str, BaseOxmlElement, int, int]] = [
+        ("node", child, 0, 0) for child in reversed(list(container.iterchildren()))
+    ]
+    while stack:
+        kind, child, depth, count_before = stack.pop()
+        if kind == "fallback_if_empty":
+            if len(found) == count_before:
+                for sub in reversed(list(child.iterchildren())):
+                    stack.append(("node", sub, depth, 0))
+            continue
+        if kind == "box":
+            found.append(child)
+            if depth < _MAX_XML_DEPTH:
+                for sub in reversed(list(child.iterchildren())):
+                    stack.append(("node", sub, depth + 1, 0))
+            continue
         if child.tag == _PARAGRAPH:
-            for box in _anchored_text_boxes(child):
-                found.append(box)
-                found.extend(_text_boxes(box))
-        else:
-            found.extend(_text_boxes(child))
+            for box in reversed(_anchored_text_boxes(child)):
+                stack.append(("box", box, depth, 0))
+        elif child.tag == _ALTERNATE_CONTENT:
+            if depth < _MAX_XML_DEPTH:
+                choice = child.find(_CHOICE)
+                fallback = child.find(_FALLBACK)
+                if choice is not None:
+                    if fallback is not None:
+                        stack.append(
+                            ("fallback_if_empty", fallback, depth + 1, len(found))
+                        )
+                    for sub in reversed(list(choice.iterchildren())):
+                        stack.append(("node", sub, depth + 1, 0))
+                elif fallback is not None:
+                    for sub in reversed(list(fallback.iterchildren())):
+                        stack.append(("node", sub, depth + 1, 0))
+        elif depth < _MAX_XML_DEPTH:
+            for sub in reversed(list(child.iterchildren())):
+                stack.append(("node", sub, depth + 1, 0))
     return found
 
 
 def _paragraph_italic(paragraph: object) -> bool | None:
-    """Whether EVERY text-bearing run in `paragraph` is italic.
+    """Whether EVERY text-bearing run in `paragraph` is italic, or `None` if empty.
 
-    All-or-nothing on purpose. A line with one italicized word -- a company
-    name, a publication title -- is not "an italic line", and treating it as
-    one would make a role line look structurally different from its
-    neighbors for a reason that says nothing about structure.
-
-    `run.italic` is python-docx's tri-state: `True`, `False`, or `None`
-    meaning "inherit from the style". `None` is read as not-italic here
-    rather than resolved up the style chain, which is the conservative
-    direction: it can only fail to notice a distinction, never invent one.
-
-    Returns `None` for a paragraph with no text at all, so an empty line
-    contributes no signature rather than a false `False`.
+    All-or-nothing so a single italicized company/title does not mark a whole
+    line. `run.italic is None` (inherited) is treated conservatively as not
+    italic rather than walking the style chain.
     """
     runs = [run for run in getattr(paragraph, "runs", []) if run.text.strip()]
     if not runs:
@@ -185,24 +218,10 @@ def _paragraph_italic(paragraph: object) -> bool | None:
 
 
 def _is_list_paragraph(paragraph: object) -> bool:
-    """Whether `paragraph` is a Word list item, by either route Word uses.
+    """Whether `paragraph` is a Word list item via direct `numPr` or a list style.
 
-    Word keeps a bullet in the paragraph's NUMBERING, never in its text, so
-    this is the only signal that a line was a bullet -- `paragraph.text`
-    returns the sentence alone.
-
-    Two routes, because neither alone is complete. Direct numbering (`numPr`
-    on the paragraph) is what Word writes when it applies its "List
-    Paragraph" style, which is the common case in real documents. A
-    list-flavored STYLE with no direct numbering is what python-docx writes
-    for `style="List Bullet"`, and what a template-driven document has when
-    the numbering lives on the style definition instead -- verified by
-    building both and inspecting them.
-
-    `_p.pPr` is python-docx private API: the library exposes no public
-    accessor for numbering, and this attribute has been stable across its
-    releases. `pPr` is `None` for a paragraph carrying no properties at all,
-    which is why it is checked before `numPr`.
+    Checks both `_p.pPr.numPr` (Word's "List Paragraph" direct numbering) and
+    list-flavored style names (e.g. `style="List Bullet"`).
     """
     properties = paragraph._p.pPr  # type: ignore[attr-defined]
     if properties is not None and properties.numPr is not None:
@@ -273,18 +292,27 @@ def _effective_pt(paragraph: object, default_pt: float | None) -> float | None:
 def _floating_image_count(element: BaseOxmlElement) -> int:
     """Count `wp:anchor` floating images under *element*, deduping `mc:AlternateContent`."""
     count = 0
-    for child in element.iterchildren():
+    stack: list[tuple[BaseOxmlElement, int]] = [
+        (child, 0) for child in reversed(list(element.iterchildren()))
+    ]
+    while stack:
+        child, depth = stack.pop()
         tag = child.tag
+        if tag == _WP_ANCHOR:
+            if any(desc.tag == _A_BLIP for desc in child.iter()):
+                count += 1
+            continue
+        if depth >= _MAX_XML_DEPTH:
+            continue
         if tag == _ALTERNATE_CONTENT:
             choice = child.find(_CHOICE)
             branch = choice if choice is not None else child.find(_FALLBACK)
             if branch is not None:
-                count += _floating_image_count(branch)
-        elif tag == _WP_ANCHOR:
-            if any(desc.tag == _A_BLIP for desc in child.iter()):
-                count += 1
+                for sub in reversed(list(branch.iterchildren())):
+                    stack.append((sub, depth + 1))
         else:
-            count += _floating_image_count(child)
+            for sub in reversed(list(child.iterchildren())):
+                stack.append((sub, depth + 1))
     return count
 
 
@@ -324,6 +352,33 @@ def _docx_page_size_in(section: object) -> tuple[float, float] | None:
     return (float(width.inches), float(height.inches))
 
 
+def _max_docx_columns(document: docx.document.Document) -> int:
+    """Maximum declared column count across active `w:sectPr/w:cols` elements.
+
+    Skips `w:pPrChange` revision history and `mc:Fallback` subtrees, and caps
+    parsed values at `_MAX_DOCX_COLUMNS`.
+    """
+    max_cols = 1
+    stack: list[tuple[BaseOxmlElement, int]] = [(document.element.body, 0)]
+    while stack:
+        elem, depth = stack.pop()
+        tag = elem.tag
+        if tag in (_PPR_CHANGE, _FALLBACK):
+            continue
+        if tag == _SECT_PR:
+            cols = elem.find(_COLS)
+            raw_num = cols.get(_NUM) if cols is not None else None
+            if raw_num is not None and raw_num.isascii() and raw_num.isdigit():
+                num = min(int(raw_num), _MAX_DOCX_COLUMNS)
+                if num > max_cols:
+                    max_cols = num
+            continue
+        if depth < _MAX_XML_DEPTH:
+            for child in reversed(list(elem.iterchildren())):
+                stack.append((child, depth + 1))
+    return max_cols
+
+
 def read_docx(path: Path) -> dict[str, object]:
     """Read `path` as a DOCX, returning paragraphs, tables, margins and images as plain data.
 
@@ -349,28 +404,35 @@ def read_docx(path: Path) -> dict[str, object]:
     value is unmeasurable, and `tests/test_docx_undeclared_margins.py` pins
     that the two do not collapse back together.
     """
-    document = docx.Document(str(path))
-    # Resolved ONCE per document, not per paragraph: it is a property of
-    # the styles part, and every body paragraph falls through to it.
+    from .rm_ingest import (
+        open_guarded_zip,
+    )  # lazy import avoids rm_ingest <-> rm_seams cycle
+
+    with open_guarded_zip(path) as stream:
+        document = docx.Document(stream)
+        stream.seek(0)
+        smartart_and_notes = read_docx_smartart_and_notes(path, stream=stream)
     default_pt = _doc_default_pt(document)
-    paragraphs = [
-        {
-            # `paragraph.style` can be `None` per python-docx's own type (a
-            # document missing its default "Normal" style entirely), but no
-            # document opened through python-docx's own API -- including an
-            # explicit `paragraph.style = None`, which re-resolves to the
-            # default style rather than clearing it -- has been found to
-            # produce that (checked by hand).
-            "text": paragraph.text,
-            "style": paragraph.style.name
-            if paragraph.style is not None
-            else None,  # pragma: no cover - unreachable via python-docx's own API
-            "is_list_item": _is_list_paragraph(paragraph),
-            "italic": _paragraph_italic(paragraph),
-            "effective_pt": _effective_pt(paragraph, default_pt),
-        }
-        for paragraph in _body_paragraphs(document.element.body, document)
-    ]
+    paragraphs: list[dict[str, object]] = []
+    extracted_chars = 0
+    for paragraph in _body_paragraphs(document.element.body, document):
+        text = paragraph.text
+        extracted_chars += len(text)
+        if extracted_chars > MAX_DOCX_TEXT_CHARS:
+            raise ValueError(
+                f"DOCX extracted text exceeds the {MAX_DOCX_TEXT_CHARS:,}-character cap"
+            )
+        paragraphs.append(
+            {
+                "text": text,
+                "style": paragraph.style.name
+                if paragraph.style is not None
+                else None,  # pragma: no cover - unreachable via python-docx's own API
+                "is_list_item": _is_list_paragraph(paragraph),
+                "italic": _paragraph_italic(paragraph),
+                "effective_pt": _effective_pt(paragraph, default_pt),
+            }
+        )
     section = document.sections[0]
     declared_margins = {
         "top": section.top_margin,
@@ -413,4 +475,6 @@ def read_docx(path: Path) -> dict[str, object]:
         # answer rather than a renderer's cached guess -- the distinction
         # that makes it readable when `page_count` is not.
         "page_size_in": _docx_page_size_in(section),
+        "column_count": _max_docx_columns(document),
+        "smartart_and_notes": smartart_and_notes,
     }

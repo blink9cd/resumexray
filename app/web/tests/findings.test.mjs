@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  formatValue,
   inspectTargetForCheck,
   renderFindingsTab,
   renderSidebar,
@@ -22,12 +23,12 @@ import { loadPage, loadSampleReport } from "./dom_helpers.mjs";
 test("state helpers unify findings + metadata_findings and compute verdict counts", () => {
   const report = loadSampleReport();
   const unified = allFindings(report);
-  assert.equal(unified.length, 34);
+  assert.equal(unified.length, 38);
 
   const counts = verdictCounts(unified);
   assert.equal(
     counts.fail + counts.warn + counts.info + counts.pass + counts.na,
-    34,
+    38,
   );
   assert.ok(counts.warn >= 1);
   assert.ok(counts.info >= 1);
@@ -36,6 +37,10 @@ test("state helpers unify findings + metadata_findings and compute verdict count
 
   assert.equal(familyForCheck("document_metadata"), "metadata");
   assert.equal(familyForCheck("multi_column"), "parsing");
+  assert.equal(familyForCheck("form_field_text"), "parsing");
+  assert.equal(familyForCheck("invisible_chars"), "hidden");
+  assert.equal(familyForCheck("smartart_or_footnotes"), "docx");
+  assert.equal(familyForCheck("page_orientation"), "typography");
   assert.equal(familyForCheck("file_size"), "typography");
   assert.equal(familyForCheck("filename_hygiene"), "conventions");
   assert.equal(familyForCheck("unknown_future_check"), "parsing");
@@ -95,7 +100,7 @@ test("renderSidebar and renderFindingsTab render tallies, family filters, parsab
     (sum, tile) => sum + Number(tile.querySelector("strong").textContent),
     0,
   );
-  assert.equal(tileSum, 34);
+  assert.equal(tileSum, 38);
   const familyButtons = doc.querySelectorAll("#family-list button");
   assert.equal(familyButtons.length, 7);
   familyButtons[6].click();
@@ -119,7 +124,7 @@ test("renderSidebar and renderFindingsTab render tallies, family filters, parsab
   assert.deepEqual(chosenSeverities, ["warn"]);
 
   const cards = doc.querySelectorAll("#findings-list .finding-card");
-  assert.equal(cards.length, 34);
+  assert.equal(cards.length, 38);
   assert.ok(
     doc.querySelector("#findings-list .finding-fix"),
     "expected actionable fix box on violated finding",
@@ -274,4 +279,18 @@ test("inspectTargetForCheck and finding action buttons wire Inspect and Strip Me
   );
   stripBtn.click();
   assert.equal(stripCalls, 1);
+});
+
+test("formatValue keeps compact units flush and spaces/pluralizes word units", () => {
+  assert.equal(formatValue(0.99, "in"), "0.99in");
+  assert.equal(formatValue(11, "pt"), "11pt");
+  assert.equal(formatValue(100, "%"), "100%");
+  assert.equal(formatValue(1, "column"), "1 column");
+  assert.equal(formatValue(2, "column"), "2 columns");
+  assert.equal(formatValue(1, "columns"), "1 column");
+  assert.equal(formatValue(12, "fields"), "12 fields");
+  assert.equal(formatValue(0, "fields"), "0 fields");
+  assert.equal(formatValue(1, "fields"), "1 field");
+  assert.equal(formatValue(2.5, "MB"), "2.50 MB");
+  assert.equal(formatValue(3, null), "3");
 });

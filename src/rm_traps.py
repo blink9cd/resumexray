@@ -25,6 +25,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from .rm_ats import measure_char_recovery
+from .rm_invisible import InvisibleCharHit
 from .rm_model import (
     AtsFinding,
     ExtractionPermissions,
@@ -32,7 +33,7 @@ from .rm_model import (
     MixedScriptToken,
     Severity,
 )
-from .rm_seams import PdfPage, PdfStructure
+from .rm_seams import PdfFormField, PdfPage, PdfStructure
 from .rm_trap_measures import (
     glyphless_page_paths,
     has_image_only_page,
@@ -44,6 +45,7 @@ from . import (
     rm_trap_engines,
     rm_trap_geometry,
     rm_trap_hidden,
+    rm_trap_pdf_extras,
     rm_trap_permissions,
     rm_trap_text,
 )
@@ -184,7 +186,7 @@ def _font_encoding_trap(
 
 def _image_only_trap(
     pages: Sequence[PdfPage] | None,
-    image_only: bool,
+    image_only: bool | None,
     severities: Mapping[str, Severity],
 ) -> list[AtsFinding]:
     """The image-only row: a violation (with its page, for a PDF), or a measured pass.
@@ -208,6 +210,8 @@ def _image_only_trap(
             and page["images"] > 0
         )
         return [violation_row("image_only_page", severities, page=page_no)]
+    if image_only is None:
+        return [not_measured_row("image_only_page", severities)]
     if image_only:
         return [violation_row("image_only_page", severities)]
     return [pass_row("image_only_page")]
@@ -335,7 +339,7 @@ def detect_traps(
     pages: Sequence[PdfPage] | None,
     *,
     has_tables: bool | None,
-    image_only: bool,
+    image_only: bool | None,
     unrecognized_headings: Sequence[str],
     severities: Mapping[str, Severity],
     contact_in_header_footer: bool | None,
@@ -347,6 +351,10 @@ def detect_traps(
     mixed_script_tokens: Sequence[MixedScriptToken],
     engine_texts: rm_trap_engines.EngineTexts | None,
     structure: PdfStructure | None,
+    docx_columns: int | None = None,
+    form_fields: Sequence[PdfFormField] | None = None,
+    smartart_or_footnotes: tuple[int, int, int] | None = None,
+    invisible_chars: Sequence[InvisibleCharHit] = (),
 ) -> list[AtsFinding]:
     """Report every structural trap, in a fixed order, saying which did not run.
 
@@ -449,19 +457,25 @@ def detect_traps(
     rule and refuses the rest.
     """
     findings = rm_trap_geometry.geometry_traps(
-        pages, severities, contact_in_header_footer
+        pages, severities, contact_in_header_footer, docx_columns
     )
     findings += rm_trap_docx.table_trap(has_tables, severities)
     findings += rm_trap_docx.text_box_trap(text_box_word_counts, severities)
+    findings += rm_trap_docx.smartart_or_footnotes_trap(
+        smartart_or_footnotes, severities
+    )
     findings += _image_only_trap(pages, image_only, severities)
     findings += _outlined_text_trap(pages, severities)
     findings += _font_encoding_trap(pages, severities)
     findings += rm_trap_permissions.extraction_trap(extraction, severities)
     findings += rm_trap_permissions.structure_row(structure, severities)
+    findings += rm_trap_pdf_extras.form_field_text_trap(form_fields, severities)
+    findings += rm_trap_pdf_extras.page_orientation_trap(pages, severities)
     findings += rm_trap_hidden.hidden_text_traps(hidden_text, severities)
     findings += rm_trap_geometry.trailing_page_trap(pages, severities)
     findings += _reading_order_trap(pages, stream_texts, severities)
     findings += rm_trap_engines.engines_trap(engine_texts, severities)
     findings.append(rm_trap_text.headings_row(unrecognized_headings, severities))
     findings.append(rm_trap_text.mixed_script_row(mixed_script_tokens, severities))
+    findings.append(rm_trap_text.invisible_chars_row(invisible_chars, severities))
     return apply_enabled(findings, enabled, severities)

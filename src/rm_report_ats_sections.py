@@ -41,7 +41,12 @@ from .rm_model import (
     LinkFinding,
     Outcome,
 )
-from .rm_report_ats_checks import checks_markdown, checks_text, html_checks
+from .rm_report_ats_checks import (
+    checks_markdown_table,
+    checks_text,
+    escape_markdown_inline,
+    html_checks,
+)
 from .rm_report_ats_groups import partition_rows
 
 #: The wording of the two claims every measured SECTION may need to make,
@@ -58,9 +63,10 @@ NONE_FOUND_HTML = "<p>None found.</p>"
 #: would claim a measurement that never ran.
 NO_CHECKS_HTML = "<p>No checks.</p>"
 
-#: The metadata section's heading, in the three casings the formats use.
+#: The metadata section's heading, in the casings the formats use.
 METADATA_TITLE_TEXT = "METADATA AND RESIDUE"
 METADATA_TITLE = "Metadata and residue"
+METADATA_TITLE_MARKDOWN = "Metadata and Residue"
 
 #: Two-space indent, shared with every other text section of the report.
 _INDENT = "  "
@@ -136,27 +142,44 @@ def links_text(items: Sequence[LinkFinding], applicable: bool) -> list[str]:
     return ["LINKS", *(f"{_INDENT}{link_row(link)}" for link in items)]
 
 
+def _hidden_text_markdown_row(hidden: HiddenText) -> str:
+    """Escape untrusted hidden-text fields for Markdown bullets."""
+    text = escape_markdown_inline(hidden.text)
+    detail = escape_markdown_inline(hidden.detail)
+    return f'"{text}" ({hidden.char_count} chars, page {hidden.page}: {detail})'
+
+
+def _link_markdown_row(link: LinkFinding) -> str:
+    """Escape untrusted link fields while keeping the `[status]` and `->` markers."""
+    status = (
+        "mismatch" if link.mismatch else ("real" if link.is_real_link else "text-only")
+    )
+    visible = escape_markdown_inline(link.visible_text)
+    target = f" -> {escape_markdown_inline(link.target)}" if link.target else ""
+    return f"{visible} [{status}]{target}"
+
+
 def hidden_text_markdown(report: AtsReport) -> list[str]:
-    """The Hidden text section's Markdown body, heading included."""
-    lines = ["## Hidden text"]
+    """The Hidden Text section's Markdown body, heading included."""
+    lines = ["## Hidden Text", ""]
     if not report.hidden_text_applicable:
         lines.append(NOT_APPLICABLE_MARKDOWN)
     elif not report.hidden_text:
         lines.append("None found.")
     else:
-        lines.append("\n".join(f"- {hidden_text_row(h)}" for h in report.hidden_text))
+        lines.extend(f"- {_hidden_text_markdown_row(h)}" for h in report.hidden_text)
     return lines
 
 
 def links_markdown(report: AtsReport) -> list[str]:
     """The Links section's Markdown body, heading included."""
-    lines = ["## Links"]
+    lines = ["## Links", ""]
     if not report.links_applicable:
         lines.append(NOT_APPLICABLE_MARKDOWN)
     elif not report.links:
         lines.append("None found.")
     else:
-        lines.append("\n".join(f"- {link_row(link)}" for link in report.links))
+        lines.extend(f"- {_link_markdown_row(link)}" for link in report.links)
     return lines
 
 
@@ -235,15 +258,16 @@ def metadata_text(report: AtsReport) -> list[str]:
 
 
 def metadata_markdown(report: AtsReport) -> list[str]:
-    """The section as Markdown: heading, check bullets, value bullets, the split."""
+    """The section as Markdown: heading, check table, value bullets, the split."""
     measurable, groups = partition_rows(report.metadata_findings, report.source_format)
-    lines = [f"## {METADATA_TITLE}", *checks_markdown(measurable)]
-    lines.extend(
-        f"- {value}" for value in _quoted_values(measurable, report.document_metadata)
-    )
+    lines = [f"## {METADATA_TITLE_MARKDOWN}", "", *checks_markdown_table(measurable)]
+    values = _quoted_values(measurable, report.document_metadata)
+    if values:
+        lines.append("")
+        lines.extend(f"- {escape_markdown_inline(value)}" for value in values)
     for heading, rows in groups:
-        lines.append(f"- {_NOT_MEASURABLE} -- {heading[0].lower()}{heading[1:]}:")
-        lines.extend(f"  - `{f.check_id}` -- {f.message}" for f in rows)
+        lines.extend(["", f"**{_NOT_MEASURABLE} -- {heading}:**", ""])
+        lines.extend(f"- `{f.check_id}` -- {f.message}" for f in rows)
     return lines
 
 

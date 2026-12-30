@@ -233,6 +233,31 @@ TRAPS: dict[str, tuple[str, str]] = {
         "matcher compares code points, and a Cyrillic letter is not the "
         "Latin one it resembles.",
     ),
+    "form_field_text": (
+        "{} form field(s) carry text outside the page content stream ({}): "
+        "many parsers skip interactive form widgets and drop their values.",
+        "Flatten or re-export the PDF with form fields converted to ordinary "
+        "page text so every parser reads their values.",
+    ),
+    "page_orientation": (
+        "{} page(s) are rotated or laid out in landscape orientation ({}).",
+        "Export all pages upright in portrait orientation: rotated or "
+        "landscape pages can scramble line grouping and column order in text "
+        "extractors.",
+    ),
+    "smartart_or_footnotes": (
+        "Content sits outside the main body in {}: parsers that walk body "
+        "paragraphs routinely drop SmartArt diagrams, footnotes, and endnotes.",
+        "Move SmartArt diagram text, footnotes, and endnotes into ordinary "
+        "body paragraphs so every parser reads them in order.",
+    ),
+    "invisible_chars": (
+        "{} invisible or mojibake artifact(s) found in text ({}): hidden "
+        "control characters break keyword matching and mojibake indicates "
+        "corrupted encoding.",
+        "Remove zero-width characters and fix encoding artifacts by retyping "
+        "or pasting through a plain-text editor.",
+    ),
 }
 
 
@@ -298,6 +323,10 @@ PASS_MESSAGES: dict[str, str] = {
     ),
     "unrecognized_headings": "Every detected heading bounds its own section.",
     "mixed_script_tokens": "Every token is written in one script.",
+    "form_field_text": "No interactive form-field text was found.",
+    "page_orientation": "All pages are upright portrait.",
+    "smartart_or_footnotes": "No SmartArt diagram, footnote, or endnote text was found.",
+    "invisible_chars": "No invisible characters or mojibake artifacts were found.",
 }
 
 

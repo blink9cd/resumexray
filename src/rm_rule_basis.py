@@ -100,12 +100,10 @@ def rule_bases(subcommand: str) -> dict[str, tuple[BasisKind, str]]:
     """Load `subcommand`'s declared provenance from `data/rule_basis.json`.
 
     Args:
-        subcommand: a key of the file's `"bases"` table -- `"ats"`,
-            `"match"`, `"profile"` or `"quality"`.
+        subcommand: a key of the file's `"bases"` table (currently `"ats"`).
 
     Returns:
-        One `(kind, note)` pair per check id (`ats`) or report section id
-        (every other subcommand).
+        One `(kind, note)` pair per check id.
 
     Raises:
         rm_data_files.DataFileError: the file is missing, unparseable, or

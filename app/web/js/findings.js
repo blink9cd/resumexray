@@ -79,15 +79,58 @@ export function inspectTargetForCheck(checkId) {
   return null;
 }
 
+const FLUSH_UNITS = new Set(["%", "in", "pt"]);
+
+/** @type {ReadonlyMap<string, readonly [string, string]>} */
+const COUNTABLE_UNIT = new Map([
+  ["column", ["column", "columns"]],
+  ["columns", ["column", "columns"]],
+  ["field", ["field", "fields"]],
+  ["fields", ["field", "fields"]],
+  ["page", ["page", "pages"]],
+  ["pages", ["page", "pages"]],
+  ["word", ["word", "words"]],
+  ["words", ["word", "words"]],
+  ["table", ["table", "tables"]],
+  ["tables", ["table", "tables"]],
+  ["char", ["char", "chars"]],
+  ["chars", ["char", "chars"]],
+  ["token", ["token", "tokens"]],
+  ["tokens", ["token", "tokens"]],
+  ["run", ["run", "runs"]],
+  ["runs", ["run", "runs"]],
+  ["change", ["change", "changes"]],
+  ["changes", ["change", "changes"]],
+  ["comment", ["comment", "comments"]],
+  ["comments", ["comment", "comments"]],
+  ["path", ["path", "paths"]],
+  ["paths", ["path", "paths"]],
+  ["box", ["box", "boxes"]],
+  ["boxes", ["box", "boxes"]],
+  ["item", ["item", "items"]],
+  ["items", ["item", "items"]],
+]);
+
 /**
- * Format a numeric measurement with optional unit.
+ * Format a numeric measurement with optional unit, keeping compact symbol and
+ * abbreviation units (`%`, `in`, `pt`) flush while spacing and pluralizing
+ * word units (`column`/`columns`, `field`/`fields`, `MB`, etc.).
  * @param {number} value
- * @param {string | null} unit
+ * @param {string | null | undefined} unit
  * @returns {string}
  */
-function formatValue(value, unit) {
+export function formatValue(value, unit) {
   const num = Number.isInteger(value) ? String(value) : value.toFixed(2);
-  return unit ? `${num}${unit}` : num;
+  if (!unit) {
+    return num;
+  }
+  const lower = unit.toLowerCase();
+  if (FLUSH_UNITS.has(lower)) {
+    return `${num}${unit}`;
+  }
+  const pair = COUNTABLE_UNIT.get(lower);
+  const label = pair ? (value === 1 ? pair[0] : pair[1]) : unit;
+  return `${num} ${label}`;
 }
 
 /**
@@ -129,21 +172,41 @@ function formatBasis(kind) {
  * Render the left sidebar for `report`.
  * @param {Document} doc
  * @param {Record<string, any>} report
- * @param {{familyFilter: string, onSelectFamily: (id: string) => void}} opts
+ * @param {{
+ *   familyFilter: string,
+ *   severityFilter?: string,
+ *   onSelectFamily: (id: string) => void,
+ *   onSelectVerdict?: (sev: string) => void
+ * }} opts
  */
-export function renderSidebar(doc, report, { familyFilter, onSelectFamily }) {
+export function renderSidebar(
+  doc,
+  report,
+  { familyFilter, severityFilter = "all", onSelectFamily, onSelectVerdict },
+) {
   const unified = allFindings(report);
   const counts = verdictCounts(unified);
 
   const grid = /** @type {HTMLElement} */ (doc.getElementById("verdict-grid"));
   clear(grid);
   for (const tile of VERDICT_TILES) {
-    grid.appendChild(
-      el(doc, "div", { class: `verdict-tile status-${tile.key}` }, [
+    const btn = el(
+      doc,
+      "button",
+      {
+        type: "button",
+        class: `verdict-tile status-${tile.key}`,
+        "aria-pressed": String(severityFilter === tile.key),
+      },
+      [
         el(doc, "span", {}, [tile.label]),
         el(doc, "strong", {}, [String(counts[tile.key])]),
-      ]),
+      ],
     );
+    if (onSelectVerdict) {
+      btn.addEventListener("click", () => onSelectVerdict(tile.key));
+    }
+    grid.appendChild(btn);
   }
 
   const familyList = /** @type {HTMLElement} */ (

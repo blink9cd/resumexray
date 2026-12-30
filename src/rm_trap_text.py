@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from .rm_invisible import InvisibleCharHit
 from .rm_model import AtsFinding, MixedScriptToken, Severity
-from .rm_trap_rows import AT_MOST, TOKEN_UNIT, pass_row, violation_row
+from .rm_trap_rows import AT_MOST, CHAR_UNIT, TOKEN_UNIT, pass_row, violation_row
 
 
 def headings_row(
@@ -58,5 +59,27 @@ def mixed_script_row(
         observed=len(tokens),
         threshold=0,
         unit=TOKEN_UNIT,
+        comparison=AT_MOST,
+    )
+
+
+def invisible_chars_row(
+    hits: Sequence[InvisibleCharHit], severities: Mapping[str, Severity]
+) -> AtsFinding:
+    """The `invisible_chars` row: zero-width/mojibake counts and names, or a pass."""
+    if not hits:
+        return pass_row("invisible_chars")
+    total = sum(hit.count for hit in hits)
+    details = ", ".join(
+        f"{hit.label} x{hit.count}" if hit.count > 1 else hit.label for hit in hits
+    )
+    return violation_row(
+        "invisible_chars",
+        severities,
+        total,
+        details,
+        observed=float(total),
+        threshold=0.0,
+        unit=CHAR_UNIT,
         comparison=AT_MOST,
     )

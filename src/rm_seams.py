@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from pdfminer.converter import PDFPageAggregator
 from pdfminer.layout import LAParams, LTChar, LTCurve, LTImage, LTPage
@@ -33,10 +33,12 @@ from pdfminer.pdfparser import PDFParser
 from pdfminer.pdftypes import dict_value, list_value
 from pdfminer.psparser import PSLiteral
 
+from .rm_ingest_format import read_regular_bytes
 from .rm_pdf_limits import (
     ParseBudget,
+    PdfLimitExceeded,
     PdfLimits,
-    guard_pdf_size,
+    open_pdf_stream,
     resolve_limits,
     safe_resolve1,
 )
@@ -49,6 +51,8 @@ from .rm_seams_metadata import read_pdf_metadata as read_pdf_metadata
 from .rm_seams_structure import PdfStructure as PdfStructure
 from .rm_seams_structure import read_pdf_structure as read_pdf_structure
 from .rm_seams_pypdf import read_pdf_pypdf_texts as read_pdf_pypdf_texts
+from .rm_seams_pdf_forms import PdfFormField as PdfFormField
+from .rm_seams_pdf_forms import read_pdf_form_fields as read_pdf_form_fields
 
 
 class PdfChar(TypedDict):
@@ -130,11 +134,13 @@ class PdfPage(TypedDict):
     #: (`rm_traps._outlined_text_trap`), and that question needs only the
     #: count.
     paths: int
-    #: Every filled path, in draw order (`PdfFill`). The `paths` count above
-    #: stays a count -- `outlined_text_page` needs no geometry -- and this
-    #: carries geometry only for the paths that paint a background.
     fills: list[PdfFill]
     links: list[dict[str, str]]
+    rotate: NotRequired[int]
+
+
+#: Maximum nesting depth walked inside a pdfminer layout tree.
+_MAX_LAYOUT_DEPTH = 128
 
 
 def _walk(item: object) -> list[object]:
@@ -142,14 +148,21 @@ def _walk(item: object) -> list[object]:
 
     pdfminer's layout tree nests `LTChar`/`LTImage`/`LTCurve` inside
     `LTTextLine` / `LTTextBox` / `LTFigure` containers at varying depth; walking
-    by the private `_objs` attribute (present on every container, absent on
-    leaves) finds every leaf regardless of which containers sit above it.
+    iteratively by the private `_objs` attribute (present on every container,
+    absent on leaves) finds every leaf up to `_MAX_LAYOUT_DEPTH` without Python
+    recursion risk.
     """
-    found = [item]
-    children = getattr(item, "_objs", None)
-    if children is not None:
-        for child in children:
-            found.extend(_walk(child))
+    found: list[object] = []
+    stack: list[tuple[object, int]] = [(item, 0)]
+    while stack:
+        current, depth = stack.pop()
+        found.append(current)
+        if depth >= _MAX_LAYOUT_DEPTH:
+            continue
+        children = getattr(current, "_objs", None)
+        if children is not None:
+            for child in reversed(children):
+                stack.append((child, depth + 1))
     return found
 
 
@@ -259,35 +272,33 @@ def _extract_link(annotation: dict[str, object]) -> dict[str, str] | None:
     return {"uri": uri, "x0": x0, "y0": y0, "x1": x1, "y1": y1}
 
 
+#: Maximum annotation entries inspected per PDF page in `_build_page`.
+MAX_PAGE_ANNOTS = 10_000
+
+
 def _build_page(
     layout: LTPage,
     annots: object,
     metrics: Mapping[str, FontVerticalMetrics | None] | None = None,
+    rotate: int = 0,
+    *,
+    budget: ParseBudget | None = None,
+    max_annots: int = MAX_PAGE_ANNOTS,
 ) -> PdfPage:
-    """Build one `PdfPage` from pdfminer's own layout plus the page's raw Annots value.
-
-    `metrics` maps each font name to the vertical metrics `MetricsAggregator`
-    recorded while rendering; omitted (a hand-built layout under test), every
-    glyph's cap line falls back to its em-box top.
-
-    `annots` is the page's raw (unresolved) `/Annots` entry -- `None` for the
-    common case of a page with no link annotations, or a list of (possibly
-    indirect) annotation dicts otherwise. Taking it as a separate parameter
-    rather than the whole `PDFPage` object is what makes this assembly step
-    testable against a hand-built annotation list with no real PDF file
-    involved (`tests/test_seams.py`'s `TestBuildPageLinks`).
-    """
+    """Build one `PdfPage` from pdfminer's layout, raw Annots, metrics, and rotation."""
     everything = _walk(layout)
     chars = [item for item in everything if isinstance(item, LTChar)]
     images = [item for item in everything if isinstance(item, LTImage)]
-    # `LTCurve` is the base of pdfminer's whole path family -- `LTLine` and
-    # `LTRect` are the two special cases it recognizes -- so one isinstance
-    # counts every path object the page draws, which is the count that
-    # matters: a glyph outlined by a font converter comes out as any of the
-    # three depending on its shape (an "l" or a full stop is a rectangle).
+    # `LTCurve` is the base of pdfminer's path family (`LTLine`, `LTRect`).
     paths = [item for item in everything if isinstance(item, LTCurve)]
     links: list[dict[str, str]] = []
-    for entry in list_value(annots):
+    for count, entry in enumerate(list_value(safe_resolve1(annots)), start=1):
+        if count > max_annots:
+            raise PdfLimitExceeded(
+                f"PDF page annotations exceeded the {max_annots:,}-entry cap"
+            )
+        if budget is not None:
+            budget.check_deadline(context="while reading page annotations")
         link = _extract_link(dict_value(safe_resolve1(entry)))
         if link is not None:
             links.append(link)
@@ -299,11 +310,9 @@ def _build_page(
         ],
         "images": len(images),
         "paths": len(paths),
-        # `_walk` visits pdfminer's layout tree in its stored order, and the
-        # non-text objects keep the order the content stream drew them in,
-        # which is what "the last fill under a glyph" needs to mean.
         "fills": [_build_fill(path) for path in paths if path.fill],
         "links": links,
+        "rotate": int(rotate) % 360,
     }
 
 
@@ -380,33 +389,18 @@ def _read_encryption(document: PDFDocument) -> PdfEncryption:
 
 
 def read_pdf(
-    path: Path, *, limits: PdfLimits | None = None
+    path: Path, *, limits: PdfLimits | None = None, data: bytes | None = None
 ) -> tuple[list[PdfPage], PdfEncryption]:
     """Read `path` as a PDF, returning its pages as plain data and its security record.
 
-    Uses `pdfminer`'s document/page primitives directly (rather than the
-    `extract_pages` convenience wrapper) so this function can read the
-    document's own `/Encrypt` dictionary and each page's raw link
-    annotations alongside the character layout `extract_pages` already
-    gives access to. A PDF that needs a password we do not have reports
-    `needs_password=True` with an empty page list rather than raising --
-    the seam's whole point is that a malformed input is data for the caller
-    to branch on, not an exception to catch everywhere it might be read. A
-    PDF that opens but carries permissions reports them (`PdfEncryption`);
-    pdfminer itself ignores them and extracts anyway, which is exactly the
-    fact `rm_traps` exists to report.
-
-    `limits` bounds the work rather than the outcome, so unlike every other
-    malformed-input condition here a breach RAISES (`rm_pdf_limits.
-    PdfLimitExceeded`) instead of returning data to branch on: there is no
-    partial answer to hand back, and a truncated page list would be
-    indistinguishable from a genuinely short document -- a silent truncation
-    reporting a clean result is the exact failure this project keeps finding.
+    Uses `pdfminer` primitives directly to read `/Encrypt` and raw link
+    annotations alongside layout characters. Password-locked PDFs return
+    `needs_password=True` with an empty page list; resource-cap breaches raise
+    `PdfLimitExceeded` rather than silently truncating pages.
     """
     limits = resolve_limits(limits)
-    guard_pdf_size(path, limits)
     budget = ParseBudget(path, limits)
-    with path.open("rb") as handle:
+    with open_pdf_stream(path, limits, data=data) as handle:
         parser = PDFParser(handle)
         try:
             document = PDFDocument(parser)
@@ -418,16 +412,25 @@ def read_pdf(
         interpreter = PDFPageInterpreter(resource_manager, device)
         pages: list[PdfPage] = []
         for index, raw_page in enumerate(PDFPage.create_pages(document)):
-            # Before `process_page`, never after: a check that ran afterwards
-            # would report on work already done instead of preventing it.
+            # Before `process_page`, never after: prevent excess work up front.
             budget.check_page(index)
             interpreter.process_page(raw_page)
             layout = device.get_result()
-            pages.append(_build_page(layout, raw_page.annots, device.metrics))
+            pages.append(
+                _build_page(
+                    layout,
+                    raw_page.annots,
+                    device.metrics,
+                    raw_page.rotate,
+                    budget=budget,
+                )
+            )
         return pages, encryption
 
 
-def read_pdf_stream_texts(path: Path, *, limits: PdfLimits | None = None) -> list[str]:
+def read_pdf_stream_texts(
+    path: Path, *, limits: PdfLimits | None = None, data: bytes | None = None
+) -> list[str]:
     """Each page's text as a parser doing NO layout analysis would read it.
 
     `read_pdf` above passes `laparams=LAParams()`, so the characters it
@@ -460,9 +463,8 @@ def read_pdf_stream_texts(path: Path, *, limits: PdfLimits | None = None) -> lis
     spend this one's.
     """
     limits = resolve_limits(limits)
-    guard_pdf_size(path, limits)
     budget = ParseBudget(path, limits)
-    with path.open("rb") as handle:
+    with open_pdf_stream(path, limits, data=data) as handle:
         parser = PDFParser(handle)
         try:
             document = PDFDocument(parser)
@@ -491,9 +493,8 @@ MAX_TEXT_BYTES = 10 * 1024 * 1024
 
 
 def read_text(path: Path) -> str:
-    """Read `path` as UTF-8 plain text, enforcing `MAX_TEXT_BYTES`."""
-    with path.open("rb") as handle:
-        raw = handle.read(MAX_TEXT_BYTES + 1)
-    if len(raw) > MAX_TEXT_BYTES:
+    """Read `path` as UTF-8 plain text, rejecting non-regular files and enforcing `MAX_TEXT_BYTES`."""
+    raw, truncated = read_regular_bytes(path, max_bytes=MAX_TEXT_BYTES)
+    if truncated:
         raise ValueError(f"{path}: text file exceeds the {MAX_TEXT_BYTES:,}-byte cap")
     return raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")

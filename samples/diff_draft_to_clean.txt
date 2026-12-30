@@ -1,15 +1,18 @@
-FORMAT DIFFERENCES (docx before, pdf after)
-  measurable only on docx (before): layout_tables, text_boxes, tracked_changes, comments, hidden_font_runs
-  measurable only on pdf (after): multi_column, outlined_text_page, broken_font_encoding, forbidden_extraction, structure_tags, background_fill_text, microtext, off_page_text, sparse_trailing_page, divergent_reading_order, divergent_engines, page_count
+RESUMEXRAY COMPARISON REPORT
+  file A:  DOCX
+  file B:  PDF
+  summary: 1 fixed | 1 regressed | 0 worse | 0 improved | 0 changed | 17 unchanged | 19 format-only
+
+FORMAT DIFFERENCES (File A: docx, File B: pdf)
+  measurable only on docx (File A): layout_tables, text_boxes, smartart_or_footnotes, tracked_changes, comments, hidden_font_runs
+  measurable only on pdf (File B): outlined_text_page, broken_font_encoding, forbidden_extraction, structure_tags, form_field_text, page_orientation, background_fill_text, microtext, off_page_text, sparse_trailing_page, divergent_reading_order, divergent_engines, page_count
   These are what each format can answer, not regressions.
 
 CHECKS THAT MOVED
   narrow_margin_top [regressed]: PASS -> WARN
-  dates_on_every_role [fixed]: WARN -> PASS
-  reverse_chronological [changed]: N/A -> PASS
   filename_hygiene [fixed]: WARN -> PASS
 
 EXTRACTED TEXT BY SECTION
-  experience: lost core, drafted, engineers, for, internal, linux, new, notes, onboarding, python, sql, stack; gained 2018, 2020, and, authored, automated, branch, coverage, dec, deterministic, engineer, extraction, full, jun, labs, layout, maintained, regression, sample, software, suites, text, tools, verification, with
+  skills: lost core, stack
 
-diff: 2 fixed, 1 regressed, 0 worse, 0 improved, 1 changed, 13 unchanged, 17 format-only
+diff: 1 fixed, 1 regressed, 0 worse, 0 improved, 0 changed, 17 unchanged, 19 format-only

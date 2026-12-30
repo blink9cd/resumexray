@@ -17,6 +17,10 @@
     "divergent_reading_order": { "severity": "warn" },
     "divergent_engines": { "severity": "warn" },
     "unrecognized_headings": { "severity": "warn" },
-    "mixed_script_tokens": { "severity": "warn" }
+    "mixed_script_tokens": { "severity": "warn" },
+    "form_field_text": { "severity": "warn" },
+    "page_orientation": { "severity": "warn" },
+    "smartart_or_footnotes": { "severity": "warn" },
+    "invisible_chars": { "severity": "warn" }
   }
 }

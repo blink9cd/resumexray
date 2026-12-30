@@ -12,22 +12,23 @@
       "comparison": "==",
       "page": 1,
       "basis_kind": "mechanical",
-      "basis_note": "A PDF stores positioned glyphs, not reading order, so text laid out in columns extracts as one stream with the columns interleaved. The damage is to the recovered text itself, not to any convention about layout. Counts a boundary only where the page leaves an empty vertical band no glyph anywhere crosses AND most text rows put ink on both sides of it, which in practice means two columns set on a shared baseline grid. Neither a short block floated beside the body nor a CSS sidebar running the full page height is counted, and the second is the limit worth knowing: no threshold on this check can reach most column damage, because 75 of the 93 reading-order-damaged documents in a 198-rendering layout measurement leave no such band at all. What a sidebar costs a naive parser is divergent_reading_order's finding.",
+      "basis_note": "A PDF stores positioned glyphs, not reading order, so text laid out in columns extracts as one stream with the columns interleaved; a DOCX declaring multi-column section layout (<w:cols w:num>=2) carries the same hazard once exported or flattened. The damage is to the recovered text itself, not to any convention about layout. On PDF, counts a boundary only where the page leaves an empty vertical band no glyph anywhere crosses AND most text rows put ink on both sides of it, which in practice means two columns set on a shared baseline grid. On DOCX, reads declared column counts from section properties (<w:sectPr>/<w:cols>).",
       "applies_to": [
-        "pdf"
+        "pdf",
+        "docx"
       ]
     },
     {
       "check_id": "contact_in_header_footer",
-      "configured_severity": "info",
-      "message": "Contact details are not in the header or footer band.",
-      "suggestion": "",
-      "outcome": "clean",
+      "configured_severity": "fail",
+      "message": "Contact details sit in the page header or footer band.",
+      "suggestion": "Move contact details into the body of the first page; many parsers discard header and footer content before reading.",
+      "outcome": "violated",
       "observed": null,
       "threshold": null,
       "unit": null,
       "comparison": null,
-      "page": null,
+      "page": 1,
       "basis_kind": "mechanical",
       "basis_note": "Header and footer regions sit outside the main text flow, and extractors commonly drop them or emit them out of order. Contact details placed there can therefore be absent from what a parser reads.",
       "applies_to": [
@@ -47,10 +48,9 @@
       "comparison": null,
       "page": null,
       "basis_kind": "mechanical",
-      "basis_note": "A DOCX stores table objects a parser can walk; a PDF keeps only the positioned text those cells contained. The same visual layout is recoverable from one format and unrecoverable from the other, which is why this reports N/A on PDFs rather than passing.",
+      "basis_note": "A DOCX stores table objects a parser can walk; a PDF keeps only the positioned text those cells contained, and plain text cannot carry table objects. The same visual layout is recoverable from DOCX and unrecoverable from PDF or plain text, which is why this reports N/A on those formats rather than passing.",
       "applies_to": [
-        "docx",
-        "text"
+        "docx"
       ]
     },
     {
@@ -71,6 +71,23 @@
       ]
     },
     {
+      "check_id": "smartart_or_footnotes",
+      "configured_severity": "warn",
+      "message": "Whether content sits in SmartArt, footnotes, or endnotes could not be measured for this format.",
+      "suggestion": "Check by eye, or measure it on the .docx: only a .docx stores separate diagram, footnote, and endnote XML parts.",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Word stores SmartArt diagram text in word/diagrams/data*.xml and footnotes or endnotes in word/footnotes.xml and word/endnotes.xml, outside the main document body paragraphs. Parsers walking body paragraphs routinely drop this content. Built-in separator footnotes are ignored.",
+      "applies_to": [
+        "docx"
+      ]
+    },
+    {
       "check_id": "image_only_page",
       "configured_severity": "info",
       "message": "No image-only page was found.",
@@ -85,8 +102,7 @@
       "basis_note": "A page with no text layer yields nothing at all to a text extractor. However the page looks to a human, a parser receives an empty page unless the document has been through OCR.",
       "applies_to": [
         "pdf",
-        "docx",
-        "text"
+        "docx"
       ]
     },
     {
@@ -158,6 +174,40 @@
       ]
     },
     {
+      "check_id": "form_field_text",
+      "configured_severity": "info",
+      "message": "No interactive form-field text was found.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Interactive PDF AcroForm fields and widget annotations store their values outside the page content stream, so parsers that extract only page text streams drop form-field text silently. Only a PDF carries AcroForm widget annotations.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "page_orientation",
+      "configured_severity": "info",
+      "message": "All pages are upright portrait.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Pages with a non-zero /Rotate entry or landscape dimensions (width > height) can scramble line grouping, coordinate sorting, and column heuristics in PDF text extractors. Measured per page on PDFs.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
       "check_id": "background_fill_text",
       "configured_severity": "info",
       "message": "No run of text is filled to match the page background.",
@@ -186,7 +236,7 @@
       "comparison": null,
       "page": null,
       "basis_kind": "measured",
-      "basis_note": "A glyph set below 4pt is unreadable to a person at any ordinary zoom and read in full by a parser, which is what makes microtext an injection technique; a footnote set that small is reported on the same terms, because unreadable is the finding and the file records only the size. The floor is measured against what resumes actually set: across 2,484 real resumes the smallest glyph carrying text is 7.2pt, across this project's 33 fixtures and samples 8pt, and across 354 browser-printed documents from 22 layout themes 5.25pt, where one theme sets its smallest labels. Every one of those 2,871 documents therefore clears the floor by more than a point, while the 1 to 3pt an injection uses sits well under it. The floor is at 4pt rather than the 3pt first proposed because nothing legitimate sits between them and a 3.5pt injection would otherwise pass; it is not higher because 5pt would sit a quarter point from a real theme, and 6pt fine print is set to be read.",
+      "basis_note": "A glyph set below 4pt is unreadable to a person at any ordinary zoom and read in full by a parser, which is what makes microtext an injection technique; a footnote set that small is reported on the same terms, because unreadable is the finding and the file records only the size. The floor is measured against what resumes actually set: across 2,484 real resumes the smallest glyph carrying text is 7.2pt, across the committed fixtures and samples 8pt, and across 354 browser-printed documents from 22 layout themes 5.25pt, where one theme sets its smallest labels. Every document measured clears the floor by more than a point, while the 1 to 3pt an injection uses sits well under it. The floor is at 4pt rather than the 3pt first proposed because nothing legitimate sits between them and a 3.5pt injection would otherwise pass; it is not higher because 5pt would sit a quarter point from a real theme, and 6pt fine print is set to be read.",
       "applies_to": [
         "pdf"
       ]
@@ -220,7 +270,7 @@
       "comparison": null,
       "page": null,
       "basis_kind": "convention",
-      "basis_note": "Widely-repeated layout guidance with no authoritative source: a last page carrying a few lines reads as a spillover rather than a section. The claim is deliberately about a TRAILING page and not about density in general, because a deliberately short resume with generous whitespace is a choice -- the same one-directional reasoning that keeps the margin rule reporting only \"too small\". The threshold itself IS measured against the shipped corpus and bracketed to (0.010, 0.192] of page height, the upper bound being a complete short resume occupying one page; but a measured threshold for a convention does not make the convention cited, so treat this as a prompt to check, not a defect.",
+      "basis_note": "Widely-repeated layout guidance with no authoritative source: a last page carrying a few lines reads as a spillover rather than a section. The claim is deliberately about a TRAILING page and not about density in general, because a deliberately short resume with generous whitespace is a choice -- the same one-directional reasoning that keeps the margin rule reporting only \"too small\". The threshold itself IS measured empirically and bracketed to (0.010, 0.192] of page height, the upper bound being a complete short resume occupying one page; but a measured threshold for a convention does not make the convention cited, so treat this as a prompt to check, not a defect.",
       "applies_to": [
         "pdf"
       ]
@@ -228,10 +278,10 @@
     {
       "check_id": "divergent_reading_order",
       "configured_severity": "warn",
-      "message": "Read without layout analysis, this page comes out in a different order: only 71.3% of the text matches.",
+      "message": "Read without layout analysis, this page comes out in a different order: only 37.0% of the text matches.",
       "suggestion": "Lay the page out in a single linear flow: the text is positioned so that recovering the intended order takes analysis a simpler parser does not do, and such a parser reads it interleaved.",
       "outcome": "violated",
-      "observed": 71.2890625,
+      "observed": 37.01456310679612,
       "threshold": 90.0,
       "unit": "%",
       "comparison": ">=",
@@ -261,10 +311,10 @@
     },
     {
       "check_id": "unrecognized_headings",
-      "configured_severity": "warn",
-      "message": "Heading(s) bound no section, so their content reads as part of the section above: \"MY SUPERPOWERS EXPERIENCE\"",
-      "suggestion": "Rename these to a conventional equivalent, or set them larger or bolder than the body text; as written, nothing marks a section start.",
-      "outcome": "violated",
+      "configured_severity": "info",
+      "message": "Every detected heading bounds its own section.",
+      "suggestion": "",
+      "outcome": "clean",
       "observed": null,
       "threshold": null,
       "unit": null,
@@ -298,12 +348,31 @@
       ]
     },
     {
+      "check_id": "invisible_chars",
+      "configured_severity": "info",
+      "message": "No invisible characters or mojibake artifacts were found.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Invisible zero-width characters (U+200B, U+200C, U+200D, U+00AD, mid-text U+FEFF) split words into unmatchable tokens for keyword matchers while remaining unseen by a human reader; replacement characters (U+FFFD) and common mojibake sequences indicate corrupted text encoding. Measurable on every format with a text layer.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
       "check_id": "narrow_margin_top",
       "configured_severity": "warn",
-      "message": "The top margin measures 0.30in, below the 1.00in convention. Furthest up: \"Alex Rivera\"",
+      "message": "The top margin measures 0.23in, below the 1.00in convention. Furthest up: \"Alex Rivera\"",
       "suggestion": "Widen the top margin to 1.00in by trimming or reflowing what overhangs -- it is measured from rendered text, not a declared setting. Furthest up: \"Alex Rivera\"",
       "outcome": "violated",
-      "observed": 0.30483333333333307,
+      "observed": 0.23147222222222297,
       "threshold": 1.0,
       "unit": "in",
       "comparison": ">=",
@@ -318,10 +387,10 @@
     {
       "check_id": "narrow_margin_bottom",
       "configured_severity": "info",
-      "message": "The bottom margin measures 7.84in, at or above the convention.",
+      "message": "The bottom margin measures 8.09in, at or above the convention.",
       "suggestion": "",
       "outcome": "clean",
-      "observed": 7.836673611111111,
+      "observed": 8.086673611111111,
       "threshold": 1.0,
       "unit": "in",
       "comparison": ">=",
@@ -336,10 +405,10 @@
     {
       "check_id": "narrow_margin_left",
       "configured_severity": "warn",
-      "message": "The left margin measures 0.42in, below the 1.00in convention. Furthest left: 12 rows tied, e.g. \"Alex Rivera\"",
-      "suggestion": "Widen the left margin to 1.00in by trimming or reflowing what overhangs -- it is measured from rendered text, not a declared setting. Furthest left: 12 rows tied, e.g. \"Alex Rivera\"",
+      "message": "The left margin measures 0.35in, below the 1.00in convention. Furthest left: 15 rows tied, e.g. \"Alex Rivera\"",
+      "suggestion": "Widen the left margin to 1.00in by trimming or reflowing what overhangs -- it is measured from rendered text, not a declared setting. Furthest left: 15 rows tied, e.g. \"Alex Rivera\"",
       "outcome": "violated",
-      "observed": 0.4166666666666667,
+      "observed": 0.3472222222222222,
       "threshold": 1.0,
       "unit": "in",
       "comparison": ">=",
@@ -354,10 +423,10 @@
     {
       "check_id": "narrow_margin_right",
       "configured_severity": "info",
-      "message": "The right margin measures 2.05in, at or above the convention.",
+      "message": "The right margin measures 1.05in, at or above the convention.",
       "suggestion": "",
       "outcome": "clean",
-      "observed": 2.049020833333333,
+      "observed": 1.0533541666666666,
       "threshold": 1.0,
       "unit": "in",
       "comparison": ">=",
@@ -390,7 +459,7 @@
     {
       "check_id": "page_count",
       "configured_severity": "info",
-      "message": "Resume is 1 page(s), within the recommended maximum of 2.",
+      "message": "Resume is 1 page, within the recommended maximum of 2.",
       "suggestion": "",
       "outcome": "clean",
       "observed": 1.0,
@@ -444,10 +513,10 @@
     },
     {
       "check_id": "consistent_date_format",
-      "configured_severity": "warn",
-      "message": "Multiple date formats are used: month_year (\"Distributed Systems Jan 2021 - Present\"), numeric_slash (\"B.S. Computer Science 06/2018 - 12/2020\").",
-      "suggestion": "Use one consistent date format throughout.",
-      "outcome": "violated",
+      "configured_severity": "info",
+      "message": "Dates use a single consistent format.",
+      "suggestion": "",
+      "outcome": "clean",
       "observed": null,
       "threshold": null,
       "unit": null,
@@ -543,21 +612,22 @@
       "contact": true,
       "experience": false,
       "education": true,
-      "skills": false
+      "skills": true
     }
   },
   "typography": {
     "applicable": true,
     "min_body_pt": 8.5,
     "body_pt_histogram": {
-      "8.5": 454,
-      "14.0": 10
+      "8.5": 697,
+      "9.5": 25,
+      "13.0": 10
     },
     "margins_in": {
-      "top": 0.30483333333333307,
-      "bottom": 7.836673611111111,
-      "left": 0.4166666666666667,
-      "right": 2.049020833333333
+      "top": 0.23147222222222297,
+      "bottom": 8.086673611111111,
+      "left": 0.3472222222222222,
+      "right": 1.0533541666666666
     },
     "margin_source": "measured",
     "margin_attribution": {
@@ -568,17 +638,17 @@
       ],
       "bottom": [
         1,
-        "Engineering Excellence",
+        "Sep 2015 - May 2019",
         1
       ],
       "left": [
         1,
         "Alex Rivera",
-        12
+        15
       ],
       "right": [
         1,
-        "Senior Systems Engineer, Example Corp",
+        "- Automated release verification checks across three operating systems.",
         1
       ]
     },
@@ -587,9 +657,16 @@
       11.0
     ]
   },
-  "extracted_text": "Alex Rivera\nalex.rivera@example.com | 555-010-2020\nMY SUPERPOWERS EXPERIENCE\nPython, SQL, Linux Senior Systems Engineer, Example Corp\nDistributed Systems Jan 2021 - Present\nDocument Forensics - Built offline PDF inspection tools.\nAutomated Testing - Verified multi-column reading order.\nEDUCATION Software Engineer, Sample Labs\nB.S. Computer Science 06/2018 - 12/2020\nExample State Univ (2018) - Maintained text extraction suite.\nAWARDS - Authored full-coverage unit tests.\nEngineering Excellence - Shipped zero-network desktop apps.",
+  "extracted_text": "Alex Rivera EXPERIENCE\nalex.rivera@example.com | 555-010-2020 Senior Software Engineer, Example Corp | Jan 2022 - Present\nhttps://example.com - Built offline document parsers handling PDF and DOCX pipelines.\nSKILLS - Reduced ingestion latency by 38 percent across batch workloads.\nLanguages: Python, TypeScript, - Mentored four engineers on test automation and static analysis.\nSQL, Bash Software Engineer, Sample Labs | Jun 2019 - Dec 2021\nSystems: Linux, Distributed - Implemented schema validation services for structured exports.\nSystems, Document Parsing, - Maintained cross-platform CLI utilities with 100 percent coverage.\nCI/CD - Automated release verification checks across three operating systems.\nQuality: Automated Testing,\nStatic Typing, Security Review\nEDUCATION\nB.S. in Computer Science,\nExample State University\nSep 2015 - May 2019",
   "hidden_text": [],
-  "links": [],
+  "links": [
+    {
+      "visible_text": "https://example.com",
+      "target": null,
+      "is_real_link": false,
+      "mismatch": false
+    }
+  ],
   "source_format": "pdf",
   "hidden_text_applicable": true,
   "links_applicable": true,
@@ -597,10 +674,10 @@
     {
       "check_id": "document_metadata",
       "configured_severity": "info",
-      "message": "Metadata travels with the file outside any page (7 fields): Author, CreationDate, Creator, ModDate, Producer, Subject, Title.",
+      "message": "Metadata travels with the file outside any page (3 fields): CreationDate, ModDate, Producer.",
       "suggestion": "Clear the document properties before sending, or export with them stripped; a recipient's software reads them whether or not a person does, and the values are quoted below.",
       "outcome": "violated",
-      "observed": 7,
+      "observed": 3,
       "threshold": 0,
       "unit": "fields",
       "comparison": "==",
@@ -668,18 +745,8 @@
     "fields": [
       {
         "source": "info",
-        "name": "Author",
-        "value": "<sample applicant>"
-      },
-      {
-        "source": "info",
         "name": "CreationDate",
         "value": "D:20000101000000+00'00'"
-      },
-      {
-        "source": "info",
-        "name": "Creator",
-        "value": "anonymous"
       },
       {
         "source": "info",
@@ -690,16 +757,6 @@
         "source": "info",
         "name": "Producer",
         "value": "ReportLab PDF Library - (opensource)"
-      },
-      {
-        "source": "info",
-        "name": "Subject",
-        "value": "unspecified"
-      },
-      {
-        "source": "info",
-        "name": "Title",
-        "value": "Messy Two-Column Sample"
       }
     ],
     "residue": null
@@ -712,45 +769,54 @@
       "phones": [
         "555-010-2020"
       ],
-      "urls": []
+      "urls": [
+        "https://example.com"
+      ]
     },
     "sections": [
       {
-        "canonical": "education",
-        "heading": "EDUCATION Software Engineer, Sample Labs",
+        "canonical": "skills",
+        "heading": "SKILLS - Reduced ingestion latency by 38 percent across batch workloads.",
         "lines": [
-          "B.S. Computer Science 06/2018 - 12/2020",
-          "Example State Univ (2018) - Maintained text extraction suite."
+          "Languages: Python, TypeScript, - Mentored four engineers on test automation and static analysis.",
+          "SQL, Bash Software Engineer, Sample Labs | Jun 2019 - Dec 2021",
+          "Systems: Linux, Distributed - Implemented schema validation services for structured exports.",
+          "Systems, Document Parsing, - Maintained cross-platform CLI utilities with 100 percent coverage.",
+          "CI/CD - Automated release verification checks across three operating systems.",
+          "Quality: Automated Testing,",
+          "Static Typing, Security Review"
         ]
       },
       {
-        "canonical": "awards",
-        "heading": "AWARDS - Authored full-coverage unit tests.",
+        "canonical": "education",
+        "heading": "EDUCATION",
         "lines": [
-          "Engineering Excellence - Shipped zero-network desktop apps."
+          "B.S. in Computer Science,",
+          "Example State University",
+          "Sep 2015 - May 2019"
         ]
       }
     ],
     "work": []
   },
-  "secondary_extracted_text": "Alex Rivera\nalex.rivera@example.com | 555-010-2020\nMY SUPERPOWERS\nEXPERIENCE\nPython, SQL, Linux\nSenior Systems Engineer, Example Corp\nDistributed Systems\nJan 2021 - Present\nDocument Forensics\n- Built offline PDF inspection tools.\nAutomated Testing\n- Verified multi-column reading order.\nEDUCATION\nSoftware Engineer, Sample Labs\nB.S. Computer Science\n06/2018 - 12/2020\nExample State Univ (2018)\n- Maintained text extraction suite.\nAWARDS\n- Authored full-coverage unit tests.\nEngineering Excellence\n- Shipped zero-network desktop apps.\n",
+  "secondary_extracted_text": "Alex Rivera\nEXPERIENCE\nalex.rivera@example.com | 555-010-2020\nSenior Software Engineer, Example Corp | Jan 2022 - Present\nhttps://example.com\n- Built offline document parsers handling PDF and DOCX pipelines.\nSKILLS\n- Reduced ingestion latency by 38 percent across batch workloads.\nLanguages: Python, TypeScript,\n- Mentored four engineers on test automation and static analysis.\nSQL, Bash\nSoftware Engineer, Sample Labs | Jun 2019 - Dec 2021\nSystems: Linux, Distributed\n- Implemented schema validation services for structured exports.\nSystems, Document Parsing,\n- Maintained cross-platform CLI utilities with 100 percent coverage.\nCI/CD\n- Automated release verification checks across three operating systems.\nQuality: Automated Testing,\nStatic Typing, Security Review\nEDUCATION\nB.S. in Computer Science,\nExample State University\nSep 2015 - May 2019\n",
   "page1_overlay": {
     "page_width_in": 8.5,
     "page_height_in": 11.0,
     "margins_in": {
-      "top": 0.3,
-      "bottom": 7.84,
-      "left": 0.42,
-      "right": 2.05
+      "top": 0.23,
+      "bottom": 8.09,
+      "left": 0.35,
+      "right": 1.05
     },
     "min_margin_in": 1.0,
-    "column_split_x_pct": 40.7,
+    "column_split_x_pct": 36.6,
     "trap_markers": [
       {
         "check_id": "multi_column",
         "label": "Multi-column split",
         "severity": "warn",
-        "x_pct": 40.7,
+        "x_pct": 36.6,
         "y_pct": 50.0
       },
       {
@@ -758,19 +824,78 @@
         "label": "Narrow top margin",
         "severity": "warn",
         "x_pct": 50.0,
-        "y_pct": 2.8
+        "y_pct": 2.1
       },
       {
         "check_id": "narrow_margin_left",
         "label": "Narrow left margin",
         "severity": "warn",
-        "x_pct": 4.9,
+        "x_pct": 4.1,
         "y_pct": 50.0
+      },
+      {
+        "check_id": "contact_in_header_footer",
+        "label": "Header/footer contact",
+        "severity": "fail",
+        "x_pct": 43.9,
+        "y_pct": 4.7
       }
     ],
     "narrow_edges": [
       "top",
       "left"
-    ]
-  }
+    ],
+    "sparse_fill_pct": null,
+    "page": 1
+  },
+  "page_overlays": [
+    {
+      "page_width_in": 8.5,
+      "page_height_in": 11.0,
+      "margins_in": {
+        "top": 0.23,
+        "bottom": 8.09,
+        "left": 0.35,
+        "right": 1.05
+      },
+      "min_margin_in": 1.0,
+      "column_split_x_pct": 36.6,
+      "trap_markers": [
+        {
+          "check_id": "multi_column",
+          "label": "Multi-column split",
+          "severity": "warn",
+          "x_pct": 36.6,
+          "y_pct": 50.0
+        },
+        {
+          "check_id": "narrow_margin_top",
+          "label": "Narrow top margin",
+          "severity": "warn",
+          "x_pct": 50.0,
+          "y_pct": 2.1
+        },
+        {
+          "check_id": "narrow_margin_left",
+          "label": "Narrow left margin",
+          "severity": "warn",
+          "x_pct": 4.1,
+          "y_pct": 50.0
+        },
+        {
+          "check_id": "contact_in_header_footer",
+          "label": "Header/footer contact",
+          "severity": "fail",
+          "x_pct": 43.9,
+          "y_pct": 4.7
+        }
+      ],
+      "narrow_edges": [
+        "top",
+        "left"
+      ],
+      "sparse_fill_pct": null,
+      "page": 1
+    }
+  ]
 }

@@ -92,7 +92,44 @@ export function createActionHandlers({
   let copyTimerId = null;
   /** @type {HTMLElement | null} */
   let lastFocus = null;
+  let settingsSeq = 0;
+  let savingSettings = false;
   setSettingsActionsDisabled(doc, true);
+
+  /** @param {boolean} inert */
+  function setBackgroundInert(inert) {
+    if (isSettingsWindow) {
+      return;
+    }
+    for (const sel of [".toolbar", ".main-shell", "#banner"]) {
+      const node = /** @type {HTMLElement | null} */ (doc.querySelector(sel));
+      if (node) {
+        node.inert = inert;
+      }
+    }
+  }
+
+  /** @param {KeyboardEvent} event */
+  function handleModalKeydown(event) {
+    if (event.key !== "Tab" || !state.settingsOpen || isSettingsWindow) {
+      return;
+    }
+    const panel = byId("settings-panel");
+    const focusable = /** @type {HTMLElement[]} */ ([
+      ...panel.querySelectorAll(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      ),
+    ]).filter((el) => !el.hidden && !el.closest("[hidden]"));
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && doc.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && doc.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 
   function clearSettingsWarning() {
     const warnEl = byId("settings-warning");
@@ -153,11 +190,14 @@ export function createActionHandlers({
   }
 
   function closeSettingsModal() {
+    settingsSeq += 1;
     state.settingsOpen = false;
     state.settingsLoaded = false;
     state.settingsDirty = false;
     setSettingsActionsDisabled(doc, true);
+    byId("btn-settings-retry").hidden = true;
     byId("settings-panel").hidden = true;
+    setBackgroundInert(false);
     if (lastFocus && typeof lastFocus.focus === "function") {
       lastFocus.focus();
     }
@@ -166,24 +206,38 @@ export function createActionHandlers({
 
   async function openSettings() {
     if (state.settingsLoaded && (isSettingsWindow || state.settingsDirty)) {
+      if (!isSettingsWindow && !state.settingsOpen) {
+        lastFocus = /** @type {HTMLElement | null} */ (doc.activeElement);
+        setBackgroundInert(true);
+      }
       state.settingsOpen = true;
+      byId("btn-settings-retry").hidden = true;
       byId("settings-panel").hidden = false;
       byId("setting-min-font").focus();
       return;
     }
+    if (!isSettingsWindow && !state.settingsOpen) {
+      lastFocus = /** @type {HTMLElement | null} */ (doc.activeElement);
+    }
+    settingsSeq += 1;
+    const token = settingsSeq;
     try {
       const { busy, reply } = await runWithBusyRetry(() =>
         bridge.getSettings(),
       );
+      if (token !== settingsSeq) {
+        return;
+      }
       if (busy) {
         setSettingsActionsDisabled(doc, true);
         clearSettingsWarning();
         if (!isSettingsWindow) {
-          lastFocus = /** @type {HTMLElement | null} */ (doc.activeElement);
           state.settingsOpen = true;
+          setBackgroundInert(true);
         }
         byId("settings-panel").hidden = false;
         showSettingsError(BUSY_MESSAGE);
+        byId("btn-settings-retry").hidden = false;
         if (!isSettingsWindow) {
           byId("btn-settings-close").focus();
         }
@@ -201,18 +255,20 @@ export function createActionHandlers({
       state.settingsOpen = true;
       state.settingsLoaded = true;
       state.settingsDirty = false;
-      if (!isSettingsWindow) {
-        lastFocus = /** @type {HTMLElement | null} */ (doc.activeElement);
-      }
+      byId("btn-settings-retry").hidden = true;
       renderSettingsPanel(doc, {
         settings: loaded,
         configurableChecks: state.configurableChecks,
         warning: state.settingsWarning,
       });
       setSettingsActionsDisabled(doc, false);
+      setBackgroundInert(true);
       byId("settings-panel").hidden = false;
       byId("setting-min-font").focus();
     } catch (err) {
+      if (token !== settingsSeq) {
+        return;
+      }
       setSettingsActionsDisabled(doc, true);
       showBanner(/** @type {Error} */ (err).message, "error");
     }
@@ -231,7 +287,7 @@ export function createActionHandlers({
   }
 
   async function handleSaveSettings() {
-    if (!state.settingsLoaded) {
+    if (!state.settingsLoaded || savingSettings) {
       return;
     }
     clearSettingsError();
@@ -241,10 +297,16 @@ export function createActionHandlers({
       showSettingsError(parsed.error);
       return;
     }
+    savingSettings = true;
+    const token = settingsSeq;
+    setSettingsActionsDisabled(doc, true);
     try {
       const { busy, reply } = await runWithBusyRetry(() =>
         bridge.saveSettings(parsed.settings),
       );
+      if (token !== settingsSeq) {
+        return;
+      }
       if (busy) {
         showSettingsError(BUSY_MESSAGE);
         return;
@@ -267,7 +329,15 @@ export function createActionHandlers({
       closeSettingsModal();
       await refreshActiveView();
     } catch (err) {
+      if (token !== settingsSeq) {
+        return;
+      }
       showSettingsError(/** @type {Error} */ (err).message);
+    } finally {
+      savingSettings = false;
+      if (state.settingsOpen && state.settingsLoaded) {
+        setSettingsActionsDisabled(doc, false);
+      }
     }
   }
 
@@ -387,6 +457,7 @@ export function createActionHandlers({
 
   return {
     closeSettingsModal,
+    handleModalKeydown,
     markSettingsDirty,
     openSettings,
     openSettingsEntry,

@@ -98,7 +98,7 @@ def discover_config_path(
         return explicit
     candidates = [cwd / "resumexray.toml"]
     xdg = env.get("XDG_CONFIG_HOME")
-    if xdg:
+    if xdg and Path(xdg).is_absolute():
         candidates.append(Path(xdg) / "resumexray" / "config.toml")
     candidates.append(home / ".config" / "resumexray" / "config.toml")
     for candidate in candidates:

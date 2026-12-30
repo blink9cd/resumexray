@@ -16,9 +16,7 @@ possible.
 EXCLUSIVE -- one past the section's last line -- so spans are contiguous and
 non-overlapping: `earlier.end <= later.start` always holds for any input
 (proven for arbitrary text by the property test `test_fuzz_recognize` in
-`tests/test_sections_fuzz.py`). Note: `rm_model.SectionSpan`'s docstring
-describes `start`/`end` as character offsets into `RawParse.text`, whereas
-this module's `lines: Sequence[str]` signature produces line-index spans.
+`tests/test_sections_fuzz.py`).
 """
 
 from __future__ import annotations

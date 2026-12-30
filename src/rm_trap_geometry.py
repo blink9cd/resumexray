@@ -138,30 +138,46 @@ def contact_band_finding(
     return pass_row("contact_in_header_footer")
 
 
+def multi_column_from_caller(
+    docx_columns: int | None, severities: Mapping[str, Severity]
+) -> AtsFinding:
+    """The multi_column row for a pageless format (DOCX section columns, or TXT n/a)."""
+    if docx_columns is None:
+        return not_measured_row("multi_column", severities)
+    if docx_columns > 1:
+        return violation_row(
+            "multi_column",
+            severities,
+            observed=float(docx_columns),
+            threshold=1.0,
+            unit=COLUMN_UNIT,
+            comparison=EQUALS,
+        )
+    return pass_row(
+        "multi_column",
+        observed=float(docx_columns),
+        threshold=1.0,
+        unit=COLUMN_UNIT,
+        comparison=EQUALS,
+    )
+
+
 def geometry_traps(
     pages: Sequence[PdfPage] | None,
     severities: Mapping[str, Severity],
     contact_in_header_footer: bool | None,
+    docx_columns: int | None = None,
 ) -> list[AtsFinding]:
-    """The two traps that need per-character page POSITIONS, or their n/a rows.
-
-    The third geometry-derived trap, broken font encoding, is its own helper:
-    it reads what each character decoded to rather than where it sits.
+    """The two traps that need per-character page POSITIONS, or their pageless twins.
 
     `pages is None` means the input's format records no page geometry at all
-    (DOCX, plain text, HTML), so neither trap ran. They then say so,
-    rather than contributing nothing -- which is what they did before, and
-    which a reader could not tell apart from a clean bill of health. See
-    `detect_traps`.
+    (DOCX, plain text, HTML). A DOCX still declares section columns (`w:cols`)
+    and header/footer parts, so both answer from the caller's measurements when
+    present and abstain (`None`) on plain text.
     """
     if pages is None:
-        # Column layout still cannot be answered without page geometry --
-        # a DOCX keeps it in `sectPr`, which python-docx exposes no public
-        # accessor for. The header/footer question CAN be answered by a
-        # format with header parts, so it is only unanswerable when the
-        # caller had nothing to answer it with.
         return [
-            not_measured_row("multi_column", severities),
+            multi_column_from_caller(docx_columns, severities),
             contact_from_caller(contact_in_header_footer, severities),
         ]
     return [

@@ -72,6 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _reject_non_finite(token: str) -> object:
+    """Reject non-standard JSON tokens (`NaN`, `Infinity`, `-Infinity`)."""
+    raise ValueError(f"non-finite JSON constant not allowed: {token}")
+
+
 def _read_request(path: Path) -> dict[str, object]:
     """Read and parse a regular non-symlinked JSON object file up to MAX_REQUEST_BYTES."""
     if path.is_symlink():
@@ -109,7 +114,7 @@ def _read_request(path: Path) -> dict[str, object]:
     if len(raw) > MAX_REQUEST_BYTES:
         raise rma_actions.BadRequest("request file exceeds 64 KiB")
     try:
-        parsed = json.loads(raw.decode("utf-8"))
+        parsed = json.loads(raw.decode("utf-8"), parse_constant=_reject_non_finite)
     except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise rma_actions.BadRequest(f"invalid JSON request: {exc}") from exc
     if not isinstance(parsed, dict):
@@ -128,7 +133,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     except rma_actions.BadRequest as exc:
         reply = rma_actions.error_reply(str(exc), "bad_request")
-    print(json.dumps(reply, sort_keys=True), flush=True)
+    try:
+        encoded = json.dumps(reply, sort_keys=True, allow_nan=False)
+    except ValueError as exc:
+        encoded = json.dumps(
+            rma_actions.error_reply(f"invalid reply value: {exc}", "internal_error"),
+            sort_keys=True,
+            allow_nan=False,
+        )
+    print(encoded, flush=True)
     return 0
 
 

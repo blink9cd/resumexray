@@ -39,9 +39,10 @@ wiring is a later task's job.
 from __future__ import annotations
 
 import dataclasses
+import errno
 import zipfile
 from pathlib import Path
-from typing import Protocol, cast
+from typing import BinaryIO, Protocol, cast
 
 from . import (
     rm_ats,
@@ -65,7 +66,7 @@ from .rm_seams import PdfEncryption, PdfPage
 # Re-exported explicitly (as `rm_seams` does for `read_docx`) so every caller
 # reaches format detection as `rm_ingest.detect_format`.
 from .rm_ingest_format import detect_format as detect_format
-from .rm_ingest_format import regular_file_size
+from .rm_ingest_format import open_regular_binary
 from .rm_metadata_xml import ForbiddenXmlError, create_dtd_guard, feed_dtd_guard
 
 #: Points per inch, for converting pdfminer's native point units to inches.
@@ -118,80 +119,84 @@ class _TextSeam(Protocol):
 # method it calls, which both the real module and a partial `Fake` satisfy.
 
 
-def guard_zip(path: Path) -> None:
-    """Raise `IngestError` if `path`'s zip entries expand suspiciously.
-
-    Checked structurally against the archive's own central directory -- no
-    entry is actually decompressed -- so the guard is cheap regardless of how
-    large a bomb claims to be. This is the entity-expansion guard project standards requires shipped on day one, with its own test, before any
-    untrusted XML inside the zip is parsed.
-
-    A malformed (non-zip) file is deliberately left to raise
-    `zipfile.BadZipFile` uncaught: this function's own contract is the two
-    named caps, and `ingest` (which calls this before `read_docx`) is what
-    collapses every parsing failure, this one included, into `IngestError`.
-    """
-    size = regular_file_size(path)
-    if size is None:
-        raise IngestError(f"{path}: not a regular file")
-    if size > MAX_DOCX_BYTES:
-        raise IngestError(
-            f"{path}: archive size {size:,} bytes exceeds the {MAX_DOCX_BYTES:,}-byte cap"
-        )
-    with zipfile.ZipFile(path) as archive:
-        infos = archive.infolist()
-        if len(infos) > MAX_ZIP_ENTRIES:
+def open_guarded_zip(path: Path) -> BinaryIO:
+    """Open *path* as a guarded regular zip stream, validating ratio, size, and DTDs."""
+    try:
+        stream, size = open_regular_binary(path)
+    except OSError as exc:
+        if exc.errno == errno.EINVAL:
+            raise IngestError(f"{path}: not a regular file") from exc
+        raise
+    try:
+        if size > MAX_DOCX_BYTES:
             raise IngestError(
-                f"{path}: archive has {len(infos):,} entries, "
-                f"exceeding the {MAX_ZIP_ENTRIES:,}-entry cap"
+                f"{path}: archive size {size:,} bytes exceeds the {MAX_DOCX_BYTES:,}-byte cap"
             )
-        total_uncompressed = 0
-        for info in infos:
-            total_uncompressed += info.file_size
-            # compress_size can be 0 for an empty entry; treat it as 1 so an empty
-            # file can never divide-by-zero into a false-positive infinite ratio.
-            ratio = info.file_size / max(info.compress_size, 1)
-            if ratio > MAX_ZIP_RATIO:
+        with zipfile.ZipFile(stream) as archive:
+            infos = archive.infolist()
+            if len(infos) > MAX_ZIP_ENTRIES:
                 raise IngestError(
-                    f"{path}: entry {info.filename!r} has a suspicious expansion "
-                    f"ratio ({ratio:,.0f}x, over the {MAX_ZIP_RATIO}x cap)"
+                    f"{path}: archive has {len(infos):,} entries, "
+                    f"exceeding the {MAX_ZIP_ENTRIES:,}-entry cap"
                 )
-        if total_uncompressed > MAX_ZIP_BYTES:
-            raise IngestError(
-                f"{path}: total uncompressed size {total_uncompressed:,} bytes "
-                f"exceeds the {MAX_ZIP_BYTES:,}-byte cap"
-            )
-        # Stream-verify actual decompressed bytes and reject DOCTYPE/ENTITY in XML parts.
-        actual_total = 0
-        for info in infos:
-            xml_guard = (
-                create_dtd_guard()
-                if info.filename.lower().endswith((".xml", ".rels"))
-                else None
-            )
-            with archive.open(info) as member:
-                try:
-                    while chunk := member.read(65_536):
-                        actual_total += len(chunk)
-                        if actual_total > MAX_ZIP_BYTES:
-                            raise IngestError(
-                                f"{path}: actual uncompressed size exceeds the "
-                                f"{MAX_ZIP_BYTES:,}-byte cap"
-                            )
-                        xml_guard = feed_dtd_guard(xml_guard, chunk)
-                    feed_dtd_guard(xml_guard, b"", final=True)
-                except ForbiddenXmlError as exc:
+            total_uncompressed = 0
+            for info in infos:
+                total_uncompressed += info.file_size
+                ratio = info.file_size / max(info.compress_size, 1)
+                if ratio > MAX_ZIP_RATIO:
                     raise IngestError(
-                        f"{path}: entry {info.filename!r} contains a forbidden "
-                        "DOCTYPE or ENTITY declaration"
-                    ) from exc
+                        f"{path}: entry {info.filename!r} has a suspicious expansion "
+                        f"ratio ({ratio:,.0f}x, over the {MAX_ZIP_RATIO}x cap)"
+                    )
+            if total_uncompressed > MAX_ZIP_BYTES:
+                raise IngestError(
+                    f"{path}: total uncompressed size {total_uncompressed:,} bytes "
+                    f"exceeds the {MAX_ZIP_BYTES:,}-byte cap"
+                )
+            actual_total = 0
+            for info in infos:
+                xml_guard = (
+                    create_dtd_guard()
+                    if info.filename.lower().endswith((".xml", ".rels"))
+                    else None
+                )
+                with archive.open(info) as member:
+                    try:
+                        while chunk := member.read(65_536):
+                            actual_total += len(chunk)
+                            if actual_total > MAX_ZIP_BYTES:
+                                raise IngestError(
+                                    f"{path}: actual uncompressed size exceeds the "
+                                    f"{MAX_ZIP_BYTES:,}-byte cap"
+                                )
+                            xml_guard = feed_dtd_guard(xml_guard, chunk)
+                        feed_dtd_guard(xml_guard, b"", final=True)
+                    except ForbiddenXmlError as exc:
+                        raise IngestError(
+                            f"{path}: entry {info.filename!r} contains a forbidden "
+                            "DOCTYPE or ENTITY declaration"
+                        ) from exc
+        stream.seek(0)
+        return stream
+    except BaseException:
+        stream.close()
+        raise
+
+
+def guard_zip(path: Path) -> None:
+    """Raise `IngestError` if `path`'s zip entries expand suspiciously or carry DTDs."""
+    with open_guarded_zip(path):
+        pass
 
 
 def _ingest_pdf_with_pages(
-    path: Path, seams: object
+    path: Path, seams: object, *, pdf_bytes: bytes | None = None
 ) -> tuple[RawParse, list[PdfPage], tuple[str, ...]]:
     """Build `(RawParse, pages, page_texts)` from a PDF via a single `seams.read_pdf`."""
-    pages, encryption = cast(_PdfSeam, seams).read_pdf(path)
+    if pdf_bytes is not None and seams is rm_seams:
+        pages, encryption = rm_seams.read_pdf(path, data=pdf_bytes)
+    else:
+        pages, encryption = cast(_PdfSeam, seams).read_pdf(path)
     if encryption["needs_password"]:
         raise IngestError(f"{path}: PDF cannot be read without a password")
     extraction = ExtractionPermissions(
@@ -283,11 +288,8 @@ def _ingest_docx(path: Path, seams: object) -> RawParse:
     reads straight back, and a résumé with its contact details up there is
     the exact hazard that `fail`-severity check exists for.
 
-    `est_columns` alone stays a placeholder: column layout lives in `sectPr`
-    and python-docx exposes no public accessor for it, so `multi_column`
-    still reports itself not-applicable for a DOCX (`rm_traps.detect_traps`).
-    `page_count` stays one for the reason recorded in `tests/
-    test_docx_body_size.py`: its only source is a renderer's stale cache.
+    `est_columns` is read from `w:sectPr/w:cols/@w:num` across active sections.
+    `page_count` stays one because DOCX carries no authoritative layout engine.
     """
     doc = cast(_DocxSeam, seams).read_docx(path)
     texts = rm_docx_fields.docx_paragraph_texts(doc)
@@ -317,7 +319,7 @@ def _ingest_docx(path: Path, seams: object) -> RawParse:
         page_count=1,
         layout=LayoutSignals(
             has_tables=table_count > 0,
-            est_columns=1,
+            est_columns=rm_docx_fields.docx_column_count(doc),
             # Measured through the SAME predicate the PDF side applies to
             # its header/footer band (`rm_trap_measures.contact_in_band`),
             # so the two formats of one résumé agree about the same words.
@@ -341,6 +343,7 @@ def _ingest_docx(path: Path, seams: object) -> RawParse:
             extraction=None,
             extractable_chars=len(text),
             total_content_chars=len(text),
+            smartart_or_footnotes=rm_docx_fields.docx_smartart_counts(doc),
         ),
         typography=Typography(
             applicable=True,
@@ -395,20 +398,12 @@ def ingest_text(text: str, *, source_format: str = "text") -> RawParse:
         source_format=source_format,
         page_count=1,
         layout=LayoutSignals(
-            has_tables=False,
+            has_tables=None,
             est_columns=1,
             contact_in_header_footer=None,
-            is_image_only=False,
-            # `None`, never 0: plain text has no images and no way to carry
-            # any, so there is nothing here that was checked and found
-            # absent. A consumer must report that as unmeasured rather than
-            # as a pass -- `LayoutSignals.embedded_image_count` says why.
+            is_image_only=None,
             embedded_image_count=None,
-            # `None` for the reason the line above gives: plain text has no
-            # text boxes and no way to carry one.
             text_box_word_counts=None,
-            # No permission flag exists in this format: `None`, never a
-            # fabricated unrestricted record (`LayoutSignals.extraction`).
             extraction=None,
             extractable_chars=len(text),
             total_content_chars=len(text),
@@ -434,7 +429,7 @@ def _ingest_plain(path: Path, fmt: str, seams: object) -> RawParse:
 
 
 def ingest_with_pdf_pages(
-    path: Path, *, seams: object = rm_seams
+    path: Path, *, seams: object = rm_seams, pdf_bytes: bytes | None = None
 ) -> tuple[RawParse, list[PdfPage], tuple[str, ...] | None]:
     """Read `path` into `(RawParse, pdf_pages, pdf_page_texts)` in a single PDF parse."""
     fmt = detect_format(path)
@@ -448,9 +443,12 @@ def ingest_with_pdf_pages(
         pages: list[PdfPage] = []
         page_texts: tuple[str, ...] | None = None
         if fmt == "pdf":
-            parsed, pages, page_texts = _ingest_pdf_with_pages(path, seams)
+            parsed, pages, page_texts = _ingest_pdf_with_pages(
+                path, seams, pdf_bytes=pdf_bytes
+            )
         elif fmt == "docx":
-            guard_zip(path)  # before any XML parses -- the entity-expansion guard
+            if seams is not rm_seams:
+                guard_zip(path)  # real seam guards once via open_guarded_zip
             parsed = _ingest_docx(path, seams)
         else:
             parsed = _ingest_plain(path, fmt, seams)
@@ -480,11 +478,14 @@ def ingest(path: Path, *, seams: object = rm_seams) -> RawParse:
 
 
 def ingest_source_with_pdf_pages(
-    resume: Path | str, *, seams: object = rm_seams
+    resume: Path | str,
+    *,
+    seams: object = rm_seams,
+    pdf_bytes: bytes | None = None,
 ) -> tuple[RawParse, list[PdfPage], tuple[str, ...] | None]:
     """Ingest `resume`, returning any already-parsed PDF pages alongside `RawParse`."""
     if isinstance(resume, Path):
-        return ingest_with_pdf_pages(resume, seams=seams)
+        return ingest_with_pdf_pages(resume, seams=seams, pdf_bytes=pdf_bytes)
     return ingest_text(resume), [], None
 
 

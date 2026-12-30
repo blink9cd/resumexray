@@ -1,0 +1,136 @@
+RESUMEXRAY INSPECTION REPORT
+  format:  PDF
+  verdict: 0 FAIL | 0 WARN | 1 INFO | 31 PASS | 6 N/A
+
+CHECKS
+  ┌──────────────────────────┬──────────┬─────────────┬────────┬────────────┬────────────────────────────────────┐
+  │ CHECK                    │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES                              │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ structure_tags           │ --       │ --          │ INFO   │ convention │ The PDF carries no structure tree  │
+  │                          │          │             │        │            │ (no /MarkInfo and no               │
+  │                          │          │             │        │            │ /StructTreeRoot), so it records no │
+  │                          │          │             │        │            │ reading order: a screen reader,    │
+  │                          │          │             │        │            │ and any parser that honors tags,   │
+  │                          │          │             │        │            │ must infer one from glyph          │
+  │                          │          │             │        │            │ positions.                         │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ multi_column             │ 1 column │ == 1 column │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_in_header_footer │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ image_only_page          │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ outlined_text_page       │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ broken_font_encoding     │ 0.0%     │ <= 10.0%    │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ forbidden_extraction     │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ form_field_text          │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ page_orientation         │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ background_fill_text     │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ microtext                │ --       │ --          │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ off_page_text            │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ sparse_trailing_page     │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ divergent_reading_order  │ 100.0%   │ >= 90.0%    │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ divergent_engines        │ 100.0%   │ >= 95.0%    │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ unrecognized_headings    │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ mixed_script_tokens      │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ invisible_chars          │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_top        │ 1.19in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_bottom     │ 5.62in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_left       │ 1.15in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_right      │ 1.97in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ small_body_font          │ 11.0pt   │ >= 10.0pt   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ page_count               │ 1        │ <= 2        │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_block_complete   │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ dates_on_every_role      │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ consistent_date_format   │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ reverse_chronological    │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ no_embedded_headshot     │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ file_size                │ 0.00 MB  │ <= 2.00 MB  │ PASS   │ measured   │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ filename_hygiene         │ --       │ --          │ PASS   │ convention │                                    │
+  └──────────────────────────┴──────────┴─────────────┴────────┴────────────┴────────────────────────────────────┘
+
+NOT MEASURABLE FOR THIS FORMAT
+  Measurable on a .docx
+    layout_tables          Whether content sits in a layout table could not be measured for this format.
+    text_boxes             Whether content sits in a text box could not be measured for this format.
+    smartart_or_footnotes  Whether content sits in SmartArt, footnotes, or endnotes could not be measured for this format.
+
+PARSABILITY
+  extractable ratio: 100.00%
+  contact: found
+  education: found
+  experience: found
+  skills: found
+
+TYPOGRAPHY
+  min body size: 11.0pt
+  top margin: 1.19in (measured)
+  bottom margin: 5.62in (measured)
+  left margin: 1.15in (measured)
+  right margin: 1.97in (measured)
+  page size: 8.50in x 11.00in
+
+HIDDEN TEXT
+  none found
+
+LINKS
+  https://example.com [text-only]
+
+METADATA AND RESIDUE
+  ┌───────────────────┬──────────┬─────────────┬────────┬────────────┬───────┐
+  │ CHECK             │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES │
+  ├───────────────────┼──────────┼─────────────┼────────┼────────────┼───────┤
+  │ document_metadata │ 0 fields │ == 0 fields │ PASS   │ convention │       │
+  └───────────────────┴──────────┴─────────────┴────────┴────────────┴───────┘
+  Not measurable for this format
+    Measurable on a .docx
+      tracked_changes   Tracked changes could not be measured for this format.
+      comments          Comments could not be measured for this format.
+      hidden_font_runs  Runs carrying Word's Hidden font property could not be measured for this format.
+
+EXTRACTED TEXT
+ 1 | Alex Rivera
+ 2 | alex.rivera@example.com | 555-010-2020 | https://example.com
+ 3 | EXPERIENCE
+ 4 | Senior Software Engineer, Example Corp | Jan 2022 - Present
+ 5 | - Built offline document parsers handling PDF and DOCX pipelines.
+ 6 | - Reduced ingestion latency by 38 percent across batch workloads.
+ 7 | - Mentored four engineers on test automation and static analysis.
+ 8 | Software Engineer, Sample Labs | Jun 2019 - Dec 2021
+ 9 | - Implemented schema validation services for structured exports.
+10 | - Maintained cross-platform CLI utilities with 100 percent coverage.
+11 | - Automated release verification checks across three operating systems.
+12 | EDUCATION
+13 | B.S. in Computer Science, Example State University | Sep 2015 - May 2019
+14 | SKILLS
+15 | Languages: Python, TypeScript, SQL, Bash
+16 | Systems: Linux, Distributed Systems, Document Parsing, CI/CD
+17 | Quality: Automated Testing, Static Typing, Security Review
+
+ats: 31 pass, 1 info, 0 warn, 0 fail, 6 n/a

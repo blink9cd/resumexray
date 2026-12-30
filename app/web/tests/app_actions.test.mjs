@@ -361,7 +361,7 @@ test("initApp handles saving settings with no open file and non-PDF subtitle", a
   doc.getElementById("btn-settings-save").click();
   await settle();
 
-  doc.getElementById("btn-open").click();
+  doc.getElementById("btn-empty-open").click();
   await settle();
   assert.match(doc.getElementById("active-file-subtitle").textContent, /DOCX$/);
 });

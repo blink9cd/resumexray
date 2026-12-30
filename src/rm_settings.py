@@ -171,7 +171,7 @@ def load_user_settings(path: Path) -> tuple[UserSettings, str | None]:
         payload = json.loads(read_result.data.decode("utf-8"))
     except FileNotFoundError:
         return UserSettings.defaults(), None
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         return (
             UserSettings.defaults(),
             f"Settings file {path.name} could not be read ({exc}); using defaults.",

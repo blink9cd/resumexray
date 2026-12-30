@@ -123,11 +123,12 @@ def _check_page_count(
         )
     max_pages = cfg.get("max_pages", 2)
     assert isinstance(max_pages, int)
+    page_word = "page" if parsed.page_count == 1 else "pages"
     if parsed.page_count > max_pages:
         return AtsFinding(
             "page_count",
             severity,
-            f"Resume is {parsed.page_count} page(s); recommended maximum is {max_pages}.",
+            f"Resume is {parsed.page_count} {page_word}; recommended maximum is {max_pages}.",
             "Trim content to fit within the recommended page count.",
             Outcome.VIOLATED,
             observed=float(parsed.page_count),
@@ -137,7 +138,7 @@ def _check_page_count(
     return AtsFinding(
         "page_count",
         Severity.INFO,
-        f"Resume is {parsed.page_count} page(s), within the recommended maximum of {max_pages}.",
+        f"Resume is {parsed.page_count} {page_word}, within the recommended maximum of {max_pages}.",
         "",
         Outcome.CLEAN,
         observed=float(parsed.page_count),
@@ -218,10 +219,11 @@ def _check_dates_on_every_role(
         )
     missing_dates = [role for role in roles if rm_role_lines.max_year(role) is None]
     if missing_dates:
+        role_phrase = "role line has" if len(missing_dates) == 1 else "role lines have"
         return AtsFinding(
             "dates_on_every_role",
             severity,
-            f"{len(missing_dates)} of {len(roles)} role line(s) have no visible "
+            f"{len(missing_dates)} of {len(roles)} {role_phrase} no visible "
             f"date: {quote_offenders(missing_dates)}.",
             "Add a start/end date to every role.",
             Outcome.VIOLATED,

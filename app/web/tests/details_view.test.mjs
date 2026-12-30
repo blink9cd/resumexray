@@ -16,7 +16,7 @@ test("renderDetailsView renders margin box, font histogram, hidden text, links, 
     marginDiagram.querySelector("svg.xray-svg"),
     "expected radiographic SVG plate when page1_overlay is present",
   );
-  assert.match(marginDiagram.textContent, /0\.30in/);
+  assert.match(marginDiagram.textContent, /0\.23in/);
   assert.ok(
     marginDiagram.querySelector(".xray-edge.is-narrow"),
     "expected narrow margin edge highlight",
@@ -27,17 +27,20 @@ test("renderDetailsView renders margin box, font histogram, hidden text, links, 
   assert.equal(stripBtn.disabled, false);
 
   const histRows = doc.querySelectorAll("#font-histogram .hist-row");
-  assert.equal(histRows.length, 2);
+  assert.equal(histRows.length, 3);
 
   assert.match(
     doc.getElementById("hidden-text-list").textContent,
     /No hidden text found/,
   );
-  assert.match(doc.getElementById("links-table").textContent, /No links found/);
+  assert.match(doc.getElementById("links-table").textContent, /example\.com/);
   assert.equal(
     doc.querySelectorAll("#metadata-table tbody tr").length,
     report.document_metadata.fields.length,
   );
+
+  renderDetailsView(doc, { ...report, links: [] });
+  assert.match(doc.getElementById("links-table").textContent, /No links found/);
 });
 
 test("renderDetailsView handles populated hidden text, mismatched links, DOCX residue, and non-applicable sections", () => {
@@ -207,7 +210,7 @@ test("renderDetailsView handles populated hidden text, mismatched links, DOCX re
   assert.equal(stripBtn.hidden, true);
   assert.equal(stripBtn.disabled, true);
 
-  // Fallback margin comparison uses 2-decimal rounded precision (0.996 rounds to 1.00 -> not narrow).
+  // DOCX renders the unified radiographic SVG margin plate with 2-decimal rounded precision (0.996 -> 1.00 not narrow).
   renderDetailsView(doc, {
     ...richReport,
     source_format: "docx",
@@ -221,16 +224,9 @@ test("renderDetailsView handles populated hidden text, mismatched links, DOCX re
       page_size_in: [8.5, 11],
     },
   });
-  assert.equal(
-    doc
-      .querySelector("#margin-diagram .margin-top")
-      .classList.contains("is-narrow"),
-    false,
-  );
-  assert.equal(
-    doc
-      .querySelector("#margin-diagram .margin-bottom")
-      .classList.contains("is-narrow"),
-    true,
-  );
+  assert.ok(doc.querySelector("#margin-diagram svg.xray-svg"));
+  const edges = [...doc.querySelectorAll("#margin-diagram .xray-edge")];
+  assert.equal(edges.length, 4);
+  assert.equal(edges[0].classList.contains("is-narrow"), false);
+  assert.equal(edges[1].classList.contains("is-narrow"), true);
 });

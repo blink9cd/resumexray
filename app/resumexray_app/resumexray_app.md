@@ -17,6 +17,12 @@ envelope to stdout.
 | `--request` | (required) | Path to the JSON request object file |
 | `--settings-path` | platform user config | Optional override path for the user settings JSON file |
 
+## Environment variables
+
+| Variable | Meaning |
+| --- | --- |
+| `RESUMEXRAY_SETTINGS_PATH` | Optional override path for the user settings JSON file when `--settings-path` is not passed |
+
 ## Reply envelope
 
 Every action prints one JSON object with `"schema": 1`:

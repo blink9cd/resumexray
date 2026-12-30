@@ -50,7 +50,7 @@ _PDF_HAS_TABLES = None
 #: `applicable=False` rather than a second id of their own (`AtsFinding`'s
 #: own docstring). Two, for one reason: a PDF stores neither table objects
 #: nor text-box objects, only the text either positioned.
-_PDF_NOT_MEASURED = frozenset({"layout_tables", "text_boxes"})
+_PDF_NOT_MEASURED = frozenset({"layout_tables", "text_boxes", "smartart_or_footnotes"})
 
 #: Every check id `detect_traps` reports for a real page list (they are all
 #: unconditional), DERIVED from the catalog rather than restated.
@@ -97,6 +97,8 @@ def _traps(
         mixed_script_tokens=(),
         engine_texts=_agreeing_engine_texts(pages),
         structure=None if pages is None else UNTAGGED,
+        form_fields=None if pages is None else (),
+        smartart_or_footnotes=None,
     )
 
 

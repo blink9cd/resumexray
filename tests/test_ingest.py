@@ -267,8 +267,12 @@ class TestEntityExpansionGuard(unittest.TestCase):
         fake_archive = mock.MagicMock()
         fake_archive.__enter__.return_value = fake_archive
         fake_archive.infolist.return_value = fake_entries
+        import io
+
         with (
-            mock.patch.object(rm_ingest, "regular_file_size", return_value=100),
+            mock.patch.object(
+                rm_ingest, "open_regular_binary", return_value=(io.BytesIO(b""), 100)
+            ),
             mock.patch.object(rm_ingest.zipfile, "ZipFile", return_value=fake_archive),
         ):
             with self.assertRaises(rm_ingest.IngestError) as ctx:

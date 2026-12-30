@@ -69,7 +69,8 @@ BARE_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 #: Sentinel year returned by `max_year` for ongoing roles (`Present`/`Current`/`Now`).
 _CURRENT_ROLE_YEAR = 9999
 _PRESENT_TOKEN = re.compile(
-    r"(?:[-–—]|\bto\b)\s*(?:present|current|now)\b", re.IGNORECASE
+    r"\b(?:19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?\s*(?:[-–—]|\bto\b)\s*(?:present|current|now)\b",
+    re.IGNORECASE,
 )
 
 

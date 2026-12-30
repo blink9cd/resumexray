@@ -141,7 +141,8 @@ class TestCliCheckMode(unittest.TestCase):
                 ["--mode", "check", "--input", str(resume), "--format", "markdown"]
             )
             self.assertEqual(code_md, 0)
-            self.assertIn("## Checks", out_md)
+            self.assertIn("# ResumeXray Inspection Report", out_md)
+            self.assertIn("## Issues Found", out_md)
 
     def test_check_strict_exits_one_on_violation_and_zero_when_clean(self) -> None:
         """`--strict` exits 1 when a WARN/FAIL check fails, else 0."""
@@ -386,7 +387,8 @@ class TestCliDiffAndSelfcheckModes(unittest.TestCase):
                 ]
             )
             self.assertEqual(code_md, 0)
-            self.assertIn("## Checks that moved", out_md)
+            self.assertIn("# ResumeXray Comparison Report", out_md)
+            self.assertIn("## Check Movement", out_md)
 
             code_missing, _, err_missing = _run_in_process(
                 ["--mode", "diff", "--before", str(before)]

@@ -239,6 +239,27 @@ def _extracted_text_block(text: str) -> str:
     return "\n".join(f"{n:>{width}} | {line}" for n, line in numbered)
 
 
+def _text_header(report: AtsReport, counts: _Counts) -> list[str]:
+    """Top-of-report banner with input format and unified verdict tally."""
+    verdict = (
+        f"{counts.fail} FAIL | {counts.warn} WARN | {counts.info} INFO | "
+        f"{counts.passed} PASS | {counts.not_applicable} N/A"
+    )
+    return [
+        "RESUMEXRAY INSPECTION REPORT",
+        f"  format:  {report.source_format.upper()}",
+        f"  verdict: {verdict}",
+    ]
+
+
+def _markdown_verdict(counts: _Counts) -> str:
+    """One-line verdict summary for the Markdown report header."""
+    return (
+        f"{counts.fail} Fail · {counts.warn} Warn · {counts.info} Info · "
+        f"{counts.passed} Pass · {counts.not_applicable} Not Measurable"
+    )
+
+
 def render_text(report: AtsReport) -> str:
     """Render an `AtsReport` as a plain-text, section-headed report.
 
@@ -251,6 +272,8 @@ def render_text(report: AtsReport) -> str:
     counts = _counts_for_report(report)
     measurable, groups = partition(report)
     sections = [
+        *_text_header(report, counts),
+        "",
         *checks_text(measurable),
         *_blank_led(not_measurable_text(groups)),
         "",
@@ -281,24 +304,28 @@ def _markdown_fence(text: str) -> str:
 
 
 def render_markdown(report: AtsReport) -> str:
-    """Render an `AtsReport` as Markdown, one `##` section per part of the report.
+    """Render an `AtsReport` as an executive, scannable Markdown report.
 
-    The CHECKS table carries only what this input's format can measure;
+    The CHECKS tables carry only what this input's format can measure;
     everything else is grouped and listed in a second section immediately
-    below it (`rm_report_ats_groups.partition`/`not_measurable_markdown`) --
-    the same split `render_text` already makes, so `counts` below still
-    reflects every finding the report carries rather than only `measurable`.
+    below (`rm_report_ats_groups.partition`/`not_measurable_markdown`) --
+    the same split `render_text` makes, so `counts` still reflects every
+    finding the report carries.
     """
     counts = _counts_for_report(report)
     measurable, groups = partition(report)
     lines = [
-        "## Checks",
+        "# ResumeXray Inspection Report",
+        "",
+        f"- **Format:** {report.source_format.upper()}",
+        f"- **Verdict:** {_markdown_verdict(counts)}",
+        "",
         *checks_markdown(measurable),
         *_blank_led(not_measurable_markdown(groups)),
     ]
-    lines += ["", "## Parsability"]
+    lines += ["", "## Parsability", ""]
     lines.extend(f"- {row}" for row in _parsability_rows(report.parsability))
-    lines += ["", "## Typography"]
+    lines += ["", "## Typography", ""]
     if not report.typography.applicable:
         lines.append(NOT_APPLICABLE_MARKDOWN)
     else:
@@ -316,18 +343,19 @@ def render_markdown(report: AtsReport) -> str:
         fence = _markdown_fence(report.extracted_text)
         lines += [
             "",
-            "## Extracted text",
+            "## Extracted Text",
+            "",
             fence,
             _extracted_text_block(report.extracted_text),
             fence,
         ]
     lines += ["", f"**{_summary(counts)}**"]
-    return "\n".join(lines)
+    return sanitize_terminal_text("\n".join(lines))
 
 
 def render_json(report: AtsReport) -> str:
-    """Render an `AtsReport` as indented, stdlib-JSON-round-trippable text."""
-    return json.dumps(dataclasses.asdict(report), indent=2)
+    """Render an `AtsReport` as indented, strict stdlib-JSON-round-trippable text."""
+    return json.dumps(dataclasses.asdict(report), indent=2, allow_nan=False)
 
 
 def _html_rows(rows: Sequence[str]) -> str:
@@ -369,8 +397,13 @@ def render_html_body(report: AtsReport) -> str:
     # Asserted in tests/test_report_ats_applicable.py, both directions --
     # both branches here run during any suite, so coverage proves nothing.
     status_class = "status-fail" if counts.fail else "status-ok"
+    header_html = (
+        "<h1>ResumeXray inspection report</h1>\n"
+        f"<p><strong>Format:</strong> {html.escape(report.source_format.upper())} "
+        f"| <strong>Verdict:</strong> {html.escape(_markdown_verdict(counts))}</p>\n"
+    )
     return (
-        "<h1>ats report</h1>\n"
+        f"{header_html}"
         "<h2>Checks</h2>\n"
         f"{html_checks(measurable, none_found_html=NONE_FOUND_HTML)}\n"
         f"{grouped_section}"
@@ -388,8 +421,8 @@ def render_html_body(report: AtsReport) -> str:
     )
 
 
-#: This family's non-HTML renderers, keyed by format name (`render_html`
-#: produces the HTML fragment for callers that wrap it in a document shell).
+#: CLI output renderers, keyed by `--format` value (`render_html` produces an
+#: embeddable HTML fragment for callers that wrap it in a document shell).
 FORMAT_RENDERERS: dict[str, Callable[[AtsReport], str]] = {
     "text": render_text,
     "markdown": render_markdown,

@@ -1,0 +1,19 @@
+Alex Rivera
+alex.rivera@example.com | 555-010-2020 | Austin, TX
+
+EXPERIENCE
+Senior Data Analyst, Example Corp | Jan 2022 - Present
+- Built Exаmple analytics pipeline serving 12 internal teams.
+- Automated monthly forecasting reports, cutting runtime by 40%.
+
+Data Analyst, Northwind Labs | Jun 2019 - Dec 2021
+- Maintained SQL reporting tables and executive dashboards.
+
+EDUCATION
+B.S. in Statistics, State University | May 2019
+
+SKILLS
+Python, SQL, Tableau, Git â€” Data Modeling
+
+MY SUPERPOWERS
+- Rapid prototyping and cross-functional stakeholder alignment.

@@ -111,7 +111,7 @@ test("initApp opens a resume, switches tabs, exports, and keeps valid report on 
   });
 
   initApp(win, bridge);
-  doc.getElementById("btn-open").click();
+  doc.getElementById("btn-empty-open").click();
   await settle();
 
   assert.match(
@@ -159,7 +159,7 @@ test("initApp opens a resume, switches tabs, exports, and keeps valid report on 
   });
   assert.equal(doc.getElementById("banner").hidden, false);
   assert.match(doc.getElementById("banner-text").textContent, /archive\.zip/);
-  assert.equal(doc.querySelectorAll("#findings-list .finding-card").length, 34);
+  assert.equal(doc.querySelectorAll("#findings-list .finding-card").length, 38);
 
   // Failed check reply MUST show banner and MUST NOT clobber loaded report.
   failNextCheck = true;
@@ -173,7 +173,7 @@ test("initApp opens a resume, switches tabs, exports, and keeps valid report on 
     doc.getElementById("banner-text").textContent,
     /password-protected/,
   );
-  assert.equal(doc.querySelectorAll("#findings-list .finding-card").length, 34);
+  assert.equal(doc.querySelectorAll("#findings-list .finding-card").length, 38);
 });
 
 test("initApp supports Compare Mode, Settings panel save/reset, and menu events", async () => {
@@ -188,8 +188,8 @@ test("initApp supports Compare Mode, Settings panel save/reset, and menu events"
 
   initApp(win, bridge);
 
-  // Toggle Compare Mode and pick before + after.
-  doc.getElementById("btn-compare").click();
+  // Enter Compare Mode and pick before + after.
+  doc.getElementById("btn-empty-compare").click();
   assert.equal(doc.getElementById("compare-workspace").hidden, false);
   assert.equal(doc.getElementById("single-workspace").hidden, true);
 
@@ -370,7 +370,7 @@ test("initApp handles interactive filters, error replies, rejections, and edge e
 
   // Canceled file pickers and export.
   mode = "cancel";
-  doc.getElementById("btn-open").click();
+  bridge.emit({ event: "menu", item: "open" });
   await settle();
   saveFileNull = true;
   doc.getElementById("btn-export").click();
@@ -397,9 +397,9 @@ test("initApp handles interactive filters, error replies, rejections, and edge e
     /sample\.pdf/,
   );
 
-  // chooseFile rejection on btn-open must show banner and keep loaded report.
+  // chooseFile rejection on menu open must show banner and keep loaded report.
   mode = "choose-throw";
-  doc.getElementById("btn-open").click();
+  bridge.emit({ event: "menu", item: "open" });
   await settle();
   assert.match(
     doc.getElementById("banner-text").textContent,
@@ -442,8 +442,9 @@ test("initApp handles interactive filters, error replies, rejections, and edge e
   );
   doc.getElementById("btn-settings-close").click();
 
-  // Compare mode: toggle on, drop empty, drop 1 file into empty Before, then pick canceled, then diff warning/fail/throw.
-  doc.getElementById("btn-compare").click();
+  // Compare mode: enter via Home card, drop empty, drop 1 file into empty Before, then pick canceled, then diff warning/fail/throw.
+  doc.getElementById("btn-home").click();
+  doc.getElementById("btn-empty-compare").click();
   bridge.emit({ type: "fileDropped", paths: [] });
   bridge.emit({ type: "fileDropped", paths: ["/tmp/first.docx"] });
   await settle();
@@ -476,8 +477,8 @@ test("initApp handles interactive filters, error replies, rejections, and edge e
   bridge.emit({ type: "fileDropped", paths: ["/tmp/a.pdf", "/tmp/b.pdf"] });
   await settle();
 
-  // Toggle back to single mode & ignore unknown menu/event.
-  doc.getElementById("btn-compare").click();
+  // Return to Home & ignore unknown menu/event.
+  doc.getElementById("btn-home").click();
   bridge.emit({ event: "menu", item: "unknown" });
   bridge.emit({ event: "other" });
   bridge.emit({ type: "dropRejected" });

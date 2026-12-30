@@ -219,6 +219,59 @@ class TestPage1Overlay(unittest.TestCase):
         self.assertIsNone(empty_overlay.column_split_x_pct)
         self.assertEqual(empty_overlay.trap_markers, ())
 
+    def test_two_page_resume_produces_distinct_per_page_overlays(self) -> None:
+        report = rm_ats_pipeline.build_ats_report(_SAMPLES / "two_page_resume.pdf")
+        self.assertEqual(len(report.page_overlays), 2)
+        self.assertEqual(report.page1_overlay, report.page_overlays[0])
+
+        page1, page2 = report.page_overlays
+        assert page1 is not None and page2 is not None
+        self.assertIn("top", page1.narrow_edges)
+        self.assertIsNotNone(page1.column_split_x_pct)
+        self.assertIsNone(page1.sparse_fill_pct)
+
+        self.assertIn("left", page2.narrow_edges)
+        self.assertIsNone(page2.column_split_x_pct)
+        self.assertIsNotNone(page2.sparse_fill_pct)
+        assert page2.sparse_fill_pct is not None
+        self.assertAlmostEqual(page2.sparse_fill_pct, 7.4, delta=0.5)
+
+    def test_build_page_overlays_filters_hidden_text_and_handles_sparse_without_observed(
+        self,
+    ) -> None:
+        page1 = _page([_char("Page1", 80.0, 650.0, 200.0, 662.0)])
+        page2 = _page([_char("Page2", 80.0, 650.0, 200.0, 662.0)])
+        hidden = (
+            HiddenText(
+                text="p2secret",
+                fill_color=(1.0, 1.0, 1.0),
+                section=None,
+                char_count=8,
+                page=2,
+                size_pt=11.0,
+                techniques=("background_fill_text",),
+                detail="white",
+                bbox=(100.0, 400.0, 160.0, 412.0),
+            ),
+        )
+        findings = (
+            _violated("background_fill_text", Severity.FAIL),
+            _violated("sparse_trailing_page", Severity.WARN),
+        )
+        overlays = rm_overlay.build_page_overlays(
+            [page1, page2],
+            findings=findings,
+            min_margin_in=1.0,
+            hidden_text=hidden,
+        )
+        self.assertEqual(len(overlays), 2)
+        assert overlays[0] is not None and overlays[1] is not None
+        self.assertEqual(overlays[0].trap_markers, ())
+        self.assertEqual(
+            [m.check_id for m in overlays[1].trap_markers], ["background_fill_text"]
+        )
+        self.assertIsNone(overlays[1].sparse_fill_pct)
+
 
 if __name__ == "__main__":
     unittest.main()

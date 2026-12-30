@@ -347,10 +347,10 @@ function renderAutofillPreview(doc, report) {
     const ul = el(doc, "ul", {});
     for (const sec of sections) {
       const label = sec.canonical ? sec.canonical : "unnamed";
+      const count = sec.lines.length;
+      const unit = count === 1 ? "line" : "lines";
       ul.appendChild(
-        el(doc, "li", {}, [
-          `${label}: "${sec.heading}" (${sec.lines.length} lines)`,
-        ]),
+        el(doc, "li", {}, [`${label}: "${sec.heading}" (${count} ${unit})`]),
       );
     }
     parsedEl.appendChild(ul);
@@ -407,12 +407,15 @@ export function renderParserView(
     doc.getElementById("parser-engine-note")
   );
 
-  const distinct = hasDistinctSecondaryText(report);
+  const isPdf = report.source_format === "pdf";
+  const distinct = isPdf && hasDistinctSecondaryText(report);
   const activeEngine =
     distinct && (engine === "secondary" || engine === "side-by-side")
       ? engine
       : "primary";
 
+  primaryBtn.hidden = !isPdf;
+  primaryBtn.disabled = !isPdf;
   primaryBtn.setAttribute("aria-pressed", String(activeEngine === "primary"));
   secondaryBtn.hidden = !distinct;
   secondaryBtn.disabled = !distinct;

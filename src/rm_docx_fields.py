@@ -112,3 +112,24 @@ def docx_italic_flags(doc: dict[str, object]) -> list[bool | None]:
         value = paragraph.get("italic")
         flags.append(value if isinstance(value, bool) else None)
     return flags
+
+
+def docx_column_count(doc: dict[str, object]) -> int:
+    """Declared maximum section column count from `rm_seams.read_docx`."""
+    raw = doc.get("column_count", 1)
+    assert isinstance(raw, int) and not isinstance(raw, bool)
+    return max(1, raw)
+
+
+def docx_smartart_counts(doc: dict[str, object]) -> tuple[int, int, int]:
+    """Return `(smartart, footnotes, endnotes)` non-empty item counts."""
+    raw = doc.get("smartart_and_notes")
+    if not isinstance(raw, dict):
+        return (0, 0, 0)
+    smartart = raw.get("smartart_texts", [])
+    footnotes = raw.get("footnote_texts", [])
+    endnotes = raw.get("endnote_texts", [])
+    assert isinstance(smartart, list)
+    assert isinstance(footnotes, list)
+    assert isinstance(endnotes, list)
+    return (len(smartart), len(footnotes), len(endnotes))

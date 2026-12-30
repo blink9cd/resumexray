@@ -1,27 +1,23 @@
-"""Backend action handlers for ResumeXray's PageAppLive desktop app.
-
-Implements ``check``, ``diff``, ``export``, ``get-settings``, ``load-sample``,
-``save-settings``, ``selfcheck``, and ``strip-metadata`` with strict request
-validation, atomic settings/export writes, and schema-1 JSON reply envelopes
-(``{schema: 1, ok: true, data: ...}`` or
-``{schema: 1, ok: false, error: str, code: str}``).
-"""
+"""Backend action handlers for ResumeXray's PageAppLive desktop app."""
 
 from __future__ import annotations
 
 import dataclasses
 import os
-import stat
 import sys
 import tempfile
 from collections.abc import Callable, Mapping
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Final
 
 _HERE = Path(__file__).resolve().parent
 _PROJECT = _HERE.parents[2]
-if str(_PROJECT) not in sys.path:  # pragma: no cover - idempotent bootstrap insert
-    sys.path.insert(0, str(_PROJECT))
+for _p in (str(_HERE), str(_PROJECT)):
+    if _p not in sys.path:  # pragma: no cover - idempotent bootstrap insert
+        sys.path.insert(0, _p)
+
+import rma_preview  # noqa: E402 - sibling src/ inserted above
+import rma_staging  # noqa: E402 - sibling src/ inserted above
 
 from src import (  # noqa: E402 - project root inserted above
     rm_ats_pipeline,
@@ -41,32 +37,23 @@ sys.path.append(str(_PROJECT / "atomic_write"))
 
 import atomic_write  # noqa: E402 - resolved via bounded sys.path search above
 import shutil  # noqa: E402 - kept below import block to preserve export anchor
-import time  # noqa: E402 - kept below import block to preserve export anchor
-import unicodedata  # noqa: E402 - kept below import block to preserve export anchor
 
 #: Envelope schema version required by PageAppCore's ReplyShaper.
 ENVELOPE_SCHEMA: Final = 1
 
-#: Supported export formats and their file extensions.
 _EXPORT_SUFFIXES: Final[dict[str, str]] = {
     "markdown": ".md",
     "json": ".json",
     "text": ".txt",
 }
-
-#: Supported export modes.
 _EXPORT_MODES: Final = frozenset({"check", "diff"})
-
-#: Stale staged export/clean-copy TTL in seconds (10 minutes).
-_STAGE_TTL_SECONDS: Final = 600.0
-
-#: Maximum length of a sanitized suggested filename (chars and UTF-8 bytes).
-_MAX_SUGGESTED_NAME_LEN: Final = 120
-_MAX_SUGGESTED_NAME_BYTES: Final = 180
-_MAX_SUFFIX_LEN: Final = 16
-
-#: Detected-format extensions used for metadata-clean copies.
 _STRIP_SUFFIXES: Final[dict[str, str]] = {"pdf": ".pdf", "docx": ".docx"}
+
+# Re-exported for compatibility with tests that patch or call these helpers.
+_is_safe_staging_dir = rma_staging.is_safe_staging_dir
+_staging_root = rma_staging.staging_root
+_sweep_stale_staging = rma_staging.sweep_stale_staging
+_sanitize_suggested_name = rma_staging.sanitize_suggested_name
 
 #: Display metadata (title, check family) for configurable convention checks.
 _CHECK_METADATA: Final[dict[str, tuple[str, str]]] = {
@@ -111,20 +98,17 @@ def default_settings_path() -> Path:
     if override:
         return Path(override)
     if sys.platform == "darwin":
-        return (
-            Path.home()
-            / "Library"
-            / "Application Support"
-            / "ResumeXray"
-            / "settings.json"
-        )
+        return Path.home() / "Library/Application Support/ResumeXray/settings.json"
     if sys.platform == "win32":
         appdata = os.environ.get("APPDATA")
-        base = Path(appdata) if appdata else Path.home()
-        return base / "ResumeXray" / "settings.json"
-    xdg_raw = os.environ.get("XDG_CONFIG_HOME")
-    xdg = Path(xdg_raw) if xdg_raw else Path.home() / ".config"
-    return xdg / "resumexray" / "settings.json"
+        return (Path(appdata) if appdata else Path.home()) / "ResumeXray/settings.json"
+    raw_xdg = os.environ.get("XDG_CONFIG_HOME", "")
+    xdg_base = (
+        Path(raw_xdg)
+        if (raw_xdg and PurePosixPath(raw_xdg).is_absolute())
+        else Path.home() / ".config"
+    )
+    return xdg_base / "resumexray/settings.json"
 
 
 def _check_keys(body: Mapping[str, object], allowed: frozenset[str]) -> None:
@@ -162,85 +146,6 @@ def _configurable_checks() -> list[dict[str, str]]:
     return records
 
 
-def _is_safe_staging_dir(root: Path) -> bool:
-    """Return True when *root* is a real, private, user-owned directory."""
-    try:
-        st = root.lstat()
-    except OSError:
-        return False
-    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
-        return False
-    if sys.platform != "win32" and (
-        st.st_uid != os.getuid() or bool(st.st_mode & 0o022)
-    ):
-        return False
-    return True
-
-
-def _staging_root() -> Path:
-    """Return (creating at 0700) a verified app-private staging root directory."""
-    if sys.platform == "win32":
-        suffix = ""
-    else:
-        suffix = f"-{os.getuid()}"
-    root = Path(tempfile.gettempdir()) / f"resumexray-stage{suffix}"
-    if not root.exists() and not root.is_symlink():
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if not _is_safe_staging_dir(root):
-        return Path(tempfile.mkdtemp(prefix="resumexray-stage-"))
-    if sys.platform != "win32":
-        root.chmod(0o700)
-    return root
-
-
-def _sweep_stale_staging(max_age_seconds: float = _STAGE_TTL_SECONDS) -> None:
-    """Remove staged directories older than *max_age_seconds*."""
-    root = _staging_root()
-    cutoff = time.time() - max_age_seconds
-    for entry in root.iterdir():
-        try:
-            mtime = entry.stat().st_mtime
-        except OSError:
-            continue
-        if mtime <= cutoff:
-            shutil.rmtree(entry, ignore_errors=True)
-
-
-def _truncate_utf8(text: str, max_chars: int, max_bytes: int) -> str:
-    """Truncate *text* to at most *max_chars* code points and *max_bytes* UTF-8 bytes."""
-    out: list[str] = []
-    used_bytes = 0
-    for ch in text[:max_chars]:
-        ch_bytes = len(ch.encode("utf-8"))
-        if used_bytes + ch_bytes > max_bytes:
-            break
-        out.append(ch)
-        used_bytes += ch_bytes
-    return "".join(out)
-
-
-def _sanitize_suggested_name(stem: str, suffix: str) -> str:
-    """Strip control/bidi/path-separator chars and bound length and UTF-8 bytes."""
-    clean_stem = "".join(
-        ch
-        for ch in stem
-        if ch not in "/\\" and unicodedata.category(ch) not in {"Cc", "Cf"}
-    ).strip(" .")
-    clean_suffix = "".join(
-        ch
-        for ch in suffix
-        if ch not in "/\\" and unicodedata.category(ch) not in {"Cc", "Cf"}
-    )
-    clean_suffix = _truncate_utf8(clean_suffix, _MAX_SUFFIX_LEN, _MAX_SUFFIX_LEN * 4)
-    tail = f"_clean{clean_suffix}"
-    max_stem_chars = max(1, _MAX_SUGGESTED_NAME_LEN - len(tail))
-    max_stem_bytes = max(1, _MAX_SUGGESTED_NAME_BYTES - len(tail.encode("utf-8")))
-    trimmed = _truncate_utf8(clean_stem, max_stem_chars, max_stem_bytes)
-    if not trimmed:
-        trimmed = "resume"
-    return f"{trimmed}{tail}"
-
-
 def _handle_check(body: Mapping[str, object], settings_path: Path) -> dict[str, object]:
     """Inspect a single resume file and return its serialized AtsReport."""
     _sweep_stale_staging()
@@ -252,9 +157,38 @@ def _handle_check(body: Mapping[str, object], settings_path: Path) -> dict[str, 
     return ok_reply(
         {
             "report": dataclasses.asdict(report),
+            "document_preview": rma_preview.build_document_preview(
+                target, report.source_format
+            ),
             "settings_warning": warning,
         }
     )
+
+
+def _diff_reply(
+    before_path: Path,
+    after_path: Path,
+    settings_path: Path,
+    *,
+    include_paths: bool = False,
+) -> dict[str, object]:
+    """Compare *before_path* and *after_path* and build the schema-1 diff reply."""
+    user_settings, warning = rm_settings.load_user_settings(settings_path)
+    cfg = user_settings.to_effective_config(config_path=str(settings_path))
+    before_r = rm_ats_pipeline.build_ats_report(before_path, cfg)
+    after_r = rm_ats_pipeline.build_ats_report(after_path, cfg)
+    data: dict[str, object] = {
+        "diff": dataclasses.asdict(rm_diff.compare_ats(before_r, after_r)),
+        **rma_preview.build_compare_preview_fields(
+            before_path, before_r, after_path, after_r
+        ),
+        "settings_warning": warning,
+    }
+    if include_paths:
+        data["mode"] = "diff"
+        data["before_path"] = str(before_path)
+        data["after_path"] = str(after_path)
+    return ok_reply(data)
 
 
 def _handle_diff(body: Mapping[str, object], settings_path: Path) -> dict[str, object]:
@@ -263,17 +197,7 @@ def _handle_diff(body: Mapping[str, object], settings_path: Path) -> dict[str, o
     _check_keys(body, frozenset({"before", "after"}))
     before_path = _require_existing_file(_require_path(body, "before"), "before")
     after_path = _require_existing_file(_require_path(body, "after"), "after")
-    user_settings, warning = rm_settings.load_user_settings(settings_path)
-    cfg = user_settings.to_effective_config(config_path=str(settings_path))
-    before_report = rm_ats_pipeline.build_ats_report(before_path, cfg)
-    after_report = rm_ats_pipeline.build_ats_report(after_path, cfg)
-    diff_report = rm_diff.compare_ats(before_report, after_report)
-    return ok_reply(
-        {
-            "diff": dataclasses.asdict(diff_report),
-            "settings_warning": warning,
-        }
-    )
+    return _diff_reply(before_path, after_path, settings_path)
 
 
 def _handle_export(
@@ -293,8 +217,10 @@ def _handle_export(
     output_path: Path | None = None
     if body.get("output") is not None:
         output_path = _require_path(body, "output")
-        if output_path.is_symlink():
-            raise BadRequest("refusing to overwrite symbolic link output path")
+        if output_path.is_symlink() or os.path.isjunction(output_path):
+            raise BadRequest(
+                "refusing to overwrite symbolic link or junction output path"
+            )
 
     user_settings, _warning = rm_settings.load_user_settings(settings_path)
     cfg = user_settings.to_effective_config(config_path=str(settings_path))
@@ -360,23 +286,51 @@ def _handle_selfcheck(
     return ok_reply(rm_cli.run_selfcheck())
 
 
+_SAMPLES = frozenset(
+    {
+        "alex_rivera_resume.pdf",
+        "messy_two_column.pdf",
+        "two_page_resume.pdf",
+        "clean_single.pdf",
+        "two_column_resume.docx",
+        "draft_resume.docx",
+        "plain_resume.txt",
+    }
+)
+_COMPARE_SAMPLES: Final[dict[str, tuple[str, str]]] = {
+    "compare_docx_vs_pdf": ("draft_resume.docx", "clean_single.pdf"),
+    "compare_messy_to_clean_pdf": ("messy_two_column.pdf", "alex_rivera_resume.pdf"),
+    "compare_pdf_vs_txt": ("alex_rivera_resume.pdf", "pasted_resume.txt"),
+}
+
+
 def _handle_load_sample(
     body: Mapping[str, object], settings_path: Path
 ) -> dict[str, object]:
-    """Run the standard check pipeline on the bundled messy sample resume."""
+    """Run check or compare on a bundled synthetic sample."""
     _sweep_stale_staging()
-    _check_keys(body, frozenset())
-    sample_path = _require_existing_file(
-        _PROJECT / "samples" / "messy_two_column.pdf", "sample"
-    )
+    _check_keys(body, frozenset({"sample"}))
+    sample = body.get("sample", "messy_two_column.pdf")
+    if not isinstance(sample, str) or sample not in _SAMPLES | _COMPARE_SAMPLES.keys():
+        raise BadRequest("field 'sample' must be a bundled sample name")
+    samples_dir = _PROJECT / "samples"
+    if sample in _COMPARE_SAMPLES:
+        b_name, a_name = _COMPARE_SAMPLES[sample]
+        before = _require_existing_file(samples_dir / b_name, "before")
+        after = _require_existing_file(samples_dir / a_name, "after")
+        return _diff_reply(before, after, settings_path, include_paths=True)
     user_settings, warning = rm_settings.load_user_settings(settings_path)
     cfg = user_settings.to_effective_config(config_path=str(settings_path))
+    sample_path = _require_existing_file(samples_dir / sample, "sample")
     report = rm_ats_pipeline.build_ats_report(sample_path, cfg)
     return ok_reply(
         {
             "path": str(sample_path),
             "display_name": sample_path.name,
             "report": dataclasses.asdict(report),
+            "document_preview": rma_preview.build_document_preview(
+                sample_path, report.source_format
+            ),
             "settings_warning": warning,
         }
     )

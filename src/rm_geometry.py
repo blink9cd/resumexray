@@ -110,6 +110,8 @@ def _gap_is_a_word_space(previous: PdfChar, following: PdfChar) -> bool:
     """
     if not previous["text"].strip() or not following["text"].strip():
         return False
+    if following["size"] <= 0:
+        return False
     return following["x0"] - previous["x1"] > WORD_GAP_EM * following["size"]
 
 

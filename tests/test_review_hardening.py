@@ -308,7 +308,10 @@ class TestStripMetadataEdgeBranches(unittest.TestCase):
             [NullObject(), writer._add_object(clean_annot)]
         )
         stripped: set[str] = set()
-        rm_strip_metadata._strip_page_and_annot_metadata(writer, stripped)
+        budget = rm_pdf_limits.ParseBudget(
+            Path("test.pdf"), rm_pdf_limits.DEFAULT_LIMITS
+        )
+        rm_strip_metadata._strip_page_and_annot_metadata(writer, stripped, budget)
         self.assertEqual(stripped, set())
 
     def test_strip_docx_missing_app_corrupt_app_and_empty_custom(self) -> None:
@@ -321,6 +324,7 @@ class TestStripMetadataEdgeBranches(unittest.TestCase):
         # No EXTENDED_PROPERTIES rel -> no-op
         fake_doc = mock.Mock()
         fake_doc.part.package.rels = {}
+        fake_doc.part.package.iter_parts.return_value = []
         rm_strip_metadata._strip_docx_app(fake_doc, stripped)
 
         # Corrupt app.xml -> parse_guarded returns None -> raises ValueError

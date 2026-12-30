@@ -67,7 +67,8 @@ class TestTheJsonSurfaceStaysFlatAndSelfDescribing(unittest.TestCase):
         """So an N/A row's cause is readable without a second lookup."""
         payload = _payload(_report("docx"))
         by_id = {f["check_id"]: f for f in payload["findings"]}
-        self.assertEqual(by_id["multi_column"]["applies_to"], ["pdf"])
+        self.assertEqual(by_id["multi_column"]["applies_to"], ["pdf", "docx"])
+        self.assertEqual(by_id["page_orientation"]["applies_to"], ["pdf"])
         self.assertEqual(by_id["narrow_margin_top"]["applies_to"], ["pdf", "docx"])
 
     def test_json_records_which_format_was_read(self) -> None:

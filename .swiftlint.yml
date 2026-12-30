@@ -1,5 +1,5 @@
 ---
-# The SwiftLint rule set for the Dock app's Swift package, dock_kit/app, and
+# The SwiftLint rule set for ResumeXray's page_app_kit Swift package and
 # the fixture packages swift_gate's suites build: SwiftLint's own defaults,
 # with ONLY the default rules that contradict swift-format's default output
 # aligned or disabled. SwiftLint reads the nearest .swiftlint.yml above the

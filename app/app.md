@@ -49,7 +49,8 @@ The manifest (`resumexray.page-app.json`) declares eight actions handled by
 - `export`: renders a `check` or `diff` report in `markdown`, `json`, or `text` format
   and writes it atomically to a chosen output path (or a private staged temp file).
 - `get-settings`: loads local user thresholds, toggleable checks, and any recovery warning.
-- `load-sample`: runs the standard `check` pipeline on the bundled messy sample resume.
+- `load-sample`: runs `check` or `diff` on any bundled synthetic sample resume or
+  comparison pair (DOCX vs. PDF, messy vs. clean PDF, or PDF vs. plain text).
 - `save-settings`: validates and atomically persists user thresholds and disabled checks.
 - `selfcheck`: verifies Python runtime, dependencies, and shipped data catalogs (also
   wired to `App > Preflight / Doctor…`).

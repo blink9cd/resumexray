@@ -183,7 +183,8 @@ class TestCompareAtsPipeline(unittest.TestCase):
         movement_ids = {item.check_id for item in diff.movements}
         self.assertIn("layout_tables", format_only_ids)
         self.assertIn("tracked_changes", format_only_ids)
-        self.assertIn("multi_column", format_only_ids)
+        self.assertIn("page_orientation", format_only_ids)
+        self.assertNotIn("multi_column", format_only_ids)
         self.assertNotIn("tracked_changes", movement_ids)
         self.assertNotIn("layout_tables", movement_ids)
 
@@ -362,12 +363,20 @@ class TestCompareAtsDirectionsAndSections(unittest.TestCase):
         )
         diff = rm_diff.compare_ats(before, after)
         self.assertEqual(diff.movements, ())
-        self.assertEqual(len(diff.format_only), 1)
+        self.assertEqual(len(diff.format_only), 2)
         text = rm_report_diff.render_diff_text(diff)
-        self.assertIn("measurable only on docx (before): tracked_changes", text)
-        self.assertNotIn("measurable only on pdf (after)", text)
+        self.assertIn("RESUMEXRAY COMPARISON REPORT", text)
+        self.assertIn(
+            "measurable only on docx (File A): only_in_before_report, tracked_changes",
+            text,
+        )
+        self.assertNotIn("measurable only on pdf (File B)", text)
         self.assertIn("skills: lost sql", text)
         self.assertIn("education: gained ms", text)
+
+        md = rm_report_diff.render_diff_markdown(diff)
+        self.assertIn("| `skills` | sql | -- | -1 |", md)
+        self.assertIn("| `education` | -- | ms | +1 |", md)
 
 
 class TestDiffRenderers(unittest.TestCase):
@@ -419,21 +428,31 @@ class TestDiffRenderers(unittest.TestCase):
         self.assertEqual(payload["summary"]["format_only"], 2)
 
         text = rm_report_diff.render_diff_text(diff)
-        self.assertIn("FORMAT DIFFERENCES (docx before, pdf after)", text)
+        self.assertIn("RESUMEXRAY COMPARISON REPORT", text)
+        self.assertIn("FORMAT DIFFERENCES (File A: docx, File B: pdf)", text)
         self.assertIn("tracked_changes", text)
         self.assertIn("multi_column", text)
         self.assertIn("narrow_margin_left", text)
         self.assertIn("[regressed]", text)
         self.assertIn("dup x2", text)
         self.assertIn("more", text)
-        self.assertIn("projects", text)
-        self.assertIn("certifications", text)
+        self.assertIn("sections recognized only in File A: projects", text)
+        self.assertIn("sections recognized only in File B: certifications", text)
 
         md = rm_report_diff.render_diff_markdown(diff)
-        self.assertIn("## Format differences (docx before, pdf after)", md)
-        self.assertIn("## Checks that moved", md)
-        self.assertIn("## Extracted text by section", md)
-        self.assertIn("**diff:", md)
+        self.assertIn("# ResumeXray Comparison Report", md)
+        self.assertIn("**Summary:**", md)
+        self.assertIn("## Check Movement", md)
+        self.assertIn("| Check | Direction | File A | File B | Notes |", md)
+        self.assertIn("| `narrow_margin_left` | **regressed** | PASS | WARN |", md)
+        self.assertIn("## Format-Only Checks", md)
+        self.assertIn("| Check | Side | Format |", md)
+        self.assertIn("| `tracked_changes` | File A | DOCX |", md)
+        self.assertIn("| `multi_column` | File B | PDF |", md)
+        self.assertIn("## Section Word Deltas", md)
+        self.assertIn("| Section | Lost | Gained | Net |", md)
+        self.assertIn("- **Sections recognized only in File A:** projects", md)
+        self.assertIn("- **Sections recognized only in File B:** certifications", md)
 
     def test_render_empty_same_format_diff(self) -> None:
         """Same-format diff with no movements or word deltas omits format block."""
@@ -443,14 +462,30 @@ class TestDiffRenderers(unittest.TestCase):
         diff = rm_diff.compare_ats(before, after)
 
         text = rm_report_diff.render_diff_text(diff)
+        self.assertIn("RESUMEXRAY COMPARISON REPORT", text)
         self.assertNotIn("FORMAT DIFFERENCES", text)
         self.assertIn("None:", text)
         self.assertIn("No section's words differ", text)
 
         md = rm_report_diff.render_diff_markdown(diff)
-        self.assertNotIn("## Format differences", md)
+        self.assertIn("# ResumeXray Comparison Report", md)
+        self.assertNotIn("## Format-Only Checks", md)
         self.assertIn("None:", md)
         self.assertIn("No section's words differ", md)
+
+    def test_render_markdown_with_only_one_sided_sections(self) -> None:
+        """One-sided section changes still render cleanly without a word-delta table."""
+        before = _synthetic_report(
+            "pdf",
+            (),
+            sections=(StructuredSection("projects", "PROJECTS", ("demo",)),),
+        )
+        after = _synthetic_report("pdf", (), sections=())
+        diff = rm_diff.compare_ats(before, after)
+        md = rm_report_diff.render_diff_markdown(diff)
+        self.assertNotIn("| Section | Lost | Gained | Net |", md)
+        self.assertIn("- **Sections recognized only in File A:** projects", md)
+        self.assertNotIn("No section's words differ", md)
 
 
 if __name__ == "__main__":  # pragma: no cover - CLI entry point

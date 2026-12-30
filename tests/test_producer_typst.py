@@ -24,8 +24,9 @@ and without layout analysis, every glyph decoding, 235 body glyphs at
   raw value pins that.
 * Typst writes a TAGGED PDF -- `/MarkInfo`, a `/StructTreeRoot`, an
   `/Outlines` tree of the headings -- and no other PDF in the corpus
-  carries any of the three. No check reads them yet; the fixture is pinned
-  as carrying them so a future structure-tags check has a file waiting.
+  carries any of the three. `structure_tags` now reads `/MarkInfo` and
+  `/StructTreeRoot` via `rm_seams.read_pdf_structure`, while `/Outlines`
+  remains pinned here as a fixture property.
 * Typst draws a space GLYPH between words; pdfTeX draws none and positions
   the next word instead. `rm_seams.read_pdf` keeps `LTChar` leaves only and
   drops the `LTAnno` whitespace pdfminer synthesizes -- a recorded decision
@@ -264,10 +265,9 @@ class TestTypstCidFontsDecode(unittest.TestCase):
 def _catalog_keys(path: Path) -> set[str]:
     """The names in `path`'s document catalog, read straight through pdfminer.
 
-    Deliberately not through `rm_seams`: no seam function exposes the
-    catalog because no check reads it yet. This is a property of the
-    committed FILE, pinned so the check that will need it finds its fixture
-    still carrying it.
+    `structure_tags` now reads `/MarkInfo` and `/StructTreeRoot` via
+    `rm_seams.read_pdf_structure`, while this helper inspects the raw catalog
+    directly so `/Outlines` also remains pinned as a fixture property.
     """
     with path.open("rb") as handle:
         return {str(key) for key in PDFDocument(PDFParser(handle)).catalog}
@@ -279,11 +279,10 @@ class TestTypstWritesATaggedPdf(unittest.TestCase):
     Typst emits `/MarkInfo` and a `/StructTreeRoot` -- the structure tags
     a screen reader needs and the DECLARED reading order a parser that
     honors tags follows -- plus an `/Outlines` tree of the headings.
-    A future structure-tags check would read exactly these, and until this
-    file no fixture in the tree carried any of them. Pinned so a Typst
-    upgrade that stops writing them, or a recipe edit that turns them off,
-    is noticed before that check is built
-    against a fixture that no longer has what it needs.
+    `structure_tags` now reads `/MarkInfo` and `/StructTreeRoot` via
+    `rm_seams.read_pdf_structure`, while `/Outlines` remains pinned as a
+    fixture property. Pinned so a Typst upgrade that stops writing them, or
+    a recipe edit that turns them off, is noticed immediately.
     """
 
     def test_the_typst_fixture_carries_tags_and_an_outline(self) -> None:

@@ -84,29 +84,29 @@ class TestNotApplicableRowIsVisuallyDistinct(unittest.TestCase):
     """
 
     def test_text_and_markdown_tag_a_not_applicable_row(self) -> None:
-        rendered = {
-            fmt: ra_report.render(_report_with(_finding(applicable=False)), fmt)
-            for fmt in _TEXT_SHAPED_FORMATS
-        }
-        self.assertTrue(rendered)
-        for fmt, body in rendered.items():
-            with self.subTest(fmt=fmt):
-                self.assertIn("N/A", body)
-                # The point of the marker: the row must NOT also claim PASS.
-                self.assertNotIn("PASS", body)
+        text = ra_report.render(_report_with(_finding(applicable=False)), "text")
+        text_checks = text[text.index("CHECKS") : text.index("PARSABILITY")]
+        self.assertIn("N/A", text_checks)
+        # The point of the marker: the row must NOT also claim PASS.
+        self.assertNotIn("PASS", text_checks)
+
+        md = ra_report.render(_report_with(_finding(applicable=False)), "markdown")
+        self.assertIn("## Not Applicable", md)
+        self.assertIn("| `dates_on_every_role` | N/A |", md)
+        self.assertNotIn("## Passing Checks", md)
 
     def test_text_and_markdown_leave_an_applicable_info_row_alone(self) -> None:
         # The discriminating half: a renderer stamping N/A on every row would
         # pass the test above vacuously.
-        rendered = {
-            fmt: ra_report.render(_report_with(_finding(applicable=True)), fmt)
-            for fmt in _TEXT_SHAPED_FORMATS
-        }
-        self.assertTrue(rendered)
-        for fmt, body in rendered.items():
-            with self.subTest(fmt=fmt):
-                self.assertIn("PASS", body)
-                self.assertNotIn("N/A", body)
+        text = ra_report.render(_report_with(_finding(applicable=True)), "text")
+        text_checks = text[text.index("CHECKS") : text.index("PARSABILITY")]
+        self.assertIn("PASS", text_checks)
+        self.assertNotIn("N/A", text_checks)
+
+        md = ra_report.render(_report_with(_finding(applicable=True)), "markdown")
+        self.assertIn("## Passing Checks", md)
+        self.assertIn("| `dates_on_every_role` | -- | -- |", md)
+        self.assertNotIn("## Not Applicable", md)
 
     def test_html_marks_the_status_cell_rather_than_saying_pass(self) -> None:
         body = ra_report.render_html(_report_with(_finding(applicable=False)))

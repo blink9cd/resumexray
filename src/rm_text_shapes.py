@@ -26,13 +26,12 @@ import re
 # Narrowed deliberately: the bare `label.TLD` form (no scheme, no `www.`, no
 # path) proved destructive over whole-document prose rather than merely over
 # link text: "Built the Node.js service", "Shipped an ASP.NET
-# api" and "Reduced cost.Improved quality" (`rm_ingest._reconstruct_page_
-# text` joins same-row cells with an EMPTY string by documented design, so
-# a glued sentence join like the last one is routine, not hypothetical) all
+# api" and "Reduced cost.Improved quality" (two glued sentences with no space
+# after the period) all
 # matched, silently deleting a real technology name or splicing two
 # sentences into a false compound. The forward cost was worse: a résumé
 # and a job posting both naming "Node.js" would BOTH lose the token in
-# `match`, reporting the requirement uncovered with no evidence
+# keyword extraction, reporting the requirement uncovered with no evidence
 # available to show why -- a false negative invisible to every gate.
 #
 # The fix requires AT LEAST ONE explicit structural marker -- a scheme, a
@@ -95,7 +94,7 @@ _URL_PREFIX = re.compile(r"^(?:https?://)?(?:www\.)?")
 _URL_PATH_BOUNDARY = ("/", "?", "#")
 
 # Negative lookbehind prevents quadratic backtracking across long non-email word runs.
-_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+")
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 #: A phone-shaped run of digits and dialing punctuation, PLUS an optional
 #: "x<digits>" extension suffix ("555-1234 x5678"). A single space or tab
@@ -130,6 +129,15 @@ _YEAR_DIGIT_LENGTH = 4
 _YEAR_LOWER_BOUND = 1900
 _YEAR_UPPER_BOUND = 2100
 
+#: A whitespace-separated year or year range (`2022 - 2026`, `2021-2026`, `2024`)
+#: sitting immediately before or after a phone number on the same row.
+_TRAILING_DATE_TOKEN = re.compile(
+    r"[ \t]+(?:19|20)\d{2}(?:[ \t]*[-–—][ \t]*(?:19|20)\d{2})*$"
+)
+_LEADING_DATE_TOKEN = re.compile(
+    r"^(?:19|20)\d{2}(?:[ \t]*[-–—][ \t]*(?:19|20)\d{2})*[ \t]+"
+)
+
 
 def _is_year_shaped(digit_group: str) -> bool:
     """True when `digit_group` reads as a calendar year, not a phone digit group.
@@ -147,18 +155,15 @@ def _is_year_shaped(digit_group: str) -> bool:
 def _looks_like_concatenated_dates(candidate: str) -> bool:
     """True when `candidate` is shaped like two or more glued-together years.
 
-    A token-boundary rule, not a whitespace rule: `rm_ingest.
-    _reconstruct_page_lines` and `rm_geometry.row_text` both flatten a
-    multi-column page's same-row cells by joining with an EMPTY string --
-    no separator at all -- so a two-column page's flattened row reads
-    "2021-20262019-2020": two career date ranges with nothing between them,
-    not one seventeen-digit phone number. (A single space between two
-    ranges, "2021-2026 2019-2020", and three bare years, "2021 2022 2023",
-    are the same shape one separator lighter.) Splitting the candidate into
-    its digit groups and counting how many are YEAR-SHAPED (`_is_year_
-    shaped`, not merely 4+ digits long) catches all three without caring
-    what character, if any, sits between them, and without also rejecting a
-    real phone number whose own groups happen to be four digits long.
+    A token-boundary rule, not a whitespace rule: a multi-column page's
+    flattened row can place two career date ranges side by side with no
+    separator ("2021-20262019-2020") or a single space ("2021-2026 2019-2020"),
+    and three bare years ("2021 2022 2023") share the same shape. Splitting
+    the candidate into its digit groups and counting how many are YEAR-SHAPED
+    (`_is_year_shaped`, not merely 4+ digits long) catches all three without
+    caring what character, if any, sits between them, and without also
+    rejecting a real phone number whose own groups happen to be four digits
+    long.
     """
     groups = re.findall(r"\d+", candidate)
     year_shaped_groups = sum(1 for group in groups if _is_year_shaped(group))
@@ -251,13 +256,33 @@ def _is_phone_shaped(candidate: str) -> bool:
     return sum(character.isdigit() for character in candidate) >= _MIN_PHONE_DIGITS
 
 
+def _trim_adjacent_dates(candidate: str, start: int, end: int) -> tuple[str, int, int]:
+    """Trim whitespace-separated leading/trailing date tokens when glued to a phone."""
+    while _looks_like_concatenated_dates(candidate):
+        trailing = _TRAILING_DATE_TOKEN.search(candidate)
+        if trailing is not None:
+            candidate = candidate[: trailing.start()]
+            end = start + len(candidate)
+            continue
+        leading = _LEADING_DATE_TOKEN.match(candidate)
+        if leading is not None:
+            candidate = candidate[leading.end() :]
+            start += leading.end()
+            continue
+        break
+    return candidate, start, end
+
+
 def phone_spans(text: str) -> list[tuple[int, int]]:
     """Every phone-shaped span in `text` (see `has_phone` for what qualifies), in order."""
-    return [
-        match.span()
-        for match in _PHONE_CANDIDATE.finditer(text)
-        if _is_phone_shaped(match.group(0))
-    ]
+    spans: list[tuple[int, int]] = []
+    for match in _PHONE_CANDIDATE.finditer(text):
+        candidate, start, end = _trim_adjacent_dates(
+            match.group(0), match.start(), match.end()
+        )
+        if _is_phone_shaped(candidate):
+            spans.append((start, end))
+    return spans
 
 
 def has_phone(text: str) -> bool:

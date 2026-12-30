@@ -2,40 +2,12 @@
    and Side-by-Side dual-engine diff styles. Uses only custom properties declared
    in css/app.css. */
 
+@import url("./doc_xray.css");
+
 .finding-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.empty-dropzone {
-  padding: 28px 20px;
-  border: 2px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.empty-dropzone-title {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.empty-dropzone-copy {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.empty-dropzone-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 4px;
 }
 
 .parser-controls {
@@ -165,6 +137,15 @@
   display: block;
 }
 
+.xray-live-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
 .xray-plate {
   fill: var(--xray-bg);
   stroke: var(--xray-safe);
@@ -203,6 +184,44 @@
 .xray-marker-tick {
   stroke: var(--xray-marker);
   stroke-width: 3;
+}
+
+.xray-narrow-edge {
+  stroke: var(--xray-warn);
+  stroke-width: 6;
+}
+
+.xray-sparse-band {
+  fill: var(--xray-sparse-fill);
+  stroke: var(--xray-warn);
+  stroke-width: 3;
+  stroke-dasharray: 12 8;
+}
+
+.xray-pill-bg {
+  fill: var(--xray-pill-bg);
+  stroke: var(--xray-pill-border);
+  stroke-width: 2;
+}
+
+.xray-pill-warn .xray-pill-bg {
+  stroke: var(--xray-warn);
+}
+
+.xray-pill-split .xray-pill-bg {
+  stroke: var(--xray-split);
+}
+
+.xray-pill-marker .xray-pill-bg {
+  stroke: var(--xray-marker);
+}
+
+.xray-pill-text {
+  fill: var(--xray-pill-ink);
+  font:
+    700 15px/1 system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 .xray-edges {
@@ -247,6 +266,74 @@
   border-radius: 50%;
   background: var(--xray-marker);
   flex: none;
+}
+
+.original-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.original-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.original-page-note {
+  margin-bottom: 0;
+}
+
+.original-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.original-page-card {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.original-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.original-page-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.original-page-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.original-page-stage {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--sheet-bg);
+}
+
+.original-page-img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 @media (max-width: 900px) {

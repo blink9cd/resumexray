@@ -115,22 +115,10 @@ def not_measurable_text(
 def not_measurable_markdown(
     groups: Sequence[tuple[str, list[AtsFinding]]],
 ) -> list[str]:
-    """The second section as nested Markdown bullets, or nothing when empty.
-
-    A bullet list for the same reason `checks_markdown` is one: a heading
-    per group with its checks beneath reads correctly in any renderer,
-    including a plain-text one that never renders the markup.
-
-    Heading rendered as `_SECTION_TITLE.capitalize()` ("Not measurable for
-    this format"), not `.title()` -- sentence case matches this renderer
-    family's other headings (`## Extracted text`, `## Links`), and both this
-    function and `not_measurable_html` apply the SAME transform so the two
-    cannot drift apart on wording the way the merged CHECKS table and the
-    old FINDINGS section once did.
-    """
+    """The second section as concise grouped Markdown bullets, or nothing when empty."""
     if not groups:
         return []
-    lines = [f"## {_SECTION_TITLE.capitalize()}"]
+    lines = ["## Not Measurable for This Format"]
     for heading, rows in groups:
         lines += ["", f"**{heading}**", ""]
         lines += [f"- `{f.check_id}` -- {f.message}" for f in rows]

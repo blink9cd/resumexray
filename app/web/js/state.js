@@ -18,6 +18,7 @@ export const CHECK_FAMILIES = Object.freeze([
       "divergent_reading_order",
       "divergent_engines",
       "unrecognized_headings",
+      "form_field_text",
     ]),
   }),
   Object.freeze({
@@ -28,12 +29,17 @@ export const CHECK_FAMILIES = Object.freeze([
       "microtext",
       "off_page_text",
       "mixed_script_tokens",
+      "invisible_chars",
     ]),
   }),
   Object.freeze({
     id: "docx",
     label: "DOCX Structure",
-    checks: Object.freeze(["layout_tables", "text_boxes"]),
+    checks: Object.freeze([
+      "layout_tables",
+      "text_boxes",
+      "smartart_or_footnotes",
+    ]),
   }),
   Object.freeze({
     id: "typography",
@@ -47,6 +53,7 @@ export const CHECK_FAMILIES = Object.freeze([
       "page_count",
       "sparse_trailing_page",
       "file_size",
+      "page_orientation",
     ]),
   }),
   Object.freeze({
@@ -97,6 +104,20 @@ export function allFindings(report) {
   return [...main, ...meta];
 }
 
+const VALID_SEVERITIES = new Set(["fail", "warn", "info"]);
+
+/**
+ * Normalize a severity string against the allowlist, falling back to `"info"`.
+ * @param {unknown} severity
+ * @returns {"fail" | "warn" | "info"}
+ */
+export function normalizeSeverity(severity) {
+  if (typeof severity === "string" && VALID_SEVERITIES.has(severity)) {
+    return /** @type {"fail" | "warn" | "info"} */ (severity);
+  }
+  return "info";
+}
+
 /**
  * Map a finding's outcome + configured_severity to its displayed status key.
  * @param {Record<string, any>} finding
@@ -104,9 +125,7 @@ export function allFindings(report) {
  */
 export function findingStatus(finding) {
   if (finding.outcome === "violated") {
-    return /** @type {"fail" | "warn" | "info"} */ (
-      finding.configured_severity
-    );
+    return normalizeSeverity(finding.configured_severity);
   }
   if (finding.outcome === "clean") {
     return "pass";
@@ -136,23 +155,45 @@ export function familyForCheck(checkId) {
   return CHECK_TO_FAMILY.get(checkId) ?? "parsing";
 }
 
+const SEVERITY_ORDER = Object.freeze({
+  fail: 0,
+  warn: 1,
+  info: 2,
+  pass: 3,
+  na: 4,
+});
+
 /**
- * Filter findings by active Check Family and Severity.
+ * Filter findings by active Check Family and Severity, sorted by severity
+ * (Fail -> Warn -> Info -> Pass -> N/A) while preserving order within each tier.
  * @param {Array<Record<string, any>>} findings
  * @param {{family: string, severity: string}} filters
  * @returns {Array<Record<string, any>>}
  */
 export function filterFindings(findings, { family, severity }) {
-  return findings.filter((finding) => {
-    if (family !== "all" && familyForCheck(finding.check_id) !== family) {
-      return false;
-    }
-    if (severity !== "all" && findingStatus(finding) !== severity) {
-      return false;
-    }
-    return true;
-  });
+  return findings
+    .filter((finding) => {
+      if (family !== "all" && familyForCheck(finding.check_id) !== family) {
+        return false;
+      }
+      if (severity !== "all" && findingStatus(finding) !== severity) {
+        return false;
+      }
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        SEVERITY_ORDER[findingStatus(a)] - SEVERITY_ORDER[findingStatus(b)],
+    );
 }
+
+/** @type {Readonly<Record<string, string>>} */
+const TITLE_OVERRIDES = Object.freeze({
+  smartart: "SmartArt",
+  pdf: "PDF",
+  docx: "DOCX",
+  ats: "ATS",
+});
 
 /**
  * Format a snake_case check ID into a readable title.
@@ -162,7 +203,12 @@ export function filterFindings(findings, { family, severity }) {
 export function formatCheckTitle(checkId) {
   return checkId
     .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .map((part) => {
+      const lower = part.toLowerCase();
+      return (
+        TITLE_OVERRIDES[lower] ?? part.charAt(0).toUpperCase() + part.slice(1)
+      );
+    })
     .join(" ");
 }
 
@@ -202,6 +248,12 @@ export function createInitialState() {
     activeTab: "findings",
     activeFile: /** @type {string | null} */ (null),
     report: /** @type {Record<string, any> | null} */ (null),
+    documentPreview: /** @type {Record<string, any> | null} */ (null),
+    pdfPreview: /** @type {Record<string, any> | null} */ (null),
+    pdfPreviewLoading: false,
+    pdfPreviewError: /** @type {string | null} */ (null),
+    originalPage: 0,
+    showOriginalOverlay: false,
     familyFilter: "all",
     severityFilter: "all",
     parserEngine: /** @type {"primary" | "secondary" | "side-by-side"} */ (
@@ -210,6 +262,33 @@ export function createInitialState() {
     highlightHiddenText: false,
     compareBeforePath: /** @type {string | null} */ (null),
     compareAfterPath: /** @type {string | null} */ (null),
+    compareBeforePreview: /** @type {Record<string, any> | null} */ (null),
+    compareAfterPreview: /** @type {Record<string, any> | null} */ (null),
+    compareBeforeOverlay: /** @type {Record<string, any> | null} */ (null),
+    compareAfterOverlay: /** @type {Record<string, any> | null} */ (null),
+    compareBeforeOverlays: /** @type {Array<Record<string, any>> | null} */ (
+      null
+    ),
+    compareAfterOverlays: /** @type {Array<Record<string, any>> | null} */ (
+      null
+    ),
+    compareBeforeFindings: /** @type {Array<Record<string, any>> | null} */ (
+      null
+    ),
+    compareAfterFindings: /** @type {Array<Record<string, any>> | null} */ (
+      null
+    ),
+    compareBeforePdf: /** @type {Record<string, any> | null} */ (null),
+    compareBeforePdfLoading: false,
+    compareBeforePdfError: /** @type {string | null} */ (null),
+    compareAfterPdf: /** @type {Record<string, any> | null} */ (null),
+    compareAfterPdfLoading: false,
+    compareAfterPdfError: /** @type {string | null} */ (null),
+    compareBeforePage: 0,
+    compareAfterPage: 0,
+    compareTab: /** @type {"diff" | "preview"} */ ("diff"),
+    showCompareXray: false,
+    compareTextOverlap: /** @type {number | null} */ (null),
     diffReport: /** @type {Record<string, any> | null} */ (null),
     settings: /** @type {Record<string, any> | null} */ (null),
     configurableChecks:

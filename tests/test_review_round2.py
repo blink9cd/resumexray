@@ -128,6 +128,7 @@ class TestBoundedXmpAndExternalRels(unittest.TestCase):
         )
         fake_doc = mock.Mock()
         fake_doc.part.package.rels = {"rApp": rel}
+        fake_doc.part.package.iter_parts.return_value = []
         stripped: set[str] = set()
         rm_strip_metadata._strip_docx_app(fake_doc, stripped)
         self.assertEqual(stripped, {"Application"})
@@ -175,6 +176,7 @@ class TestBoundedXmpAndExternalRels(unittest.TestCase):
         )
         fake_doc = mock.Mock()
         fake_doc.part.package.rels = {"rCustom": rel}
+        fake_doc.part.package.iter_parts.return_value = []
         stripped: set[str] = set()
         rm_strip_metadata._strip_docx_custom(fake_doc, stripped)
         self.assertEqual(stripped, {"custom.xml (unreadable)"})
@@ -326,7 +328,7 @@ class TestRoleLinesAndTerminalAndMarkdown(unittest.TestCase):
         )
         md = rm_report_ats.render_markdown(report)
         self.assertIn("\n````\n", md)
-        self.assertTrue(md.split("## Extracted text\n")[1].startswith("````\n"))
+        self.assertTrue(md.split("## Extracted Text\n\n")[1].startswith("````\n"))
 
 
 class TestConfigCliIngestLimitsAndMisc(unittest.TestCase):

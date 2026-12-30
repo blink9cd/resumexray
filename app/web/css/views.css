@@ -2,6 +2,8 @@
    font histogram, data tables, Compare Mode, and Settings modal. Uses only
    custom properties declared in css/app.css. */
 
+@import url("./welcome.css");
+
 .pill-bar {
   display: flex;
   flex-wrap: wrap;
@@ -124,15 +126,22 @@
 
 .section-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
 }
 
+.section-header .card-title {
+  margin-bottom: 0;
+}
+
 .engine-toggle {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
+  margin-bottom: 6px;
 }
 
 .parser-stream {
@@ -237,7 +246,7 @@
 
 .compare-header {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--gap);
   margin-bottom: 12px;
 }
@@ -249,6 +258,10 @@
   padding: 10px;
   border-radius: 6px;
   background: var(--panel-alt);
+}
+
+.compare-slot > .btn {
+  margin-top: auto;
 }
 
 .slot-label,
@@ -352,6 +365,60 @@ body.is-settings-window .settings-card {
   font-size: 13px;
 }
 
+.compare-preview-card {
+  margin-bottom: 12px;
+}
+
+.compare-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.compare-preview-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.compare-preview-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.empty-dropzone {
+  padding: 28px 20px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.empty-dropzone-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.empty-dropzone-copy {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.empty-dropzone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 .empty-state {
   color: var(--muted);
   padding: 14px 0;
@@ -362,7 +429,8 @@ body.is-settings-window .settings-card {
   .parser-grid,
   .details-grid,
   .compare-grid,
-  .compare-header {
+  .compare-header,
+  .compare-preview-grid {
     grid-template-columns: 1fr;
   }
 }

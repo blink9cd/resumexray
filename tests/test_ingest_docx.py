@@ -99,6 +99,12 @@ class TestDocxImageOnly(unittest.TestCase):
                     "header_footer_text": "",
                     "page_size_in": (8.5, 11.0),
                     "text_boxes": [],
+                    "column_count": 1,
+                    "smartart_and_notes": {
+                        "smartart_texts": [],
+                        "footnote_texts": [],
+                        "endnote_texts": [],
+                    },
                 }
 
         return rm_ingest.ingest(FIXTURES / "simple.docx", seams=Fake())

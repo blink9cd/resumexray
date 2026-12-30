@@ -260,7 +260,7 @@ class DocumentMetadata:
 
 @dataclass(frozen=True, slots=True)
 class OverlayMarker:
-    """One normalized Page 1 trap marker for radiographic plate overlays."""
+    """One normalized per-page trap marker for radiographic plate overlays."""
 
     check_id: str
     label: str
@@ -271,7 +271,7 @@ class OverlayMarker:
 
 @dataclass(frozen=True, slots=True)
 class PageOverlay:
-    """Page 1 geometry and trap coordinates for X-Ray visual overlays."""
+    """Per-page geometry and trap coordinates for X-Ray visual overlays."""
 
     page_width_in: float
     page_height_in: float
@@ -280,6 +280,8 @@ class PageOverlay:
     column_split_x_pct: float | None = None
     trap_markers: tuple[OverlayMarker, ...] = ()
     narrow_edges: tuple[str, ...] = ()
+    sparse_fill_pct: float | None = None
+    page: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -350,8 +352,13 @@ class AtsReport:
     #: `pypdf` fails or for non-PDF formats).
     secondary_extracted_text: str | None = None
     #: Page 1 geometry and normalized trap markers for PDF radiographic overlays;
-    #: `None` for non-PDF formats or empty PDFs.
+    #: `None` for non-PDF formats or empty PDFs. Kept populated as
+    #: `page_overlays[0]` when non-empty for backward compatibility.
     page1_overlay: PageOverlay | None = None
+    #: Per-page geometry and normalized trap markers indexed 1:1 with PDF pages
+    #: (`None` for a page whose dimensions could not be normalized); `()` for
+    #: non-PDF formats or empty PDFs.
+    page_overlays: tuple[PageOverlay | None, ...] = ()
 
     def all_findings(self) -> tuple[AtsFinding, ...]:
         """Return all checks unified across parsing and metadata/residue."""

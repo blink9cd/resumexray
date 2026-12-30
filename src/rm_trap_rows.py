@@ -52,6 +52,12 @@ TOKEN_UNIT = "token"
 #: document anchors, singular for the same reason, so "2 box" sits beside
 #: "<= 0 box" -- any box at all is the condition.
 BOX_UNIT = "box"
+#: Magnitudes for form fields, oriented pages, SmartArt/note items, and
+#: invisible/mojibake character artifacts.
+FIELD_UNIT = "field"
+PAGE_UNIT = "page"
+ITEM_UNIT = "item"
+CHAR_UNIT = "char"
 #: The comparison every threshold-shaped trap below applies: multi_column
 #: passes at exactly one column, broken_font_encoding passes at or under the
 #: unmapped-share ceiling.

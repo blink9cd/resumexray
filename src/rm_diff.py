@@ -47,9 +47,11 @@ def _capability_class(source_format: str) -> str:
 def _format_only_checks(
     before: AtsReport, after: AtsReport
 ) -> tuple[FormatOnlyCheck, ...]:
-    """Return checks measurable on exactly one side's format across the union of check IDs."""
+    """Return checks measurable or present on exactly one side across the union of check IDs."""
     before_class = _capability_class(before.source_format)
     after_class = _capability_class(after.source_format)
+    before_ids = {row.check_id for row in before.all_findings()}
+    after_ids = {row.check_id for row in after.all_findings()}
     seen: set[str] = set()
     rows_by_id: list[AtsFinding] = []
     for row in (*before.all_findings(), *after.all_findings()):
@@ -63,6 +65,10 @@ def _format_only_checks(
         if on_before and not on_after:
             found.append(FormatOnlyCheck(row.check_id, "before", before.source_format))
         elif on_after and not on_before:
+            found.append(FormatOnlyCheck(row.check_id, "after", after.source_format))
+        elif row.check_id in before_ids and row.check_id not in after_ids:
+            found.append(FormatOnlyCheck(row.check_id, "before", before.source_format))
+        elif row.check_id in after_ids and row.check_id not in before_ids:
             found.append(FormatOnlyCheck(row.check_id, "after", after.source_format))
     return tuple(found)
 
@@ -141,9 +147,7 @@ def compare_ats(before: AtsReport, after: AtsReport) -> AtsDiffReport:
     for before_row in before.all_findings():
         if before_row.check_id in format_only_ids:
             continue
-        after_row = after_by_id.get(before_row.check_id)
-        if after_row is None:
-            continue
+        after_row = after_by_id[before_row.check_id]
         direction = _classify_movement(before_row, after_row)
         if direction is None:
             unchanged += 1

@@ -159,6 +159,10 @@ class TestTraps(unittest.TestCase):
                 extraction=None if pages is None else UNRESTRICTED,
                 hidden_text=None if pages is None else [],
                 mixed_script_tokens=(),
+                docx_columns=None if pages is not None else 1,
+                form_fields=None if pages is None else (),
+                smartart_or_footnotes=(0, 0, 0),
+                invisible_chars=(),
             )
         }
 

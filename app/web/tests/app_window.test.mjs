@@ -353,7 +353,7 @@ test("busy gating cancels superseded requests, discards stale replies, and clear
   assert.equal(doc.getElementById("banner").hidden, true);
 
   // Compare Mode: changing Before/After immediately clears stale diffReport.
-  doc.getElementById("btn-compare").click();
+  doc.getElementById("btn-empty-compare").click();
   bridge.emit({
     type: "fileDropped",
     paths: ["/tmp/a.pdf", "/tmp/b.pdf"],
@@ -433,7 +433,10 @@ test("tab bar keyboard navigation, Inspect scrolling targets, and strip-metadata
   // Roving tabindex + ArrowRight / ArrowLeft / End / Home / unrelated key on .tab-bar.
   const tabBar = doc.querySelector(".tab-bar");
   tabBar.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight" }));
-  assert.equal(doc.getElementById("tab-parser").getAttribute("tabindex"), "0");
+  assert.equal(
+    doc.getElementById("tab-original").getAttribute("tabindex"),
+    "0",
+  );
   assert.equal(
     doc.getElementById("tab-findings").getAttribute("tabindex"),
     "-1",
@@ -476,20 +479,15 @@ test("tab bar keyboard navigation, Inspect scrolling targets, and strip-metadata
   assert.ok(scrolled.includes("margin-diagram"));
   assert.ok(scrolled.includes("metadata-table"));
 
-  // Guard: strip-metadata and engine toggles reset on close; Parser/Details clear all PII.
   const stripBtn = doc.getElementById("btn-strip-metadata");
   const savedOnClick = stripBtn.onclick;
   bridge.emit({ event: "menu", item: "close" });
-  assert.equal(stripBtn.hidden, true);
-  assert.equal(stripBtn.disabled, true);
-  assert.equal(stripBtn.onclick, null);
+  assert.equal(stripBtn.hidden && stripBtn.disabled && !stripBtn.onclick, true);
   assert.equal(doc.getElementById("engine-secondary").hidden, true);
   assert.equal(doc.getElementById("engine-side-by-side").disabled, true);
-  const clearedIds =
-    "parser-stream parser-side-by-side parser-engine-note structured-parse margin-diagram font-histogram hidden-text-list links-table metadata-table residue-panel".split(
-      " ",
-    );
-  for (const id of clearedIds) {
+  for (const id of "parser-stream parser-side-by-side parser-engine-note structured-parse margin-diagram font-histogram hidden-text-list links-table metadata-table residue-panel".split(
+    " ",
+  )) {
     assert.equal(doc.getElementById(id).textContent, "");
   }
   savedOnClick();

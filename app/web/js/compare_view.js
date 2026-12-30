@@ -4,7 +4,11 @@
  */
 
 import { clear, el } from "./dom.js";
+import { renderDocumentPreviewBody } from "./original_view.js";
 import { fileBasename, findingStatus, formatCheckTitle } from "./state.js";
+import { violatedFindings } from "./xray_findings.js";
+
+const LOW_OVERLAP_THRESHOLD = 0.25;
 
 const SUMMARY_KEYS = [
   { key: "fixed", label: "Fixed", badge: "pass" },
@@ -60,11 +64,124 @@ function formatWordPreview(pairs) {
 }
 
 /**
+ * Render one side (Before or After) of the Compare Mode visual preview grid.
+ * @param {Document} doc
+ * @param {HTMLElement} pane
+ * @param {{
+ *   heading: string,
+ *   path: string | null,
+ *   preview: Record<string, any> | null,
+ *   pdfPreview: Record<string, any> | null,
+ *   pdfLoading: boolean,
+ *   pdfError: string | null,
+ *   pageIndex?: number,
+ *   onSelectPage?: ((index: number) => void) | null,
+ *   showOverlay?: boolean,
+ *   page1Overlay?: Record<string, any> | null,
+ *   pageOverlays?: Array<Record<string, any> | null> | null,
+ *   findings?: Array<Record<string, any>> | null,
+ * }} opts
+ */
+function renderPreviewPane(
+  doc,
+  pane,
+  {
+    heading,
+    path,
+    preview,
+    pdfPreview,
+    pdfLoading,
+    pdfError,
+    pageIndex,
+    onSelectPage,
+    showOverlay,
+    page1Overlay,
+    pageOverlays,
+    findings,
+  },
+) {
+  clear(pane);
+  const name = path ? fileBasename(path) : "No file";
+  pane.appendChild(
+    el(doc, "h3", { class: "compare-preview-label" }, [`${heading} · ${name}`]),
+  );
+  pane.appendChild(
+    renderDocumentPreviewBody(doc, {
+      preview,
+      pdfPreview,
+      pdfLoading,
+      pdfError,
+      label: `${heading} (${name})`,
+      navLabel: heading,
+      pageIndex,
+      onSelectPage,
+      showOverlay,
+      page1Overlay,
+      pageOverlays,
+      findings,
+    }),
+  );
+}
+
+/**
  * Render Compare Mode UI.
  * @param {Document} doc
- * @param {{beforePath: string | null, afterPath: string | null, diff: Record<string, any> | null}} opts
+ * @param {{
+ *   beforePath: string | null,
+ *   afterPath: string | null,
+ *   diff: Record<string, any> | null,
+ *   beforePreview?: Record<string, any> | null,
+ *   afterPreview?: Record<string, any> | null,
+ *   beforeOverlay?: Record<string, any> | null,
+ *   afterOverlay?: Record<string, any> | null,
+ *   beforeOverlays?: Array<Record<string, any> | null> | null,
+ *   afterOverlays?: Array<Record<string, any> | null> | null,
+ *   beforeFindings?: Array<Record<string, any>> | null,
+ *   afterFindings?: Array<Record<string, any>> | null,
+ *   beforePdf?: Record<string, any> | null,
+ *   beforePdfLoading?: boolean,
+ *   beforePdfError?: string | null,
+ *   afterPdf?: Record<string, any> | null,
+ *   afterPdfLoading?: boolean,
+ *   afterPdfError?: string | null,
+ *   beforePage?: number,
+ *   afterPage?: number,
+ *   onSelectBeforePage?: ((index: number) => void) | null,
+ *   onSelectAfterPage?: ((index: number) => void) | null,
+ *   compareTab?: "diff" | "preview",
+ *   showCompareXray?: boolean,
+ *   textOverlap?: number | null,
+ * }} opts
  */
-export function renderCompareView(doc, { beforePath, afterPath, diff }) {
+export function renderCompareView(
+  doc,
+  {
+    beforePath,
+    afterPath,
+    diff,
+    beforePreview = null,
+    afterPreview = null,
+    beforeOverlay = null,
+    afterOverlay = null,
+    beforeOverlays = null,
+    afterOverlays = null,
+    beforeFindings = null,
+    afterFindings = null,
+    beforePdf = null,
+    beforePdfLoading = false,
+    beforePdfError = null,
+    afterPdf = null,
+    afterPdfLoading = false,
+    afterPdfError = null,
+    beforePage = 0,
+    afterPage = 0,
+    onSelectBeforePage = null,
+    onSelectAfterPage = null,
+    compareTab = "diff",
+    showCompareXray = false,
+    textOverlap = null,
+  },
+) {
   const beforeEl = /** @type {HTMLElement} */ (
     doc.getElementById("compare-before-name")
   );
@@ -75,6 +192,119 @@ export function renderCompareView(doc, { beforePath, afterPath, diff }) {
     ? fileBasename(beforePath)
     : "No file chosen";
   afterEl.textContent = afterPath ? fileBasename(afterPath) : "No file chosen";
+  /** @type {HTMLButtonElement} */ (
+    doc.getElementById("btn-swap-compare")
+  ).disabled = !beforePath && !afterPath;
+
+  const overlapWarnEl = /** @type {HTMLElement} */ (
+    doc.getElementById("compare-overlap-warning")
+  );
+  if (
+    diff &&
+    typeof textOverlap === "number" &&
+    textOverlap < LOW_OVERLAP_THRESHOLD
+  ) {
+    overlapWarnEl.textContent = `These two files share very little text (${Math.round(textOverlap * 100)}% word overlap) and may be different documents rather than revisions of the same resume.`;
+    overlapWarnEl.hidden = false;
+  } else {
+    overlapWarnEl.textContent = "";
+    overlapWarnEl.hidden = true;
+  }
+
+  const hasDiff = Boolean(diff);
+  const activeTab = hasDiff ? compareTab : "diff";
+  const tabBar = /** @type {HTMLElement} */ (
+    doc.getElementById("compare-tab-bar")
+  );
+  tabBar.hidden = !hasDiff;
+  const diffTabBtn = /** @type {HTMLElement} */ (
+    doc.getElementById("tab-compare-diff")
+  );
+  const previewTabBtn = /** @type {HTMLElement} */ (
+    doc.getElementById("tab-compare-preview")
+  );
+  const isPreviewTab = activeTab === "preview";
+  diffTabBtn.setAttribute("aria-selected", String(!isPreviewTab));
+  diffTabBtn.setAttribute("tabindex", isPreviewTab ? "-1" : "0");
+  previewTabBtn.setAttribute("aria-selected", String(isPreviewTab));
+  previewTabBtn.setAttribute("tabindex", isPreviewTab ? "0" : "-1");
+  /** @type {HTMLElement} */ (doc.getElementById("panel-compare-diff")).hidden =
+    isPreviewTab;
+  /** @type {HTMLElement} */ (
+    doc.getElementById("panel-compare-preview")
+  ).hidden = !isPreviewTab;
+
+  const previewCard = /** @type {HTMLElement} */ (
+    doc.getElementById("compare-preview-card")
+  );
+  const previewBeforeEl = /** @type {HTMLElement} */ (
+    doc.getElementById("compare-preview-before")
+  );
+  const previewAfterEl = /** @type {HTMLElement} */ (
+    doc.getElementById("compare-preview-after")
+  );
+  const showPreviews = Boolean(diff && (beforePreview || afterPreview));
+  previewCard.hidden = !hasDiff;
+  const xrayBtn = /** @type {HTMLButtonElement} */ (
+    doc.getElementById("btn-toggle-compare-xray")
+  );
+  const hasXray = Boolean(
+    beforePreview?.kind === "docx" ||
+    afterPreview?.kind === "docx" ||
+    beforePreview?.kind === "text" ||
+    afterPreview?.kind === "text" ||
+    beforeOverlay ||
+    afterOverlay ||
+    (Array.isArray(beforeOverlays) && beforeOverlays.some(Boolean)) ||
+    (Array.isArray(afterOverlays) && afterOverlays.some(Boolean)) ||
+    violatedFindings(beforeFindings).length > 0 ||
+    violatedFindings(afterFindings).length > 0,
+  );
+  xrayBtn.hidden = !hasXray;
+  xrayBtn.setAttribute("aria-pressed", String(Boolean(showCompareXray)));
+  xrayBtn.textContent = showCompareXray
+    ? "Hide X-Ray Overlay"
+    : "Show X-Ray Overlay";
+  if (showPreviews) {
+    renderPreviewPane(doc, previewBeforeEl, {
+      heading: "File A",
+      path: beforePath,
+      preview: beforePreview,
+      pdfPreview: beforePdf,
+      pdfLoading: beforePdfLoading,
+      pdfError: beforePdfError,
+      pageIndex: beforePage,
+      onSelectPage: onSelectBeforePage,
+      showOverlay: showCompareXray,
+      page1Overlay: beforeOverlay,
+      pageOverlays: beforeOverlays,
+      findings: beforeFindings,
+    });
+    renderPreviewPane(doc, previewAfterEl, {
+      heading: "File B",
+      path: afterPath,
+      preview: afterPreview,
+      pdfPreview: afterPdf,
+      pdfLoading: afterPdfLoading,
+      pdfError: afterPdfError,
+      pageIndex: afterPage,
+      onSelectPage: onSelectAfterPage,
+      showOverlay: showCompareXray,
+      page1Overlay: afterOverlay,
+      pageOverlays: afterOverlays,
+      findings: afterFindings,
+    });
+  } else {
+    clear(previewBeforeEl);
+    clear(previewAfterEl);
+    if (hasDiff) {
+      previewBeforeEl.appendChild(
+        el(doc, "p", { class: "empty-state" }, [
+          "Visual previews are unavailable for both files.",
+        ]),
+      );
+    }
+  }
 
   const summaryEl = /** @type {HTMLElement} */ (
     doc.getElementById("compare-summary")
@@ -97,7 +327,7 @@ export function renderCompareView(doc, { beforePath, afterPath, diff }) {
   if (!diff) {
     movementsEl.appendChild(
       el(doc, "p", { class: "empty-state" }, [
-        "Choose both Before and After files (or drop them onto the window) to compare.",
+        "Choose both File A and File B (or drop them onto the window) to compare.",
       ]),
     );
     return;
@@ -117,7 +347,7 @@ export function renderCompareView(doc, { beforePath, afterPath, diff }) {
   if (movements.length === 0) {
     movementsEl.appendChild(
       el(doc, "p", { class: "muted" }, [
-        "No check outcomes changed between Before and After.",
+        "No check outcomes changed between File A and File B.",
       ]),
     );
   } else {
@@ -137,8 +367,8 @@ export function renderCompareView(doc, { beforePath, afterPath, diff }) {
           el(doc, "p", { class: "finding-metrics" }, [
             `${beforeStatus} → ${afterStatus}`,
           ]),
-          el(doc, "p", {}, [`Before: ${move.before.message}`]),
-          el(doc, "p", {}, [`After: ${move.after.message}`]),
+          el(doc, "p", {}, [`File A: ${move.before.message}`]),
+          el(doc, "p", {}, [`File B: ${move.after.message}`]),
         ]),
       );
     }
@@ -153,7 +383,7 @@ export function renderCompareView(doc, { beforePath, afterPath, diff }) {
     );
   } else {
     for (const item of formatOnly) {
-      const sideLabel = item.side === "before" ? "Before only" : "After only";
+      const sideLabel = item.side === "before" ? "File A only" : "File B only";
       formatOnlyEl.appendChild(
         el(doc, "div", { class: "format-only-row" }, [
           el(doc, "strong", {}, [formatCheckTitle(item.check_id)]),
@@ -215,7 +445,7 @@ export function renderCompareView(doc, { beforePath, afterPath, diff }) {
   if (onlyBefore.length > 0) {
     deltasEl.appendChild(
       el(doc, "p", { class: "small-note delta-negative" }, [
-        `Sections present only in Before: ${onlyBefore.join(", ")}`,
+        `Sections present only in File A: ${onlyBefore.join(", ")}`,
       ]),
     );
   }
@@ -225,7 +455,7 @@ export function renderCompareView(doc, { beforePath, afterPath, diff }) {
   if (onlyAfter.length > 0) {
     deltasEl.appendChild(
       el(doc, "p", { class: "small-note delta-positive" }, [
-        `Sections present only in After: ${onlyAfter.join(", ")}`,
+        `Sections present only in File B: ${onlyAfter.join(", ")}`,
       ]),
     );
   }

@@ -142,7 +142,7 @@ the tray under its own row rather than the signing certificate's name.
 
 ## Users
 
-- The Dock app's kit, `page_app_kit`: its Swift package, `page_app_kit/app`, depends on
+- ResumeXray's app kit, `page_app_kit`: its Swift package, `page_app_kit/app`, depends on
   this kit's Swift package for its process runner and views.
 - Every other package that depends on the kit's Swift half. Those above are only the first
   ones; `git grep -l 'menubar_kit/swift' -- '*Package.swift'` lists them all.
@@ -266,6 +266,12 @@ Pure types, tested to 100% region coverage by `swift_gate`:
   filtering for parent-directory file watches so writes to sibling files (`status.json`,
   `tray.json`) never trigger spurious reloads while changes or disappearance of the displayed
   HTML file yield `.reload` or `.becameMissing`.
+- `NotificationsPermissionFile`, `AlertNotice`, and `AlertURL`: pure native-notification
+  handoff types. `NotificationsPermissionFile` names `app-notifications.json` (derived in a
+  state directory or beside a state file) and encodes `{"allowed": <bool>}\n`. `AlertNotice`
+  names `alert-notice.json` and parses JSON payloads up to `maxBytes` (16 KiB) with non-empty
+  `id`, `title`, and `message`. `AlertURL` strictly matches `<scheme>://alert` (or with a
+  trailing slash) case-insensitively with no user, port, query, fragment, or extra path.
 
 ### MenubarKitViews
 
@@ -403,6 +409,15 @@ only draw (`[tool.swift_gate] exclude`):
   may fire up to `toleranceShare` (a tenth) of its period late, so the system can batch
   wakeups; a one-shot timer fires with no slack, since it times something a person waits
   on. `tolerance(forInterval:repeats:)` is that rule, checked by the smoke target.
+- `AlertNoticeReader`, `NotificationsPermissionWriter`, and `MenubarNotifier`: native macOS
+  notification delivery over `UNUserNotificationCenter`. `AlertNoticeReader` reads a regular,
+  user-owned `alert-notice.json` with `O_RDONLY | O_NOFOLLOW` under a byte cap;
+  `NotificationsPermissionWriter` writes `app-notifications.json` atomically with mode `0600`
+  (creating a missing parent directory `0700`). `MenubarNotifier(bundleID:)` requests
+  `[.alert, .sound]` authorization on `start()`, syncs `app-notifications.json`, deduplicates
+  and posts notices via `postLatestNotice()` (firing `onPosted` after delivery for one-shot
+  notifier apps), presents banners while active, and routes clicks to `onOpen`. Skips
+  `UNUserNotificationCenter.current()` when running outside an app bundle.
 - `menuBarWindow(width:)`, and `menuBarWindow()` at `MenuStack.width`: sets `closeMenu` to
   close the menu's own window, fits that window to the content's height, keeping its top
   edge, and scrolls a menu taller than its screen.

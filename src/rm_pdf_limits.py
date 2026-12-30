@@ -5,12 +5,11 @@ Why this exists, and why the PDF side needed it
 The DOCX half of `rm_ingest` has been guarded since day one -- `guard_zip`,
 `MAX_ZIP_RATIO`, `MAX_ZIP_BYTES` -- because a DOCX is a zip of XML and an
 entity-expansion guard is cheap. The PDF half had no equivalent at all, while
-`rm_ats_pipeline.build_ats_report` parses the same file FOUR times per run
-(ingest, then layout-aware geometry, then a layout-analysis-OFF re-read that
-`rm_traps.reading_order_similarity` compares the first against, then a second
-engine's read that `rm_trap_engines` compares the ingest text against). Each of
-those is deliberate and documented; together they are a 4x CPU multiplier on an
-input nobody has bounded.
+`rm_ats_pipeline.build_ats_report` opens the same PDF across multiple focused
+passes (layout-aware ingest, layout-analysis-OFF content-stream read, secondary
+`pypdf` extraction, structure tags, interactive form fields, and metadata). Each
+pass is deliberate and documented; together they multiply CPU cost on an
+unbounded input.
 
 An unbounded parse is a hang with no error, which is the worst outcome for a
 tool a stranger tries once -- and it stays the worst outcome in the browser
@@ -47,13 +46,15 @@ for the hostile one the cap exists to refuse.
 
 from __future__ import annotations
 
-import errno
-import stat
+import io
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from pdfminer.pdftypes import PDFObjRef
+
+from .rm_ingest_format import open_regular_binary
 
 #: ~25 MB. The largest committed résumé fixture is a few kilobytes and a
 #: heavily-illustrated real résumé runs to single-digit megabytes, so this
@@ -65,9 +66,12 @@ MAX_PDF_BYTES = 25_000_000
 MAX_PDF_PAGES = 50
 
 #: Seconds, per parse. A whole `ats` report over a real résumé takes well
-#: under a second including all four parses, so a parse still running after
+#: under a second across all PDF passes, so a parse still running after
 #: twenty is not slow, it is stuck.
 PDF_PARSE_TIMEOUT_S = 20.0
+
+#: Maximum indirect-object dereference hops permitted in `safe_resolve1`.
+MAX_INDIRECT_HOPS = 64
 
 
 class PdfLimitExceeded(Exception):
@@ -112,33 +116,52 @@ def resolve_limits(limits: PdfLimits | None) -> PdfLimits:
     return limits
 
 
-def guard_pdf_size(path: Path, limits: PdfLimits) -> None:
-    """Raise `PdfLimitExceeded` if `path` is larger than the byte cap.
-
-    Checked from the directory entry, before the file is opened or a single
-    byte is parsed, so the guard costs the same regardless of how large the
-    input claims to be -- the same posture as `rm_ingest.guard_zip` reading the
-    central directory rather than decompressing anything. Refuses non-regular
-    files (such as FIFOs) before any parser opens them.
-    """
-    st = path.stat()
-    if not stat.S_ISREG(st.st_mode):
-        raise OSError(errno.EINVAL, "not a regular file", str(path))
-    size = st.st_size
+def open_guarded_pdf(path: Path, limits: PdfLimits) -> BinaryIO:
+    """Open *path* non-blockingly as a regular file, enforcing `limits.max_bytes` via `fstat`."""
+    stream, size = open_regular_binary(path)
     if size > limits.max_bytes:
+        stream.close()
         raise PdfLimitExceeded(
             f"{path}: {size:,} bytes exceeds the {limits.max_bytes:,}-byte cap"
         )
+    return stream
 
 
-def safe_resolve1(obj: object) -> object:
-    """Resolve a `PDFObjRef` chain with cycle detection, raising `PdfLimitExceeded` on cycles."""
+def open_pdf_stream(
+    path: Path, limits: PdfLimits, *, data: bytes | None = None
+) -> BinaryIO:
+    """Return a `BytesIO` over *data* if supplied, else open *path* via `open_guarded_pdf`."""
+    if data is not None:
+        if len(data) > limits.max_bytes:
+            raise PdfLimitExceeded(
+                f"{path}: {len(data):,} bytes exceeds the {limits.max_bytes:,}-byte cap"
+            )
+        return io.BytesIO(data)
+    return open_guarded_pdf(path, limits)
+
+
+def guard_pdf_size(path: Path, limits: PdfLimits) -> None:
+    """Raise `PdfLimitExceeded` if `path` is larger than the byte cap.
+
+    Opens the file non-blockingly and checks `fstat` (`S_ISREG` + `st_size`)
+    so FIFOs and oversized files are refused before any parser reads bytes.
+    """
+    with open_guarded_pdf(path, limits):
+        pass
+
+
+def safe_resolve1(obj: object, *, max_hops: int = MAX_INDIRECT_HOPS) -> object:
+    """Resolve a `PDFObjRef` chain with cycle and hop-count guards."""
     seen: set[int] = set()
     current = obj
     while isinstance(current, PDFObjRef):
         if current.objid in seen:
             raise PdfLimitExceeded(
                 f"cyclic PDF indirect object reference (objid {current.objid})"
+            )
+        if len(seen) >= max_hops:
+            raise PdfLimitExceeded(
+                f"PDF indirect reference chain exceeded the {max_hops}-hop cap"
             )
         seen.add(current.objid)
         current = current.resolve()
@@ -161,6 +184,15 @@ class ParseBudget:
         self._limits = limits
         self._started = time.monotonic()
 
+    def check_deadline(self, *, context: str = "") -> None:
+        """Raise `PdfLimitExceeded` if the monotonic wall-clock budget is spent."""
+        if time.monotonic() - self._started >= self._limits.timeout_s:
+            detail = f" ({context})" if context else ""
+            raise PdfLimitExceeded(
+                f"{self._path}: parsing exceeded the "
+                f"{self._limits.timeout_s:g}-second cap{detail}"
+            )
+
     def check_page(self, index: int) -> None:
         """Raise `PdfLimitExceeded` if the page at `index` is past either bound.
 
@@ -182,8 +214,4 @@ class ParseBudget:
         # `>=`, not `>`: at exactly the deadline the budget IS spent. The byte
         # cap above uses `>` for the opposite reason -- a file of exactly
         # max_bytes is a file the documented cap admits.
-        if time.monotonic() - self._started >= self._limits.timeout_s:
-            raise PdfLimitExceeded(
-                f"{self._path}: parsing exceeded the "
-                f"{self._limits.timeout_s:g}-second cap (at page {index + 1})"
-            )
+        self.check_deadline(context=f"at page {index + 1}")

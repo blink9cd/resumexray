@@ -2,6 +2,34 @@
 
 Notable changes to this project, newest first.
 
+## 0.1.2 - 2026-12-29
+
+### Fixed
+
+- Fixed `contact_block_complete` false failures when a phone number shares a row with a date
+  range (`YYYY - YYYY`), and trimmed trailing sentence periods from `_EMAIL` matches.
+- Eliminated `stat()`-to-`open()` TOCTOU races across all PDF readers, metadata stripping,
+  and `guard_zip` by opening files non-blockingly and validating via `fstat`, and reused a
+  single guarded snapshot across the PDF pipeline and DOCX zip reads.
+- Eliminated quadratic backtracking in `_ANSI_ESCAPE` and added a hop-count cap to
+  `safe_resolve1`, cycle/node caps in PDF annotation stripping, DOCX table/text size caps,
+  and `RecursionError` handling when loading `settings.json`.
+- Fixed Markdown injection in exported `.md` reports by escaping and flattening untrusted
+  hidden text, link, and metadata values.
+- Hardened desktop staging (`is_safe_staging_dir` and `sweep_stale_staging`) against Windows
+  junctions and symlinked children, sanitized Windows-invalid characters and reserved device
+  names in suggested filenames, and rejected non-finite `NaN`/`Infinity` JSON tokens in the
+  desktop bridge.
+- Fixed CLI `--mode selfcheck` so missing or corrupt `data/rule_basis.json` reports failure
+  with exit 1 instead of aborting with exit 2, removed dead subcommand sections from
+  `data/rule_basis.json`, and reported plain-text `layout_tables` and `image_only_page` as
+  `N/A`.
+- Fixed desktop UI bridge timeouts on interactive Open/Save dialogs, preserved non-cancelable
+  in-flight tracking across `resetToWelcome`, and polished pluralization, small-number unit
+  formatting, BOM handling, and X-Ray legends.
+- Excluded `win_app/` from the standalone export manifest and cleaned up vendored export
+  edit prose.
+
 ## 0.1.1 - 2026-12-27
 
 ### Fixed

@@ -4,57 +4,16 @@ This file owns the CHECKS table -- a compact row per `AtsFinding` -- while
 `rm_report_ats.py` owns the narrative detail sections (PARSABILITY,
 TYPOGRAPHY, HIDDEN TEXT, LINKS) and the format dispatch this table plugs into.
 
-**STATUS and OBSERVED decide how much prose survives beside each row**, so
-nothing is said twice and nothing actionable is dropped:
+**STATUS and OBSERVED decide how much prose survives beside each row**:
+- `PASS` -- the row alone, regardless of `observed`.
+- Any other status, with `observed` populated -- the row plus SUGGESTION.
+- Any other status, with `observed` null (enumerative/boolean/N/A) -- the row
+  plus MESSAGE, never the suggestion.
 
-- `PASS` -- the row alone, regardless of `observed`. `multi_column
-  1 column  == 1 column  PASS` already says everything; `finding.message`
-  ("Text uses a single column.") is pure restatement of what the row's own
-  OBSERVED/TEST/STATUS already say.
-- Any other status, with `observed` populated (a MEASURED check) -- the
-  row, then the SUGGESTION. The suggestion is the one thing a table row
-  cannot carry and the reason a detail line exists at all;
-  `finding.message` on a measured violation is *itself* mostly a
-  restatement of OBSERVED/TEST ("The top margin measures 0.87in, below the
-  1.00in convention." vs. the row's own `0.87in  >= 1.00in  WARN`), so it
-  is dropped here too.
-- Any other status, with `observed` null (an ENUMERATIVE or boolean check,
-  measuring nothing) -- the row, then the MESSAGE, never the suggestion.
-  Corrected from the original rule, which special-cased `N/A` alone and
-  missed the general case: `unrecognized_headings` is a `WARN` with no
-  measurement (its row is `--  --  WARN`), and its message is the ONLY
-  place the actual offending heading names appear -- the suggestion is
-  generic advice that says nothing about which headings a resume actually
-  used. `N/A` rows happen to fall in this same bucket today (every
-  `_not_measured` construction site leaves `observed` unset), so this is a
-  generalization of the original rule, not a second one beside it: when the
-  row carries no measurement, the message is the row's entire content, and
-  there is nothing to suggest for a check that could not run at all.
-
-This collapsing is a HUMAN-rendering concern only (`_detail`'s own
-docstring): `render_json` keeps every field on every finding regardless of
-status, verbatim, because a machine consumer wants the message and
-suggestion present and uniform, not collapsed by a rule meant for a human
-reader scanning a table.
-
-**`AtsFinding.page` is rendered as a `[pN]` suffix on the CHECK column**
-(`_check_row`'s own docstring) rather than a fifth table column: `page` is
-non-null only where a finding was actually attributed to ONE page -- the
-per-page traps, and the measured geometry checks that report which page
-carried the extreme -- and null for every document-level check, so a
-dedicated column would render `--` on most rows of most reports. The NOTES
-column is not a counter-example: it carries prose for every non-`PASS` row.
-
-Deliberately no list of which checks populate it. An earlier version of
-this paragraph named three, and margin attribution plus the trailing-page
-check made that false without touching this file -- the sentence stayed
-grammatical and every name in it still resolved, which is exactly how this
-class of prose goes stale unnoticed. The rule above
-is stable; the roster is not, and it is one `grep` away.
-
-`NOT_APPLICABLE_TAG` is OWNED here, not in `rm_report_ats.py`: that module
-imports the CHECKS-table functions FROM here, so a reverse import would be
-a cycle and break the acyclic import graph.
+This collapsing is a human-rendering concern only: `render_json` keeps every
+field verbatim. `AtsFinding.page` renders as a `[pN]` suffix on the CHECK
+column when set. `NOT_APPLICABLE_TAG` is owned here to keep the import graph
+acyclic.
 """
 
 from __future__ import annotations
@@ -73,12 +32,12 @@ _ANSI_ESCAPE = re.compile(
     r"\x1b(?:"
     r"\[[0-?]*[ -/]*[@-~]"
     r"|\][^\x07\x1b\x9c\n]*(?:\x07|\x1b\\|\x9c|(?=\n)|$)"
-    r"|[PX^_][^\n]*?(?:\x1b\\|\x9c|(?=\n)|$)"
+    r"|[PX^_][^\x1b\x9c\n]*(?:\x1b\\|\x9c|(?=\n)|$)"
     r"|[@-Z\\^_]"
     r")"
     r"|\x9b[0-?]*[ -/]*[@-~]"
     r"|\x9d[^\x07\x1b\x9c\n]*(?:\x07|\x1b\\|\x9c|(?=\n)|$)"
-    r"|[\x90\x98\x9e\x9f][^\n]*?(?:\x1b\\|\x9c|(?=\n)|$)"
+    r"|[\x90\x98\x9e\x9f][^\x1b\x9c\n]*(?:\x1b\\|\x9c|(?=\n)|$)"
 )
 _UNSAFE_CONTROLS = re.compile(
     r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]"
@@ -107,6 +66,37 @@ NOT_APPLICABLE_TAG = "N/A"
 _PASS_STATUS = "PASS"
 
 
+#: Severity sort order for measurable checks: actual problems surface first.
+_STATUS_ORDER: dict[str, int] = {
+    "FAIL": 0,
+    "WARN": 1,
+    "INFO": 2,
+    _PASS_STATUS: 3,
+    NOT_APPLICABLE_TAG: 4,
+}
+
+
+def _sort_by_severity(findings: Sequence[AtsFinding]) -> list[AtsFinding]:
+    """Return *findings* sorted by severity (`FAIL` -> `WARN` -> `INFO` -> `PASS` -> `N/A`)."""
+    return sorted(findings, key=lambda finding: _STATUS_ORDER[status_label(finding)])
+
+
+def escape_markdown_cell(text: str) -> str:
+    """Sanitize controls, escape backslashes/pipes, and flatten newlines for Markdown tables."""
+    clean = sanitize_terminal_text(text)
+    escaped = clean.replace("\\", r"\\").replace("|", r"\|")
+    return " ".join(escaped.splitlines())
+
+
+_MD_INLINE_SPECIAL = re.compile(r"([\\`\[\]<>|])")
+
+
+def escape_markdown_inline(text: str) -> str:
+    """Sanitize controls, flatten newlines, and escape Markdown inline syntax."""
+    clean = " ".join(sanitize_terminal_text(text).splitlines())
+    return _MD_INLINE_SPECIAL.sub(r"\\\1", clean)
+
+
 def status_label(finding: AtsFinding) -> str:
     """The finding's plain-English verdict: `PASS`, `INFO`, `WARN`, `FAIL`, or `N/A`.
 
@@ -123,9 +113,25 @@ def status_label(finding: AtsFinding) -> str:
 
 
 #: `AtsFinding.unit` values rendered GLUED to the number with this many
-#: decimal places (`"11.0pt"`, `"0.50in"`); every other non-`None` unit
-#: renders as `"{value:g} {unit}"` (`"1 column"`) -- see `_format_measurement`.
+#: decimal places (`"11.0pt"`, `"0.50in"`); spaced decimal units (`"MB"`)
+#: render as `"{value:.2f} MB"` so small sizes never use scientific notation.
 _GLUED_UNIT_DECIMALS: dict[str, int] = {"pt": 1, "in": 2, "%": 1}
+_SPACED_UNIT_DECIMALS: dict[str, int] = {"MB": 2}
+_UNIT_PLURALS: dict[str, tuple[str, str]] = {
+    "column": ("column", "columns"),
+    "path": ("path", "paths"),
+    "token": ("token", "tokens"),
+    "box": ("box", "boxes"),
+    "field": ("field", "fields"),
+    "fields": ("field", "fields"),
+    "page": ("page", "pages"),
+    "item": ("item", "items"),
+    "char": ("char", "chars"),
+    "run": ("run", "runs"),
+    "runs": ("run", "runs"),
+    "changes": ("change", "changes"),
+    "comments": ("comment", "comments"),
+}
 
 
 def _format_measurement(value: float | None, unit: str | None) -> str:
@@ -145,7 +151,11 @@ def _format_measurement(value: float | None, unit: str | None) -> str:
         return f"{value:g}"
     if unit in _GLUED_UNIT_DECIMALS:
         return f"{value:.{_GLUED_UNIT_DECIMALS[unit]}f}{unit}"
-    return f"{value:g} {unit}"
+    if unit in _SPACED_UNIT_DECIMALS:
+        return f"{value:.{_SPACED_UNIT_DECIMALS[unit]}f} {unit}"
+    forms = _UNIT_PLURALS.get(unit)
+    label = (forms[0] if value == 1 else forms[1]) if forms is not None else unit
+    return f"{value:g} {label}"
 
 
 class _CheckRow(NamedTuple):
@@ -286,7 +296,7 @@ def _basis_kind_label(finding: AtsFinding) -> str:
     return "--" if finding.basis_kind is None else finding.basis_kind.value
 
 
-def _note_text(finding: AtsFinding) -> str:
+def note_text(finding: AtsFinding) -> str:
     """The finding's NOTES cell: its surviving prose, or empty for a clean PASS.
 
     `_detail` owns WHICH field survives (see its docstring); this only marks
@@ -316,30 +326,16 @@ def _wrapped_rows(cells: Sequence[str], widths: Sequence[int]) -> list[str]:
 
 
 def checks_text(findings: Sequence[AtsFinding], *, title: str = "CHECKS") -> list[str]:
-    """The merged CHECKS table as a fully ruled grid, one block per check.
-
-    Five columns: the four measurement columns plus NOTES, which carries the
-    prose `_detail` selects. Nothing spans the grid -- a long note wraps
-    inside its own cell -- so every line is a genuine table row, and a
-    horizontal rule between checks is what separates one block from the next.
-
-    Only NOTES is capped (`_MAX_NOTES_WIDTH`); the other four take their
-    natural widths, so a single long sentence can never set the table's
-    width. No line carries trailing whitespace, since every one ends in a
-    border character.
-
-    `title` is the section heading the grid sits under: the CHECKS table by
-    default, and the METADATA AND RESIDUE section's own when
-    `rm_report_ats_sections` renders that table through this same builder.
-    """
+    """Render severity-sorted findings as a fully ruled plain-text grid."""
     if not findings:
         return [title, "  No checks."]
-    notes = [sanitize_terminal_text(_note_text(finding)) for finding in findings]
-    kinds = [_basis_kind_label(finding) for finding in findings]
+    ordered = _sort_by_severity(findings)
+    notes = [sanitize_terminal_text(note_text(finding)) for finding in ordered]
+    kinds = [_basis_kind_label(finding) for finding in ordered]
     header = (*_CHECKS_HEADER, _BASIS_HEADING, _NOTES_HEADING)
     rows = [
         (*(sanitize_terminal_text(cell) for cell in row), kind, note)
-        for row, kind, note in zip(_checks_table_rows(findings), kinds, notes)
+        for row, kind, note in zip(_checks_table_rows(ordered), kinds, notes)
     ]
 
     widths = [
@@ -382,30 +378,77 @@ def _basis_text(finding: AtsFinding) -> str | None:
     return f"Basis ({finding.basis_kind.value}): {finding.basis_note}"
 
 
-def checks_markdown(findings: Sequence[AtsFinding]) -> list[str]:
-    """The merged CHECKS table as a Markdown bullet list, one item per check.
+def _markdown_status_cell(status: str) -> str:
+    """Emphasize violation statuses (`FAIL`/`WARN`/`INFO`) in Markdown tables."""
+    return f"**{status}**" if status in ("FAIL", "WARN", "INFO") else status
 
-    A bullet list rather than a GFM pipe table: a pipe table's own syntax
-    requires every row to be exactly one line, with no other content
-    between rows, so a WARN/FAIL/N/A row's extra detail line has nowhere
-    lawful to go inside one. A bullet list carries a nested sub-bullet for
-    that line natively, in any Markdown renderer -- including a plain-text
-    one that never renders the markup at all.
-    """
+
+def _issues_table_lines(findings: Sequence[AtsFinding]) -> list[str]:
+    """Render *findings* as a 5-column Markdown table (`Check|Status|Observed|Target|Notes`)."""
+    lines = [
+        "| Check | Status | Observed | Target | Notes |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for finding, row in zip(findings, _checks_table_rows(findings)):
+        check = escape_markdown_cell(row.check_id)
+        status = _markdown_status_cell(row.status)
+        observed = escape_markdown_cell(row.observed)
+        target = escape_markdown_cell(row.test)
+        notes = escape_markdown_cell(note_text(finding))
+        lines.append(f"| `{check}` | {status} | {observed} | {target} | {notes} |")
+    return lines
+
+
+def _passing_table_lines(findings: Sequence[AtsFinding]) -> list[str]:
+    """Render passing checks as a compact 3-column Markdown table."""
+    lines = [
+        "| Check | Observed | Target |",
+        "| --- | --- | --- |",
+    ]
+    for row in _checks_table_rows(findings):
+        check = escape_markdown_cell(row.check_id)
+        observed = escape_markdown_cell(row.observed)
+        target = escape_markdown_cell(row.test)
+        lines.append(f"| `{check}` | {observed} | {target} |")
+    return lines
+
+
+def _na_table_lines(findings: Sequence[AtsFinding]) -> list[str]:
+    """Render measurable `N/A` / disabled checks as a compact 3-column Markdown table."""
+    lines = [
+        "| Check | Status | Notes |",
+        "| --- | --- | --- |",
+    ]
+    for finding, row in zip(findings, _checks_table_rows(findings)):
+        check = escape_markdown_cell(row.check_id)
+        notes = escape_markdown_cell(note_text(finding))
+        lines.append(f"| `{check}` | {row.status} | {notes} |")
+    return lines
+
+
+def checks_markdown_table(findings: Sequence[AtsFinding]) -> list[str]:
+    """Render *findings* as one severity-sorted Markdown table, or `No checks.`."""
     if not findings:
         return ["No checks."]
-    lines: list[str] = []
-    for finding, row in zip(findings, _checks_table_rows(findings)):
-        lines.append(
-            f"- `{row.check_id}` -- observed {row.observed}, test {row.test}: "
-            f"**{row.status}**"
-        )
-        detail = _detail(finding)
-        if detail is not None:
-            lines.append(f"  - {_detail_plain_text(detail)}")
-        basis = _basis_text(finding)
-        if basis is not None:
-            lines.append(f"  - _{basis}_")
+    return _issues_table_lines(_sort_by_severity(findings))
+
+
+def checks_markdown(findings: Sequence[AtsFinding]) -> list[str]:
+    """Render checks as executive, severity-sorted Markdown tables by outcome."""
+    ordered = _sort_by_severity(findings)
+    issues = [f for f in ordered if status_label(f) in ("FAIL", "WARN", "INFO")]
+    passing = [f for f in ordered if status_label(f) == _PASS_STATUS]
+    not_applicable = [f for f in ordered if status_label(f) == NOT_APPLICABLE_TAG]
+
+    lines = ["## Issues Found", ""]
+    if issues:
+        lines.extend(_issues_table_lines(issues))
+    else:
+        lines.append("No issues found.")
+    if passing:
+        lines.extend(["", "## Passing Checks", "", *_passing_table_lines(passing)])
+    if not_applicable:
+        lines.extend(["", "## Not Applicable", "", *_na_table_lines(not_applicable)])
     return lines
 
 

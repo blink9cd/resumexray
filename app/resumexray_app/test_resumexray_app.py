@@ -378,6 +378,40 @@ class BridgeCliTest(unittest.TestCase):
                 )
             self.assertTrue(json.loads(buf_ok.getvalue())["ok"])
 
+    def test_load_sample_named_and_compare_variants(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            settings_path = Path(tmp) / "settings.json"
+            clean_reply = rma_actions.dispatch_action(
+                "load-sample",
+                {"sample": "clean_single.pdf"},
+                settings_path=settings_path,
+            )
+            self.assertTrue(clean_reply["ok"])
+            clean_data = clean_reply["data"]
+            assert isinstance(clean_data, dict)
+            self.assertEqual(clean_data["display_name"], "clean_single.pdf")
+
+            diff_reply = rma_actions.dispatch_action(
+                "load-sample",
+                {"sample": "compare_docx_vs_pdf"},
+                settings_path=settings_path,
+            )
+            self.assertTrue(diff_reply["ok"])
+            diff_data = diff_reply["data"]
+            assert isinstance(diff_data, dict)
+            self.assertEqual(diff_data["mode"], "diff")
+            self.assertIn("draft_resume.docx", str(diff_data["before_path"]))
+            self.assertIn("clean_single.pdf", str(diff_data["after_path"]))
+            self.assertIn("diff", diff_data)
+
+            bad_reply = rma_actions.dispatch_action(
+                "load-sample",
+                {"sample": "../etc/passwd"},
+                settings_path=settings_path,
+            )
+            self.assertFalse(bad_reply["ok"])
+            self.assertEqual(bad_reply["code"], "bad_request")
+
 
 def load_tests(
     loader: unittest.TestLoader,

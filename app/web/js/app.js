@@ -5,11 +5,16 @@
  */
 
 import { createActionHandlers } from "./app_actions.js";
+import { wireHostEvents } from "./app_events.js";
 import {
+  applyComparePayload,
+  applyLoadedPayload,
   dismissBannerMessage,
   focusInspectTarget,
   ignoreRejection,
   renderWelcomeDropzone,
+  resetComparePreviewState,
+  resetWorkspaceState,
   selectWorkspaceTab,
   showBannerMessage,
   updateActionAvailability,
@@ -20,9 +25,13 @@ import { createAppBridge } from "./bridge.js";
 import { renderCompareView } from "./compare_view.js";
 import { renderDetailsView } from "./details_view.js";
 import { renderFindingsTab, renderSidebar } from "./findings.js";
+import {
+  createComparePreviewController,
+  createOriginalController,
+} from "./original_view.js";
 import { renderParserView } from "./parser_view.js";
 import { DEFAULT_SETTINGS, renderSettingsPanel } from "./settings_view.js";
-import { createInitialState, fileBasename } from "./state.js";
+import { createInitialState } from "./state.js";
 
 const ACCEPTED_EXTENSIONS = [".pdf", ".docx", ".txt"];
 
@@ -38,6 +47,7 @@ export function initApp(win, bridge) {
   const byId = (id) => /** @type {HTMLElement} */ (doc.getElementById(id));
 
   let requestSeq = 0;
+  let activeToken = 0;
   let inFlight = false;
   let activeCancelable = false;
   /** @type {Promise<unknown> | null} */
@@ -51,7 +61,9 @@ export function initApp(win, bridge) {
     showBannerMessage(doc, message, kind);
   const dismissBanner = () => dismissBannerMessage(doc);
   const updateSubtitle = () => updateActiveSubtitle(doc, state);
-  const syncActions = () => updateActionAvailability(doc, state, inFlight);
+  const isExclusiveBusy = () => inFlight && !activeCancelable;
+  const syncActions = () =>
+    updateActionAvailability(doc, state, inFlight, isExclusiveBusy());
 
   /** @param {boolean} cancelable */
   function beginRequest(cancelable) {
@@ -60,6 +72,7 @@ export function initApp(win, bridge) {
       ignoreRejection(bridge.cancel());
     }
     requestSeq += 1;
+    activeToken = requestSeq;
     inFlight = true;
     activeCancelable = cancelable;
     doc.body.dataset.busy = "true";
@@ -69,11 +82,12 @@ export function initApp(win, bridge) {
 
   /** @param {number} token */
   function endRequest(token) {
-    if (token !== requestSeq) {
+    if (token !== activeToken) {
       return;
     }
     inFlight = false;
     activeCancelable = false;
+    activeToken = 0;
     delete doc.body.dataset.busy;
     syncActions();
   }
@@ -86,7 +100,7 @@ export function initApp(win, bridge) {
    * @param {boolean} cancelable
    */
   async function runRequest(invoke, fallbackError, onSuccess, cancelable) {
-    if (!cancelable && (inFlight || activePromise)) {
+    if (isExclusiveBusy() || (!cancelable && (inFlight || activePromise))) {
       showBanner(
         "Another operation is already in progress; try again in a moment.",
         "warn",
@@ -134,7 +148,6 @@ export function initApp(win, bridge) {
    */
   const runCancelable = (invoke, fallbackError, onSuccess) =>
     runRequest(invoke, fallbackError, (reply) => onSuccess(reply.data), true);
-
   /**
    * @param {() => Promise<any>} invoke
    * @param {string} fallbackError
@@ -142,44 +155,62 @@ export function initApp(win, bridge) {
    */
   const runExclusive = (invoke, fallbackError, onSuccess) =>
     runRequest(invoke, fallbackError, onSuccess, false);
-
+  const original = createOriginalController({ doc, state, bridge });
+  const comparePreview = createComparePreviewController({
+    doc,
+    state,
+    bridge,
+    renderCompare: renderCompareView,
+  });
   /**
-   * @param {"findings" | "parser" | "details"} tab
+   * @param {"findings" | "original" | "parser" | "details"} tab
    * @param {boolean} [moveFocus]
    */
   function selectTab(tab, moveFocus = false) {
     selectWorkspaceTab(doc, state, tab, moveFocus);
+    original.maybeLoad();
   }
 
   function renderWorkspace() {
     const isCompare = state.mode === "compare";
-    byId("single-workspace").hidden = isCompare;
+    const singleEl = byId("single-workspace");
+    singleEl.hidden = isCompare;
     byId("compare-workspace").hidden = !isCompare;
-    byId("btn-compare").setAttribute("aria-pressed", String(isCompare));
     updateSubtitle();
     syncActions();
 
     if (isCompare) {
-      renderCompareView(doc, {
-        beforePath: state.compareBeforePath,
-        afterPath: state.compareAfterPath,
-        diff: state.diffReport,
-      });
+      comparePreview.render();
+      comparePreview.maybeLoad();
       return;
     }
 
-    if (!state.report) {
+    const report = state.report;
+    const isWelcome = !report;
+    singleEl.classList.toggle("is-welcome", isWelcome);
+    byId("workspace-sidebar").hidden = isWelcome;
+    byId("workspace-tab-bar").hidden = isWelcome;
+    if (!report) {
       return;
     }
 
-    renderSidebar(doc, state.report, {
+    renderSidebar(doc, report, {
       familyFilter: state.familyFilter,
+      severityFilter: state.severityFilter,
       onSelectFamily(familyId) {
         state.familyFilter = familyId;
+        selectTab("findings");
+        renderWorkspace();
+      },
+      onSelectVerdict(severity) {
+        state.familyFilter = "all";
+        state.severityFilter =
+          state.severityFilter === severity ? "all" : severity;
+        selectTab("findings");
         renderWorkspace();
       },
     });
-    renderFindingsTab(doc, state.report, {
+    renderFindingsTab(doc, report, {
       familyFilter: state.familyFilter,
       severityFilter: state.severityFilter,
       onSelectSeverity(severity) {
@@ -199,7 +230,7 @@ export function initApp(win, bridge) {
         void actions.handleStripMetadata();
       },
     });
-    renderParserView(doc, state.report, {
+    renderParserView(doc, report, {
       engine: state.parserEngine,
       highlightHidden: state.highlightHiddenText,
       onSelectEngine(engine) {
@@ -207,42 +238,28 @@ export function initApp(win, bridge) {
         renderWorkspace();
       },
     });
-    renderDetailsView(doc, state.report, {
+    renderDetailsView(doc, report, {
       onStripMetadata() {
         void actions.handleStripMetadata();
       },
     });
+    original.render();
+    original.maybeLoad();
     syncActions();
-  }
-
-  /**
-   * Apply a loaded single-file report and optional settings warning.
-   * @param {string} path
-   * @param {Record<string, any>} data
-   */
-  function applyLoadedReport(path, data) {
-    state.mode = "single";
-    state.activeFile = path;
-    state.report = data.report;
-    state.familyFilter = "all";
-    state.severityFilter = "all";
-    state.parserEngine = "primary";
-    state.highlightHiddenText = false;
-    if (data.settings_warning) {
-      showBanner(data.settings_warning, "warn");
-    } else {
-      dismissBanner();
-    }
-    renderWorkspace();
   }
 
   /** @param {string} path */
   async function runCheck(path) {
+    original.invalidate();
+    comparePreview.invalidate();
     await runCancelable(
       () => bridge.check(path),
       "Unable to inspect file.",
       (data) => {
-        applyLoadedReport(path, data);
+        original.invalidate();
+        comparePreview.invalidate();
+        applyLoadedPayload(doc, state, path, data);
+        renderWorkspace();
         if (typeof bridge.openRecent === "function") {
           ignoreRejection(bridge.openRecent(path));
         }
@@ -250,17 +267,26 @@ export function initApp(win, bridge) {
     );
   }
 
-  async function handleLoadSample() {
+  /** @param {string} [sample] */
+  async function handleLoadSample(sample) {
+    original.invalidate();
+    comparePreview.invalidate();
     await runCancelable(
-      () => bridge.loadSample(),
+      () => bridge.loadSample(sample),
       "Unable to load sample resume.",
       (data) => {
-        applyLoadedReport(data.path, data);
+        original.invalidate();
+        comparePreview.invalidate();
+        applyLoadedPayload(doc, state, data.path ?? "", data);
+        renderWorkspace();
       },
     );
   }
 
   async function runDiffIfReady() {
+    original.invalidate();
+    comparePreview.invalidate();
+    resetComparePreviewState(state);
     renderWorkspace();
     if (!state.compareBeforePath || !state.compareAfterPath) {
       return;
@@ -271,7 +297,7 @@ export function initApp(win, bridge) {
       () => bridge.diff(before, after),
       "Unable to compare files.",
       (data) => {
-        state.diffReport = data.diff;
+        applyComparePayload(state, data);
         if (data.settings_warning) {
           showBanner(data.settings_warning, "warn");
         }
@@ -301,43 +327,57 @@ export function initApp(win, bridge) {
       return null;
     }
   }
-
   const openFromPicker = async () => {
     const picked = await pickResumeFile();
     if (picked) {
       await runCheck(picked);
     }
   };
+  const pickCompareSide = async (key) => {
+    if (isExclusiveBusy()) {
+      showBanner(
+        "Another operation is already in progress; try again in a moment.",
+        "warn",
+      );
+      return;
+    }
+    const picked = await pickResumeFile();
+    if (!picked || isExclusiveBusy()) {
+      return;
+    }
+    state[key] = picked;
+    state.diffReport = null;
+    await runDiffIfReady();
+  };
+  const enterCompareMode = () => {
+    state.mode = "compare";
+    renderWorkspace();
+  };
+  const renderWelcome = () =>
+    renderWelcomeDropzone(doc, {
+      onOpen: openFromPicker,
+      onCompare: enterCompareMode,
+      onLoadSample: (sample) => void handleLoadSample(sample),
+    });
 
   function resetToWelcome() {
     if (state.settingsOpen && !isSettingsWindow) {
       actions.closeSettingsModal();
     }
+    requestSeq += 1;
+    original.invalidate();
+    comparePreview.invalidate();
     if (inFlight && activeCancelable && typeof bridge.cancel === "function") {
       ignoreRejection(bridge.cancel());
+      inFlight = false;
+      activeCancelable = false;
+      activeToken = 0;
+      delete doc.body.dataset.busy;
     }
-    requestSeq += 1;
-    inFlight = false;
-    activeCancelable = false;
-    delete doc.body.dataset.busy;
-    state.mode = "single";
-    state.activeFile = null;
-    state.report = null;
-    state.familyFilter = "all";
-    state.severityFilter = "all";
-    state.parserEngine = "primary";
-    state.highlightHiddenText = false;
-    state.compareBeforePath = null;
-    state.compareAfterPath = null;
-    state.diffReport = null;
+    resetWorkspaceState(state);
     dismissBanner();
     selectTab("findings");
-    renderWelcomeDropzone(doc, {
-      onOpen: openFromPicker,
-      onLoadSample: () => {
-        void handleLoadSample();
-      },
-    });
+    renderWelcome();
     renderWorkspace();
   }
 
@@ -351,29 +391,46 @@ export function initApp(win, bridge) {
     runExclusive,
   });
 
-  byId("btn-open").addEventListener("click", openFromPicker);
-  byId("btn-empty-open").addEventListener("click", openFromPicker);
-  byId("btn-try-sample").addEventListener("click", () => {
-    void handleLoadSample();
+  const on = (id, fn) => byId(id).addEventListener("click", fn);
+  on("btn-home-brand", resetToWelcome);
+  on("btn-home", resetToWelcome);
+  on("btn-swap-compare", () => {
+    if (isExclusiveBusy()) {
+      showBanner(
+        "Another operation is already in progress; try again in a moment.",
+        "warn",
+      );
+      return;
+    }
+    [state.compareBeforePath, state.compareAfterPath] = [
+      state.compareAfterPath,
+      state.compareBeforePath,
+    ];
+    state.diffReport = null;
+    void runDiffIfReady();
   });
-  byId("btn-copy-text").addEventListener("click", () => {
-    void actions.handleCopyText();
+  const setCompareTab = (tab, moveFocus = false) => {
+    state.compareTab = tab;
+    comparePreview.render();
+    comparePreview.maybeLoad();
+    if (moveFocus) {
+      byId(
+        tab === "preview" ? "tab-compare-preview" : "tab-compare-diff",
+      ).focus();
+    }
+  };
+  on("tab-compare-diff", () => setCompareTab("diff"));
+  on("tab-compare-preview", () => setCompareTab("preview"));
+  on("btn-toggle-compare-xray", () => {
+    state.showCompareXray = !state.showCompareXray;
+    comparePreview.render();
   });
-  byId("btn-compare").addEventListener("click", () => {
-    state.mode = state.mode === "compare" ? "single" : "compare";
-    renderWorkspace();
-  });
-  byId("btn-export").addEventListener("click", () => {
-    void actions.handleExport();
-  });
-  byId("btn-settings").addEventListener("click", () => {
-    void actions.openSettingsEntry();
-  });
-  byId("btn-settings-close").addEventListener(
-    "click",
-    actions.closeSettingsModal,
-  );
-  byId("btn-settings-reset").addEventListener("click", () => {
+  on("btn-copy-text", () => void actions.handleCopyText());
+  on("btn-export", () => void actions.handleExport());
+  on("btn-settings", () => void actions.openSettingsEntry());
+  on("btn-settings-close", actions.closeSettingsModal);
+  on("btn-settings-retry", () => void actions.openSettings());
+  on("btn-settings-reset", () => {
     renderSettingsPanel(doc, {
       settings: DEFAULT_SETTINGS,
       configurableChecks: state.configurableChecks,
@@ -390,83 +447,27 @@ export function initApp(win, bridge) {
   doc.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && state.settingsOpen && !isSettingsWindow) {
       actions.closeSettingsModal();
+    } else {
+      actions.handleModalKeydown(event);
     }
   });
-  byId("banner-dismiss").addEventListener("click", dismissBanner);
-  byId("tab-findings").addEventListener("click", () => selectTab("findings"));
-  byId("tab-parser").addEventListener("click", () => selectTab("parser"));
-  byId("tab-details").addEventListener("click", () => selectTab("details"));
-  wireTabBarKeyboard(doc, state, selectTab);
+  on("banner-dismiss", dismissBanner);
+  wireTabBarKeyboard(doc, state, selectTab, setCompareTab);
+  on("btn-pick-before", () => void pickCompareSide("compareBeforePath"));
+  on("btn-pick-after", () => void pickCompareSide("compareAfterPath"));
 
-  byId("btn-pick-before").addEventListener("click", async () => {
-    const picked = await pickResumeFile();
-    if (picked) {
-      state.compareBeforePath = picked;
-      state.diffReport = null;
-      await runDiffIfReady();
-    }
-  });
-  byId("btn-pick-after").addEventListener("click", async () => {
-    const picked = await pickResumeFile();
-    if (picked) {
-      state.compareAfterPath = picked;
-      state.diffReport = null;
-      await runDiffIfReady();
-    }
-  });
-
-  bridge.onEvent((event) => {
-    if (event.event === "window-sync") {
-      if (!isSettingsWindow && event.state?.kind === "settings-saved") {
-        void refreshActiveView();
-      }
-      return;
-    }
-    if (event.type === "dropRejected") {
-      const name = fileBasename(String(event.path ?? ""));
-      const reason = String(event.reason ?? "unsupported file");
-      showBanner(`Could not open ${name}: ${reason}.`, "error");
-      return;
-    }
-    if (event.type === "fileDropped") {
-      const paths = event.paths;
-      if (!Array.isArray(paths) || paths.length === 0) {
-        return;
-      }
-      if (event.source !== "recent" && state.mode === "compare") {
-        if (paths.length >= 2) {
-          state.compareBeforePath = paths[0];
-          state.compareAfterPath = paths[1];
-        } else if (!state.compareBeforePath) {
-          state.compareBeforePath = paths[0];
-        } else {
-          state.compareAfterPath = paths[0];
-        }
-        state.diffReport = null;
-        void runDiffIfReady();
-      } else {
-        void runCheck(paths[0]);
-      }
-      return;
-    }
-    if (event.event === "recent-missing") {
-      showBanner(
-        `Recent file not found: ${fileBasename(String(event.path ?? ""))}.`,
-        "warn",
-      );
-      return;
-    }
-    if (event.event === "menu") {
-      if (event.item === "settings") {
-        void actions.openSettings();
-      } else if (event.item === "open" || event.item === "new") {
-        void openFromPicker();
-      } else if (event.item === "close") {
-        resetToWelcome();
-      } else if (event.item === "doctor") {
-        void actions.handleDoctor();
-      }
-    }
+  wireHostEvents({
+    bridge,
+    state,
+    isSettingsWindow,
+    isExclusiveBusy,
+    showBanner,
+    refreshActiveView,
+    runCheck,
+    runDiffIfReady,
+    openFromPicker,
+    resetToWelcome,
+    actions,
   });
 
   if (isSettingsWindow) {
@@ -478,6 +479,7 @@ export function initApp(win, bridge) {
       void actions.openSettings();
     }
   } else {
+    renderWelcome();
     renderWorkspace();
   }
 

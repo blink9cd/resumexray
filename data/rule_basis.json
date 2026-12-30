@@ -100,8 +100,7 @@
       "image_only_page": {
         "formats": [
           "pdf",
-          "docx",
-          "text"
+          "docx"
         ],
         "kind": "mechanical",
         "note": "A page with no text layer yields nothing at all to a text extractor. However the page looks to a human, a parser receives an empty page unless the document has been through OCR."
@@ -139,7 +138,7 @@
           "pdf"
         ],
         "kind": "measured",
-        "note": "A glyph set below 4pt is unreadable to a person at any ordinary zoom and read in full by a parser, which is what makes microtext an injection technique; a footnote set that small is reported on the same terms, because unreadable is the finding and the file records only the size. The floor is measured against what resumes actually set: across 2,484 real resumes the smallest glyph carrying text is 7.2pt, across this project's 33 fixtures and samples 8pt, and across 354 browser-printed documents from 22 layout themes 5.25pt, where one theme sets its smallest labels. Every one of those 2,871 documents therefore clears the floor by more than a point, while the 1 to 3pt an injection uses sits well under it. The floor is at 4pt rather than the 3pt first proposed because nothing legitimate sits between them and a 3.5pt injection would otherwise pass; it is not higher because 5pt would sit a quarter point from a real theme, and 6pt fine print is set to be read."
+        "note": "A glyph set below 4pt is unreadable to a person at any ordinary zoom and read in full by a parser, which is what makes microtext an injection technique; a footnote set that small is reported on the same terms, because unreadable is the finding and the file records only the size. The floor is measured against what resumes actually set: across 2,484 real resumes the smallest glyph carrying text is 7.2pt, across the committed fixtures and samples 8pt, and across 354 browser-printed documents from 22 layout themes 5.25pt, where one theme sets its smallest labels. Every document measured clears the floor by more than a point, while the 1 to 3pt an injection uses sits well under it. The floor is at 4pt rather than the 3pt first proposed because nothing legitimate sits between them and a 3.5pt injection would otherwise pass; it is not higher because 5pt would sit a quarter point from a real theme, and 6pt fine print is set to be read."
       },
       "off_page_text": {
         "formats": [
@@ -150,11 +149,10 @@
       },
       "layout_tables": {
         "formats": [
-          "docx",
-          "text"
+          "docx"
         ],
         "kind": "mechanical",
-        "note": "A DOCX stores table objects a parser can walk; a PDF keeps only the positioned text those cells contained. The same visual layout is recoverable from one format and unrecoverable from the other, which is why this reports N/A on PDFs rather than passing."
+        "note": "A DOCX stores table objects a parser can walk; a PDF keeps only the positioned text those cells contained, and plain text cannot carry table objects. The same visual layout is recoverable from DOCX and unrecoverable from PDF or plain text, which is why this reports N/A on those formats rather than passing."
       },
       "text_boxes": {
         "formats": [
@@ -165,10 +163,11 @@
       },
       "multi_column": {
         "formats": [
-          "pdf"
+          "pdf",
+          "docx"
         ],
         "kind": "mechanical",
-        "note": "A PDF stores positioned glyphs, not reading order, so text laid out in columns extracts as one stream with the columns interleaved. The damage is to the recovered text itself, not to any convention about layout. Counts a boundary only where the page leaves an empty vertical band no glyph anywhere crosses AND most text rows put ink on both sides of it, which in practice means two columns set on a shared baseline grid. Neither a short block floated beside the body nor a CSS sidebar running the full page height is counted, and the second is the limit worth knowing: no threshold on this check can reach most column damage, because 75 of the 93 reading-order-damaged documents in a 198-rendering layout measurement leave no such band at all. What a sidebar costs a naive parser is divergent_reading_order's finding."
+        "note": "A PDF stores positioned glyphs, not reading order, so text laid out in columns extracts as one stream with the columns interleaved; a DOCX declaring multi-column section layout (<w:cols w:num>=2) carries the same hazard once exported or flattened. The damage is to the recovered text itself, not to any convention about layout. On PDF, counts a boundary only where the page leaves an empty vertical band no glyph anywhere crosses AND most text rows put ink on both sides of it, which in practice means two columns set on a shared baseline grid. On DOCX, reads declared column counts from section properties (<w:sectPr>/<w:cols>)."
       },
       "narrow_margin_bottom": {
         "formats": [
@@ -239,7 +238,7 @@
           "pdf"
         ],
         "kind": "convention",
-        "note": "Widely-repeated layout guidance with no authoritative source: a last page carrying a few lines reads as a spillover rather than a section. The claim is deliberately about a TRAILING page and not about density in general, because a deliberately short resume with generous whitespace is a choice -- the same one-directional reasoning that keeps the margin rule reporting only \"too small\". The threshold itself IS measured against the shipped corpus and bracketed to (0.010, 0.192] of page height, the upper bound being a complete short resume occupying one page; but a measured threshold for a convention does not make the convention cited, so treat this as a prompt to check, not a defect."
+        "note": "Widely-repeated layout guidance with no authoritative source: a last page carrying a few lines reads as a spillover rather than a section. The claim is deliberately about a TRAILING page and not about density in general, because a deliberately short resume with generous whitespace is a choice -- the same one-directional reasoning that keeps the margin rule reporting only \"too small\". The threshold itself IS measured empirically and bracketed to (0.010, 0.192] of page height, the upper bound being a complete short resume occupying one page; but a measured threshold for a convention does not make the convention cited, so treat this as a prompt to check, not a defect."
       },
       "tracked_changes": {
         "formats": [
@@ -265,108 +264,36 @@
         ],
         "kind": "mechanical",
         "note": "A keyword matcher compares code points, and a Cyrillic er (U+0440) is not the Latin p it is drawn like, so a token mixing scripts spells correctly to a reader and matches nothing to a machine; that is how code-point keyword matchers behave, and it holds on every format because every format has a text layer. The token rules are choices, stated so they can be weighed: a token is a run of letters, so digits, apostrophes and hyphens end one and a physics resume's α-helix is two clean tokens; a letter's script is the first word of its Unicode name; a wholly non-Latin token is a foreign word, never reported, so a resume in Russian is not a page of findings; and the letters named are the token's minority script, the substituted ones whichever way round the substitution went. The cost of the rule is a Greek letter fused to a Latin word with no hyphen (αhelix), which is reported, and that is deliberate: at that point the token really does match no keyword. This check runs as part of machine-readability inspection regardless of document language, so it stays active where mixed-script substitutions are likeliest."
-      }
-    },
-    "match": {
-      "coverage": {
+      },
+      "form_field_text": {
+        "formats": [
+          "pdf"
+        ],
         "kind": "mechanical",
-        "note": "Lexical coverage is deterministic containment of a requirement's terms in the resume, reported with the quoted line that satisfied it. Nothing is inferred and nothing is weighted, so a verdict can be checked by reading the evidence beside it."
+        "note": "Interactive PDF AcroForm fields and widget annotations store their values outside the page content stream, so parsers that extract only page text streams drop form-field text silently. Only a PDF carries AcroForm widget annotations."
       },
-      "gaps": {
+      "page_orientation": {
+        "formats": [
+          "pdf"
+        ],
         "kind": "mechanical",
-        "note": "The complement of coverage: requirements no lexical or semantic route matched. It inherits both the determinism of the lexical pass and the measured threshold of the semantic one, so a gap means unmatched by those rules, not absent from the candidate."
+        "note": "Pages with a non-zero /Rotate entry or landscape dimensions (width > height) can scramble line grouping, coordinate sorting, and column heuristics in PDF text extractors. Measured per page on PDFs."
       },
-      "posture": {
-        "kind": "cited",
-        "note": "Derived from O*NET 31.0, a public occupational database published by the US Department of Labor under CC BY 4.0: themes from its 33 knowledge domains, broad posture from its 41 Generalized Work Activities, archetypes from the 23 SOC major groups. This is the one taxonomy here with a real external source, and it is used precisely so the vocabulary is not a hand-written list encoding whatever field its author happens to know."
-      },
-      "semantic": {
-        "kind": "measured",
-        "note": "The similarity threshold of 0.32 was measured on 16 true requirement-to-line pairs against 400 negatives, giving precision 0.89 and recall 0.50. It is not portable: static embeddings average token vectors with no attention, so their cosine range is far narrower than transformer intuition suggests, and a threshold carried over from another model family fires on nothing. Semantic hits are always reported in their own tier and never folded into a plain covered."
-      }
-    },
-    "profile": {
-      "activity_counts": {
-        "kind": "cited",
-        "note": "The 41 O*NET 31.0 general work activities, each scored against a vocabulary derived from the TASKS that are instances of it -- not from the prose of occupations rated important on it, which yields sets sharing behavior across unrelated subject matter and returns that subject matter as noise. Matched activities only: unlike THEMES, an activity a resume never describes is not reported as a zero row, because a resume legitimately does a handful of the 41."
-      },
-      "archetype_counts": {
-        "kind": "cited",
-        "note": "Archetypes are the 23 SOC major occupational groups, reached by matching your own job-title vernacular against O*NET 31.0's alternate-title relation. Each matched title contributes one vote, split the way the corpus splits it, and weighted by how high on the page it appears -- not by how many occupations report it, which measured how COMMON a title is rather than how much of this resume it is, and let one line of summer teaching outweigh a career of security work sevenfold. Position rather than recency: no date is parsed, so a resume grouped by skill is served like a chronological one. A multi-word title found only in running prose still counts, at a tail slot the whole of the prose shares -- and those titles are named, because a row saying a share came from prose cannot be checked without the phrase that put it there. The section states how many job titles matched, and per row how many title lines fed it, because a share cannot say whether it came from one place or three. The lines that resolved only to a generic head noun are named, since a ratio alone cannot be acted on. Lines matching no title at all count against that ratio but are not named: they cannot be told from ordinary front matter, and the name at the top of a resume matches nothing either."
-      },
-      "phrase_counts": {
+      "smartart_or_footnotes": {
+        "formats": [
+          "docx"
+        ],
         "kind": "mechanical",
-        "note": "N-gram adjacency measured inside segment boundaries, so a phrase is never assembled across a line, sentence, comma or contact-run break that a reader would not join either. Only pairs occurring at least twice are listed: a resume holds hundreds of once-seen word pairs, so showing a truncated selection of them ranked whichever ones insertion order reached first rather than anything about the document. How many were left out is stated, since a document that repeats no phrase has scattered language and that is worth knowing. Deterministic, with no threshold to tune beyond that floor."
+        "note": "Word stores SmartArt diagram text in word/diagrams/data*.xml and footnotes or endnotes in word/footnotes.xml and word/endnotes.xml, outside the main document body paragraphs. Parsers walking body paragraphs routinely drop this content. Built-in separator footnotes are ignored."
       },
-      "reads_as": {
-        "kind": "convention",
-        "note": "A restatement, in plain language, of the ARCHETYPE and THEMES sections above -- it introduces no new evidence and can always be re-derived from them. The style name attached to each archetype is this tool's own wording, not O*NET's. Level 2 is stated first because it rests on whole matched title phrases, the harder evidence of the two; level 1 rests on a corpus-derived word vocabulary."
-      },
-      "section_word_counts": {
+      "invisible_chars": {
+        "formats": [
+          "pdf",
+          "docx",
+          "text"
+        ],
         "kind": "mechanical",
-        "note": "Word counts per recognized section. Which headings map to which section is this tool's own vocabulary in data/sections.json, so a heading it cannot map leaves its content uncounted here rather than miscounted."
-      },
-      "term_counts": {
-        "kind": "mechanical",
-        "note": "Frequency counting over normalized text with stopwords removed and aliases folded. It is a count, not a judgment: a high-frequency term is not thereby important, and the section exists to show you what the document actually emphasizes."
-      },
-      "theme_counts": {
-        "kind": "cited",
-        "note": "Themes come from O*NET 31.0's 33 knowledge domains, a public occupational database published by the US Department of Labor under CC BY 4.0. Corpus-derived precisely so the vocabulary is not a hand-written list encoding whatever field its author knows -- an earlier hand-authored list was software-flavored and would have quietly under-served public health, management and consulting."
-      }
-    },
-    "quality": {
-      "bullet_len_stats": {
-        "kind": "measured",
-        "note": "Plain descriptive statistics computed from this document's own recognized bullets -- no threshold and no verdict. What counts as a bullet is decided by data/sections.json's markers plus a structural symbol rule."
-      },
-      "bullet_style": {
-        "kind": "convention",
-        "note": "Whether resume bullets take terminal periods, and whether they open on a capital, are conventions with no authoritative source and defensible answers both ways -- so no house style is imposed. The finding is INTERNAL CONSISTENCY only: the document's own majority sets the convention and the minority is reported against it, so a consistently unpunctuated resume is as silent as a consistently punctuated one. That keeps it the same class of claim as the tense check, verifiable inside the document rather than an assertion about how any ATS behaves. It abstains below four classifiable bullets and on an exact split, because a 1-1 or 2-1 division is not evidence that any style was intended, and a bullet opening on a figure ('40% reduction') is excluded from the capitalization count entirely rather than guessed at."
-      },
-      "cliche_hits": {
-        "kind": "convention",
-        "note": "Matched against a hand-written phrase list in data/cliches.json and data/weak_verbs.json. Both are language-level judgment calls with no authority behind them, and a phrase absent from those lists is not thereby endorsed."
-      },
-      "distinctive_terms": {
-        "kind": "measured",
-        "note": "Scored against a term-frequency baseline derived from the O*NET corpus (data/baseline.json), so rarity is measured against a real distribution rather than asserted. A term absent from that corpus defaults to zero frequency, which stopwords filtering exists to separate from genuine rarity."
-      },
-      "doubled_words": {
-        "kind": "mechanical",
-        "note": "A word repeated immediately ('the the') is a mechanical identity test -- this token equals the one before it -- not a judgment about English, which is why it survives the sentence-fragment problem that rules out general grammar checking: nothing here parses, so a bullet with no subject cannot confuse it. Measured against 94,556 professionally edited strings in the O*NET corpus (18,838 verb-initial task statements, 1,016 full-sentence occupation descriptions, 74,702 work-activity labels): zero findings, and zero again with 18,838 unrelated fragments made line-adjacent, which is why a repeat spanning a line break is reported too. The two exclusions, 'had had' and 'that that', are a CLOSED language-level set like the irregular-verb list, not the open domain-specific kind of curated list the design deliberately excludes. Nothing else in the tool catches this: both tokens are correctly spelled, so the spell check passes them in silence."
-      },
-      "lead_verbs": {
-        "kind": "convention",
-        "note": "Strong, varied lead verbs are a widely-taught resume convention with no authoritative source. This section reports the distribution rather than judging it, so nothing here is a defect on its own."
-      },
-      "non_action_openings": {
-        "kind": "convention",
-        "note": "Opening an accomplishment bullet with an action verb is a widely-taught resume convention with no authoritative source. The verb vocabulary is derived from occupational task statements, which are imperative and so open with a verb by construction; it is broad but not complete, so a bullet listed here may open with a real verb the corpus does not hold. It is reported rather than dropped for exactly that reason -- a gap you can see beats one you cannot. Keyword sections (skills, certifications, awards, publications) are excluded from the question entirely, since a list entry is not prose."
-      },
-      "passive_hits": {
-        "kind": "convention",
-        "note": "Active phrasing is a style convention, not a rule: passive voice is correct where the actor is genuinely unknown or irrelevant. Detected by a be-verb-plus-participle pattern, which over-matches on some legitimate constructions."
-      },
-      "repeated_verbs": {
-        "kind": "convention",
-        "note": "Repetition reads as a narrow range of contribution to a human skimming, which is convention rather than a measured effect. A genuinely repetitive role may correctly repeat its verb."
-      },
-      "spelling": {
-        "kind": "mechanical",
-        "note": "Dictionary membership is a mechanical test, reported in two tiers because conflating a probable proper name with a probable typo is why conventional spell checkers get abandoned on resumes. The tier split is a judgment; the lookup is not."
-      },
-      "tense_findings": {
-        "kind": "convention",
-        "note": "A role whose dates have ended describes completed work, so its bullets read in past tense; a present-tense verb there is an internal inconsistency verifiable inside the document itself. Deliberately NOT the broader 'each role is tense-consistent' rule: a CURRENT role legitimately mixes tenses, because ongoing responsibilities and completed achievements correctly take different ones, so the broader rule would fire on correct writing. No claim is made about how any ATS treats tense -- this is a writing-consistency finding, not a machine-readability one."
-      },
-      "unexpanded_acronyms": {
-        "kind": "convention",
-        "note": "Expanding an acronym on first use serves a reader outside your field, which is an audience judgment rather than a defect -- a resume aimed squarely at practitioners may correctly leave every one of them short. Suppression is structural only; no curated list of well-known acronyms ships, because such a list encodes whatever field its author knows."
-      },
-      "unquantified_bullets": {
-        "kind": "measured",
-        "note": "Counted, not judged: a bullet is quantified when it contains a digit, so the share reported on the summary line and the bullets named here come from one test applied to the same lines and cannot disagree. A spelled-out number is deliberately not counted -- the check reads for a figure a skimming reader can see, and treating number-words as figures would need a parser whose mistakes would be invisible."
+        "note": "Invisible zero-width characters (U+200B, U+200C, U+200D, U+00AD, mid-text U+FEFF) split words into unmatchable tokens for keyword matchers while remaining unseen by a human reader; replacement characters (U+FFFD) and common mojibake sequences indicate corrupted text encoding. Measurable on every format with a text layer."
       }
     }
   },

@@ -108,11 +108,32 @@ NOT_MEASURED: dict[str, tuple[str, str]] = {
         "Check by eye, or convert to a format that records tables: a PDF stores "
         "no table objects, only the text a table positioned.",
     ),
+    "image_only_page": (
+        "Whether any page is image-only could not be measured for this format.",
+        "Plain text carries no pages or images; re-check on the PDF or .docx "
+        "export you plan to submit.",
+    ),
     "text_boxes": (
         "Whether content sits in a text box could not be measured for this format.",
         "Check by eye, or measure it on the .docx: a PDF stores no text-box "
         "objects, only the text a box positioned, and plain text cannot "
         "carry one.",
+    ),
+    "form_field_text": (
+        "Interactive form-field text could not be measured for this format.",
+        "Re-check on a PDF export: only a PDF carries AcroForm widget "
+        "annotations outside the page text stream.",
+    ),
+    "page_orientation": (
+        "Page orientation could not be measured for this format.",
+        "Re-check on a PDF export: page rotation and rendered page "
+        "orientation are recorded per page in a PDF.",
+    ),
+    "smartart_or_footnotes": (
+        "Whether content sits in SmartArt, footnotes, or endnotes could not "
+        "be measured for this format.",
+        "Check by eye, or measure it on the .docx: only a .docx stores "
+        "separate diagram, footnote, and endnote XML parts.",
     ),
 }
 

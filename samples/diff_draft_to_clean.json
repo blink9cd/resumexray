@@ -43,90 +43,6 @@
       "direction": "regressed"
     },
     {
-      "check_id": "dates_on_every_role",
-      "before": {
-        "check_id": "dates_on_every_role",
-        "configured_severity": "warn",
-        "message": "2 of 3 role line(s) have no visible date: \"Core Stack\", \"Python, SQL, Linux\".",
-        "suggestion": "Add a start/end date to every role.",
-        "outcome": "violated",
-        "observed": null,
-        "threshold": null,
-        "unit": null,
-        "comparison": null,
-        "page": null,
-        "basis_kind": "convention",
-        "basis_note": "Widely-repeated recruiting guidance with no authoritative source: a role a reader cannot date is a role they cannot place. What the check can MEASURE is narrower than the convention, and the gap matters. A resume records no marker saying \"this line is a job\", so roles are identified by two document-relative comparisons and nothing else. First, a line directly below a dated line is part of that entry rather than a new role, but only where the document does that CONSISTENTLY -- the title/dates then employer/location layout is extremely common, and a single instance is not a format. Second, an undated line is a role only if its typography matches the lines that DO carry dates, which are roles by construction. Where a document distinguishes nothing either way, every undated line is reported: excluding one needs evidence. Treat this as a prompt to check, not a defect.",
-        "applies_to": [
-          "pdf",
-          "docx",
-          "text"
-        ]
-      },
-      "after": {
-        "check_id": "dates_on_every_role",
-        "configured_severity": "info",
-        "message": "Every detected role line carries a date.",
-        "suggestion": "",
-        "outcome": "clean",
-        "observed": null,
-        "threshold": null,
-        "unit": null,
-        "comparison": null,
-        "page": null,
-        "basis_kind": "convention",
-        "basis_note": "Widely-repeated recruiting guidance with no authoritative source: a role a reader cannot date is a role they cannot place. What the check can MEASURE is narrower than the convention, and the gap matters. A resume records no marker saying \"this line is a job\", so roles are identified by two document-relative comparisons and nothing else. First, a line directly below a dated line is part of that entry rather than a new role, but only where the document does that CONSISTENTLY -- the title/dates then employer/location layout is extremely common, and a single instance is not a format. Second, an undated line is a role only if its typography matches the lines that DO carry dates, which are roles by construction. Where a document distinguishes nothing either way, every undated line is reported: excluding one needs evidence. Treat this as a prompt to check, not a defect.",
-        "applies_to": [
-          "pdf",
-          "docx",
-          "text"
-        ]
-      },
-      "direction": "fixed"
-    },
-    {
-      "check_id": "reverse_chronological",
-      "before": {
-        "check_id": "reverse_chronological",
-        "configured_severity": "warn",
-        "message": "Not enough dated roles to verify chronological order.",
-        "suggestion": "",
-        "outcome": "not_measured",
-        "observed": null,
-        "threshold": null,
-        "unit": null,
-        "comparison": null,
-        "page": null,
-        "basis_kind": "convention",
-        "basis_note": "The dominant expectation in most markets, so a departure surprises a skimming reader. It is a genuine stylistic choice, not an error: functional and skills-first resumes order roles deliberately.",
-        "applies_to": [
-          "pdf",
-          "docx",
-          "text"
-        ]
-      },
-      "after": {
-        "check_id": "reverse_chronological",
-        "configured_severity": "info",
-        "message": "Roles appear in reverse-chronological order.",
-        "suggestion": "",
-        "outcome": "clean",
-        "observed": null,
-        "threshold": null,
-        "unit": null,
-        "comparison": null,
-        "page": null,
-        "basis_kind": "convention",
-        "basis_note": "The dominant expectation in most markets, so a departure surprises a skimming reader. It is a genuine stylistic choice, not an error: functional and skills-first resumes order roles deliberately.",
-        "applies_to": [
-          "pdf",
-          "docx",
-          "text"
-        ]
-      },
-      "direction": "changed"
-    },
-    {
       "check_id": "filename_hygiene",
       "before": {
         "check_id": "filename_hygiene",
@@ -171,17 +87,17 @@
   ],
   "format_only": [
     {
-      "check_id": "multi_column",
-      "side": "after",
-      "source_format": "pdf"
-    },
-    {
       "check_id": "layout_tables",
       "side": "before",
       "source_format": "docx"
     },
     {
       "check_id": "text_boxes",
+      "side": "before",
+      "source_format": "docx"
+    },
+    {
+      "check_id": "smartart_or_footnotes",
       "side": "before",
       "source_format": "docx"
     },
@@ -202,6 +118,16 @@
     },
     {
       "check_id": "structure_tags",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "form_field_text",
+      "side": "after",
+      "source_format": "pdf"
+    },
+    {
+      "check_id": "page_orientation",
       "side": "after",
       "source_format": "pdf"
     },
@@ -258,50 +184,10 @@
   ],
   "section_word_deltas": [
     {
-      "section": "experience",
+      "section": "skills",
       "lost": [
         [
           "core",
-          1
-        ],
-        [
-          "drafted",
-          1
-        ],
-        [
-          "engineers",
-          1
-        ],
-        [
-          "for",
-          1
-        ],
-        [
-          "internal",
-          1
-        ],
-        [
-          "linux",
-          1
-        ],
-        [
-          "new",
-          1
-        ],
-        [
-          "notes",
-          1
-        ],
-        [
-          "onboarding",
-          1
-        ],
-        [
-          "python",
-          1
-        ],
-        [
-          "sql",
           1
         ],
         [
@@ -309,114 +195,17 @@
           1
         ]
       ],
-      "gained": [
-        [
-          "2018",
-          1
-        ],
-        [
-          "2020",
-          1
-        ],
-        [
-          "and",
-          1
-        ],
-        [
-          "authored",
-          1
-        ],
-        [
-          "automated",
-          1
-        ],
-        [
-          "branch",
-          1
-        ],
-        [
-          "coverage",
-          1
-        ],
-        [
-          "dec",
-          1
-        ],
-        [
-          "deterministic",
-          1
-        ],
-        [
-          "engineer",
-          1
-        ],
-        [
-          "extraction",
-          1
-        ],
-        [
-          "full",
-          1
-        ],
-        [
-          "jun",
-          1
-        ],
-        [
-          "labs",
-          1
-        ],
-        [
-          "layout",
-          1
-        ],
-        [
-          "maintained",
-          1
-        ],
-        [
-          "regression",
-          1
-        ],
-        [
-          "sample",
-          1
-        ],
-        [
-          "software",
-          1
-        ],
-        [
-          "suites",
-          1
-        ],
-        [
-          "text",
-          1
-        ],
-        [
-          "tools",
-          1
-        ],
-        [
-          "verification",
-          1
-        ],
-        [
-          "with",
-          1
-        ]
-      ]
+      "gained": []
     }
   ],
   "summary": {
-    "fixed": 2,
+    "fixed": 1,
     "regressed": 1,
     "worse": 0,
     "improved": 0,
-    "changed": 1,
-    "unchanged": 13,
-    "format_only": 17
+    "changed": 0,
+    "unchanged": 17,
+    "format_only": 19
   },
   "sections_only_before": [],
   "sections_only_after": []

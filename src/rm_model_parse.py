@@ -42,7 +42,7 @@ class ExtractionPermissions:
 class LayoutSignals:
     """Structural signals a parser would trip over."""
 
-    has_tables: bool
+    has_tables: bool | None
     est_columns: int
     #: `None` where the input's format cannot answer -- plain text has no
     #: header/footer concept, and a PDF's answer is measured from page
@@ -50,7 +50,7 @@ class LayoutSignals:
     #: this in, because only a DOCX both HAS header parts and records them
     #: without being laid out.
     contact_in_header_footer: bool | None
-    is_image_only: bool
+    is_image_only: bool | None
     #: How many raster images the document embeds, or `None` where the
     #: format cannot answer -- the same "cannot answer" that
     #: `contact_in_header_footer` above spells, and never a stand-in for
@@ -85,6 +85,9 @@ class LayoutSignals:
     extraction: ExtractionPermissions | None
     extractable_chars: int
     total_content_chars: int
+    #: Non-empty `(smartart, footnotes, endnotes)` counts for a DOCX, or `None`
+    #: for formats without those XML parts (PDF, plain text).
+    smartart_or_footnotes: tuple[int, int, int] | None = None
 
 
 @dataclass(frozen=True, slots=True)

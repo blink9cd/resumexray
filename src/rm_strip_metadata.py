@@ -20,13 +20,15 @@ import docx
 import docx.document
 from docx.opc.constants import RELATIONSHIP_TYPE
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import DictionaryObject, NameObject
+from pypdf.generic import DictionaryObject, IndirectObject, NameObject
 
 from . import rm_ingest, rm_metadata_xml, rm_settings
 from .rm_pdf_limits import (
+    MAX_INDIRECT_HOPS,
     ParseBudget,
+    PdfLimitExceeded,
     PdfLimits,
-    guard_pdf_size,
+    open_guarded_pdf,
     resolve_limits,
 )
 
@@ -58,23 +60,60 @@ _ANNOT_METADATA_KEYS: Final[tuple[tuple[str, str], ...]] = (
     ("/T", "AnnotationAuthor"),
     ("/M", "AnnotationModDate"),
 )
+#: Maximum total annotation entries inspected while stripping a PDF.
+_MAX_ANNOT_NODES: Final[int] = 10_000
+#: Minimal empty custom-properties XML written when an unlinked custom part remains.
+_EMPTY_CUSTOM_XML: Final[bytes] = (
+    b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    b'<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/'
+    b'custom-properties"/>'
+)
 
 
-def _strip_page_and_annot_metadata(writer: PdfWriter, stripped: set[str]) -> None:
+def _safe_pypdf_resolve(obj: object, *, max_hops: int = MAX_INDIRECT_HOPS) -> object:
+    """Resolve a `pypdf` `IndirectObject` chain with cycle and hop-count guards."""
+    seen: set[tuple[int, int]] = set()
+    current = obj
+    while isinstance(current, IndirectObject):
+        key = (current.idnum, current.generation)
+        if key in seen:
+            raise PdfLimitExceeded(
+                f"cyclic PDF indirect object reference ({current.idnum} {current.generation})"
+            )
+        if len(seen) >= max_hops:
+            raise PdfLimitExceeded(
+                f"PDF indirect reference chain exceeded the {max_hops}-hop cap"
+            )
+        seen.add(key)
+        current = current.get_object()
+    return current
+
+
+def _strip_page_and_annot_metadata(
+    writer: PdfWriter, stripped: set[str], budget: ParseBudget
+) -> None:
     """Remove page-level `/Metadata` streams and annotation `/T`/`/M` metadata."""
     meta_key = NameObject("/Metadata")
     annots_key = NameObject("/Annots")
+    visited_annots = 0
     for page in writer.pages:
+        budget.check_deadline(context="while stripping page metadata")
         if meta_key in page:
             del page[meta_key]
             stripped.add("PageMetadata")
         if annots_key not in page:
             continue
-        annots_obj = page[annots_key].get_object()
+        annots_obj = _safe_pypdf_resolve(page[annots_key])
         if not isinstance(annots_obj, list):
             continue
         for ref in annots_obj:
-            annot = ref.get_object()
+            visited_annots += 1
+            if visited_annots > _MAX_ANNOT_NODES:
+                raise PdfLimitExceeded(
+                    f"PDF annotation traversal exceeded the {_MAX_ANNOT_NODES:,}-node cap"
+                )
+            budget.check_deadline(context="while stripping annotations")
+            annot = _safe_pypdf_resolve(ref)
             if not isinstance(annot, DictionaryObject):
                 continue
             for key_str, label in _ANNOT_METADATA_KEYS:
@@ -89,41 +128,44 @@ def _strip_pdf(
 ) -> list[str]:
     """Clone PDF preserving structure/accessibility tags while stripping metadata."""
     resolved = resolve_limits(limits)
-    guard_pdf_size(source, resolved)
-
     budget = ParseBudget(source, resolved)
-    try:
-        reader = PdfReader(str(source))
-    except Exception as exc:
-        raise ValueError(f"Could not read PDF '{source.name}': {exc}") from exc
-    if reader.is_encrypted:
-        raise ValueError(f"Cannot strip metadata from encrypted PDF '{source.name}'.")
+    with open_guarded_pdf(source, resolved) as handle:
+        try:
+            reader = PdfReader(handle)
+        except Exception as exc:
+            raise ValueError(f"Could not read PDF '{source.name}': {exc}") from exc
+        if reader.is_encrypted:
+            raise ValueError(
+                f"Cannot strip metadata from encrypted PDF '{source.name}'."
+            )
 
-    for index, _ in enumerate(reader.pages):
-        budget.check_page(index)
+        for index, _ in enumerate(reader.pages):
+            budget.check_page(index)
 
-    stripped: set[str] = set()
-    if reader.metadata:
-        for key, value in reader.metadata.items():
-            if value is not None and str(value).strip():
-                stripped.add(str(key).lstrip("/"))
+        stripped: set[str] = set()
+        if reader.metadata:
+            for key, value in reader.metadata.items():
+                if value is not None and str(value).strip():
+                    stripped.add(str(key).lstrip("/"))
 
-    if "/Metadata" in reader.root_object:
-        stripped.add("XMP")
+        if "/Metadata" in reader.root_object:
+            stripped.add("XMP")
 
-    # `clone_document_from_reader` preserves document-level `/StructTreeRoot`,
-    # `/MarkInfo`, `/Lang`, and `/Outlines` (keeping tagged PDFs tagged).
-    writer = PdfWriter()
-    writer.clone_document_from_reader(reader)
-    writer.add_metadata({})
-    writer._info = None  # clear default pypdf /Producer so /Info is omitted entirely
-    xmp_key = NameObject("/Metadata")
-    if xmp_key in writer.root_object:
-        del writer.root_object[xmp_key]
-    _strip_page_and_annot_metadata(writer, stripped)
+        # `clone_document_from_reader` preserves document-level `/StructTreeRoot`,
+        # `/MarkInfo`, `/Lang`, and `/Outlines` (keeping tagged PDFs tagged).
+        writer = PdfWriter()
+        writer.clone_document_from_reader(reader)
+        writer.add_metadata({})
+        writer._info = (
+            None  # clear default pypdf /Producer so /Info is omitted entirely
+        )
+        xmp_key = NameObject("/Metadata")
+        if xmp_key in writer.root_object:
+            del writer.root_object[xmp_key]
+        _strip_page_and_annot_metadata(writer, stripped, budget)
 
-    buffer = io.BytesIO()
-    writer.write(buffer)
+        buffer = io.BytesIO()
+        writer.write(buffer)
     rm_settings.replace_bytes(destination, buffer.getvalue(), mode=_CLEAN_FILE_MODE)
     return sorted(stripped)
 
@@ -139,64 +181,95 @@ def _strip_docx_core(document: docx.document.Document, stripped: set[str]) -> No
         core_el.remove(child)
 
 
+#: Extended properties cleared from `docProps/app.xml` (reported fields plus `HyperlinkBase`).
+_STRIP_APP_PROPERTIES: Final[tuple[str, ...]] = (
+    *rm_metadata_xml.APP_PROPERTIES,
+    "HyperlinkBase",
+)
+
+
 def _strip_docx_app(document: docx.document.Document, stripped: set[str]) -> None:
-    """Clear reported extended properties from `docProps/app.xml`."""
-    app_part = None
-    for rel in document.part.package.rels.values():
-        if rel.is_external:
-            continue
-        if (
+    """Clear reported extended properties and `HyperlinkBase` from all `docProps/app.xml` parts."""
+    candidates = [
+        rel.target_part
+        for rel in document.part.package.rels.values()
+        if not rel.is_external
+        and (
             rel.reltype == RELATIONSHIP_TYPE.EXTENDED_PROPERTIES
-            or str(rel.target_part.partname) == "/docProps/app.xml"
-        ):
-            app_part = rel.target_part
-            break
-    if app_part is None:
+            or str(rel.target_part.partname).casefold() == "/docprops/app.xml"
+        )
+    ]
+    candidates.extend(
+        part
+        for part in document.part.package.iter_parts()
+        if str(part.partname).casefold() == "/docprops/app.xml"
+    )
+    seen_parts: set[int] = set()
+    for app_part in candidates:
+        if id(app_part) in seen_parts:
+            continue
+        seen_parts.add(id(app_part))
+        root = rm_metadata_xml.parse_guarded(app_part.blob)
+        if root is None:
+            raise ValueError("docProps/app.xml could not be parsed safely")
+        changed = False
+        for name in _STRIP_APP_PROPERTIES:
+            child = root.find(f"{{{_APP_NS}}}{name}")
+            if child is not None:
+                text = (child.text or "").strip()
+                if text and not (name == "TotalTime" and text == "0"):
+                    stripped.add(name)
+                root.remove(child)
+                changed = True
+        if changed:
+            app_part._blob = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def _record_custom_part(blob: bytes, stripped: set[str]) -> None:
+    """Record stripped property names from a `docProps/custom.xml` part blob."""
+    if rm_metadata_xml.parse_guarded(blob) is None:
+        stripped.add("custom.xml (unreadable)")
         return
-    root = rm_metadata_xml.parse_guarded(app_part.blob)
-    if root is None:
-        raise ValueError("docProps/app.xml could not be parsed safely")
-    changed = False
-    for name in rm_metadata_xml.APP_PROPERTIES:
-        child = root.find(f"{{{_APP_NS}}}{name}")
-        if child is not None:
-            text = (child.text or "").strip()
-            if text and not (name == "TotalTime" and text == "0"):
-                stripped.add(name)
-            root.remove(child)
-            changed = True
-    if changed:
-        app_part._blob = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    for entry in rm_metadata_xml.custom_entries(blob):
+        if entry["value"] and entry["value"].strip():
+            stripped.add(entry["name"])
 
 
 def _strip_docx_custom(document: docx.document.Document, stripped: set[str]) -> None:
-    """Remove `docProps/custom.xml` relationships from the package."""
+    """Remove `docProps/custom.xml` relationships and clear any remaining custom parts."""
     rels = document.part.package.rels
+    seen_parts: set[int] = set()
     to_remove = [
         r_id
         for r_id, rel in rels.items()
         if not rel.is_external
         and (
             rel.reltype == _CUSTOM_PROPERTIES_RELTYPE
-            or str(rel.target_part.partname) == "/docProps/custom.xml"
+            or str(rel.target_part.partname).casefold() == "/docprops/custom.xml"
         )
     ]
     for r_id in to_remove:
         part = rels[r_id].target_part
-        if rm_metadata_xml.parse_guarded(part.blob) is None:
-            stripped.add("custom.xml (unreadable)")
-        else:
-            for entry in rm_metadata_xml.custom_entries(part.blob):
-                if entry["value"] and entry["value"].strip():
-                    stripped.add(entry["name"])
+        if id(part) not in seen_parts:
+            seen_parts.add(id(part))
+            _record_custom_part(part.blob, stripped)
+            part._blob = _EMPTY_CUSTOM_XML
         del rels[r_id]
+    for part in document.part.package.iter_parts():
+        if (
+            str(part.partname).casefold() == "/docprops/custom.xml"
+            and id(part) not in seen_parts
+        ):
+            seen_parts.add(id(part))
+            _record_custom_part(part.blob, stripped)
+            part._blob = _EMPTY_CUSTOM_XML
 
 
 def _strip_docx(source: Path, destination: Path) -> list[str]:
     """Clear DOCX core, app, and custom properties and save an atomic cleaned copy."""
     try:
-        rm_ingest.guard_zip(source)
-        document = docx.Document(str(source))
+        with rm_ingest.open_guarded_zip(source) as stream:
+            document = docx.Document(stream)
     except Exception as exc:
         raise ValueError(f"Could not read DOCX '{source.name}': {exc}") from exc
 

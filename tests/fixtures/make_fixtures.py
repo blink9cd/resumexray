@@ -260,9 +260,7 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
             "Needs reportlab and pillow; a normal test run needs neither, since "
             "the fixtures this writes are committed binaries."
         ),
-        # Renders each optional's live default; the plain
-        # stdlib formatter suffices since this project's 3.14 floor is past the
-        # CPython <3.13 required-option bug.
+        # Renders each optional's live default.
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(

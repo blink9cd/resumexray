@@ -8,7 +8,7 @@ rather than by a launchctl exit code. An import-only library: no CLI and no outp
 Every job that runs under launchd repeats one sequence: write the plist, boot out any loaded
 copy, wait until launchd says it is gone, bootstrap the new one, and wait until launchd says
 it is loaded. This module is that sequence written once; here it ships because
-signed_app, which both apps' kits install through, and menubar_kit import it.
+signed_app, which page_app_kit installs through, and menubar_kit import it.
 
 It decides nothing about what an agent runs. The caller hands it a label, the plist's path and
 the plist's bytes, and builds those bytes however it likes; `build_keepalive_plist` is there

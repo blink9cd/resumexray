@@ -14,7 +14,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from .rm_model import AtsFinding, Severity
-from .rm_trap_rows import AT_MOST, BOX_UNIT, not_measured_row, pass_row, violation_row
+from .rm_trap_rows import (
+    AT_MOST,
+    BOX_UNIT,
+    ITEM_UNIT,
+    not_measured_row,
+    pass_row,
+    violation_row,
+)
 
 
 def table_trap(
@@ -65,6 +72,37 @@ def text_box_trap(
             observed=box_count,
             threshold=0,
             unit=BOX_UNIT,
+            comparison=AT_MOST,
+        )
+    ]
+
+
+def smartart_or_footnotes_trap(
+    counts: tuple[int, int, int] | None,
+    severities: Mapping[str, Severity],
+) -> list[AtsFinding]:
+    """The `smartart_or_footnotes` row: SmartArt/footnote/endnote counts, pass, or n/a."""
+    if counts is None:
+        return [not_measured_row("smartart_or_footnotes", severities)]
+    smartart, footnotes, endnotes = counts
+    total = smartart + footnotes + endnotes
+    if total == 0:
+        return [pass_row("smartart_or_footnotes")]
+    parts: list[str] = []
+    if smartart > 0:
+        parts.append(f"{smartart} {_plural(smartart, 'SmartArt text item')}")
+    if footnotes > 0:
+        parts.append(f"{footnotes} {_plural(footnotes, 'footnote')}")
+    if endnotes > 0:
+        parts.append(f"{endnotes} {_plural(endnotes, 'endnote')}")
+    return [
+        violation_row(
+            "smartart_or_footnotes",
+            severities,
+            ", ".join(parts),
+            observed=float(total),
+            threshold=0.0,
+            unit=ITEM_UNIT,
             comparison=AT_MOST,
         )
     ]

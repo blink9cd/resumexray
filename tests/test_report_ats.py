@@ -95,14 +95,23 @@ class TestAtsReportRendering(unittest.TestCase):
 
     def test_text_names_the_finding_and_a_summary_line(self) -> None:
         rendered = ra_report.render(_ats_report_with_a_finding(), "text")
+        self.assertIn("RESUMEXRAY INSPECTION REPORT", rendered)
+        self.assertIn("format:  PDF", rendered)
+        self.assertIn("verdict: 0 FAIL | 1 WARN | 0 INFO | 0 PASS | 0 N/A", rendered)
         self.assertIn("multi_column", rendered)
         self.assertIn("WARN", rendered)
         self.assertIn("1 warn", rendered)
 
     def test_markdown_names_the_finding(self) -> None:
         rendered = ra_report.render(_ats_report_with_a_finding(), "markdown")
+        self.assertIn("# ResumeXray Inspection Report", rendered)
+        self.assertIn("- **Format:** PDF", rendered)
+        self.assertIn(
+            "- **Verdict:** 0 Fail · 1 Warn · 0 Info · 0 Pass · 0 Not Measurable",
+            rendered,
+        )
+        self.assertIn("## Issues Found", rendered)
         self.assertIn("multi_column", rendered)
-        self.assertIn("## Checks", rendered)
 
     def test_json_round_trips_severity_as_a_plain_string(self) -> None:
         rendered = ra_report.render(_ats_report_with_a_finding(), "json")
@@ -125,14 +134,7 @@ class TestAtsReportRendering(unittest.TestCase):
 
     @staticmethod
     def _hidden_text_section(rendered: str) -> str:
-        """Slice out just the "hidden text" section.
-
-        Every `_render_ats_*` renderer emits a LINKS section immediately
-        after hidden text, so it is a safe, always-present boundary marker
-        -- this keeps an assertion about hidden text from being confused by
-        the unrelated LINKS/TYPOGRAPHY sections also legitimately saying
-        "none found" / "not applicable" in the same rendered document.
-        """
+        """Slice out the hidden-text section (bounded by the following links section)."""
         lowered = rendered.lower()
         start = lowered.index("hidden text")
         end = lowered.index("links", start)
@@ -181,15 +183,7 @@ class TestAtsReportRendering(unittest.TestCase):
 
     @staticmethod
     def _links_section(rendered: str) -> str:
-        """Slice out just the "links" section.
-
-        Every `rm_report_ats` renderer closes with the same
-        `ats: N info, ...` summary line, so it is a safe, always-present
-        boundary after the links section -- the same trick
-        `_hidden_text_section` uses above, and for the same reason: the
-        hidden-text and typography sections legitimately say "none found"
-        and "not applicable" in the same rendered document.
-        """
+        """Slice out the links section (bounded by the closing `ats:` summary line)."""
         lowered = rendered.lower()
         start = lowered.index("links")
         return lowered[start : lowered.index("ats:", start)]
@@ -417,7 +411,7 @@ class TestAtsReportRendering(unittest.TestCase):
             source_format="text",
         )
         rendered = ra_report.render(report, "markdown")
-        opening = "## Extracted text\n```\n"
+        opening = "## Extracted Text\n\n```\n"
         self.assertIn(opening, rendered)
         self.assertIn("```\n\n**ats:", rendered)
         fence_start = rendered.index(opening) + len(opening)

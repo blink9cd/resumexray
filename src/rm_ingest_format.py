@@ -8,9 +8,11 @@ re-exports `detect_format` unchanged for callers.
 
 from __future__ import annotations
 
+import errno
 import os
 import stat
 from pathlib import Path
+from typing import BinaryIO
 
 #: How many bytes of a file's start `detect_format` reads to sniff its magic
 #: bytes / leading markup -- comfortably more than any of the signatures below
@@ -45,6 +47,35 @@ def _looks_like_html(head: bytes) -> bool:
     return any(lowered.startswith(marker) for marker in _HTML_MARKERS)
 
 
+_OPEN_REGULAR_FLAGS = (
+    os.O_RDONLY
+    | getattr(os, "O_NONBLOCK", 0)
+    | getattr(os, "O_NOCTTY", 0)
+    | getattr(os, "O_BINARY", 0)
+)
+#: Chunk size for bounded regular-file reads.
+_READ_CHUNK_BYTES = 65_536
+
+
+def open_regular_binary(path: Path) -> tuple[BinaryIO, int]:
+    """Open *path* non-blockingly, verify `S_ISREG` via `fstat`, and return `(stream, size)`.
+
+    Raises `OSError(errno.EINVAL, "not a regular file", str(path))` for
+    non-regular entries (FIFOs, directories, device nodes). Closes the raw
+    descriptor on any failure before returning so descriptors never leak.
+    """
+    fd = os.open(path, _OPEN_REGULAR_FLAGS)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise OSError(errno.EINVAL, "not a regular file", str(path))
+        stream: BinaryIO = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    return stream, st.st_size
+
+
 def regular_file_size(path: Path) -> int | None:
     """Return `path`'s byte size if it is a regular file, or `None` for non-regular entries.
 
@@ -52,13 +83,7 @@ def regular_file_size(path: Path) -> int | None:
     hang the caller before `fstat` inspects `st_mode`. `OSError` propagates
     for missing or unreadable paths.
     """
-    flags = (
-        os.O_RDONLY
-        | getattr(os, "O_NONBLOCK", 0)
-        | getattr(os, "O_NOCTTY", 0)
-        | getattr(os, "O_BINARY", 0)
-    )
-    fd = os.open(path, flags)
+    fd = os.open(path, _OPEN_REGULAR_FLAGS)
     try:
         st = os.fstat(fd)
         return st.st_size if stat.S_ISREG(st.st_mode) else None
@@ -66,21 +91,42 @@ def regular_file_size(path: Path) -> int | None:
         os.close(fd)
 
 
-def _read_head_regular(path: Path) -> bytes:
-    """Read up to `_SNIFF_BYTES` from `path` without blocking on non-regular files."""
-    flags = (
-        os.O_RDONLY
-        | getattr(os, "O_NONBLOCK", 0)
-        | getattr(os, "O_NOCTTY", 0)
-        | getattr(os, "O_BINARY", 0)
-    )
-    fd = os.open(path, flags)
+def read_regular_bytes(path: Path, *, max_bytes: int) -> tuple[bytes, bool]:
+    """Read up to *max_bytes* from *path* without blocking on non-regular files.
+
+    Returns ``(data, truncated)`` where ``truncated`` is True if the file
+    contains more than *max_bytes* bytes. Raises ``ValueError`` if *path* is
+    not a regular file (e.g., a FIFO or device node) and propagates ``OSError``
+    for missing or unreadable paths.
+    """
+    fd = os.open(path, _OPEN_REGULAR_FLAGS)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
-            return b""
-        return os.read(fd, _SNIFF_BYTES)
+            raise ValueError(f"{path}: not a regular file")
+        chunks: list[bytes] = []
+        total = 0
+        limit = max_bytes + 1
+        while total < limit:
+            chunk = os.read(fd, min(_READ_CHUNK_BYTES, limit - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
     finally:
         os.close(fd)
+    data = b"".join(chunks)
+    if len(data) > max_bytes:
+        return data[:max_bytes], True
+    return data, False
+
+
+def _read_head_regular(path: Path) -> bytes:
+    """Read up to `_SNIFF_BYTES` from `path` without blocking on non-regular files."""
+    try:
+        data, _truncated = read_regular_bytes(path, max_bytes=_SNIFF_BYTES)
+        return data
+    except ValueError:
+        return b""
 
 
 def detect_format(path: Path) -> str:

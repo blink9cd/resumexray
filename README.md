@@ -1,23 +1,25 @@
 # ResumeXray
 
-**No fake 73% ATS score. No paywall. No upload.**
+**No fake 73% ATS score. No paywall. No upload. Built for what online checkers and LLMs cannot do natively.**
 
 ResumeXray is an offline, file-level ATS resume forensics engine and desktop inspector for
-`.pdf`, `.docx`, and `.txt` resumes. It inspects PDF content streams and DOCX XML directly to
-show what automated hiring parsers actually extract from your file, without sending any file or
-text over the network. Checks cover dual-engine extraction divergence (`pdfminer.six` vs.
-`pypdf`), multi-column reading-order scrambling, hidden or off-page text, DOCX text boxes and
-layout tables, measured margins and font sizes, file size and filename hygiene, and leaked
-document metadata.
+`.pdf`, `.docx`, and `.txt` resumes. Online ATS checkers upload your personal information to a
+cloud server and return arbitrary match percentages, while LLMs only see flattened text or
+rendered page images and cannot measure what real document parsers extract from the binary file.
+ResumeXray inspects PDF content streams, glyph geometry, and DOCX XML directly on your machine
+to surface dual-engine extraction divergence (`pdfminer.six` vs. `pypdf`), multi-column
+reading-order scrambling, hidden or off-page text, DOCX text boxes and layout tables, measured
+margins and font sizes, file size and filename hygiene, and leaked document metadata, with zero
+network code.
 
 ## How ResumeXray compares
 
-| Capability | Commercial Checkers (Jobscan, Enhancv, etc.) | OpenResume | ResumeXray |
-| --- | --- | --- | --- |
-| **Offline, zero upload** | Uploads resume PII to cloud | Browser client-side | Native local app, zero network code |
-| **Scoring honesty** | Arbitrary "% match" + paywalled fixes | Extraction preview only | Exact `Fail` / `Warn` / `Info` / `Pass` / `N/A` + provenance |
-| **File-level forensics** | Mostly text/keyword matching | Single-column text only | Dual-engine diff, PDF geometry, X-Ray overlay, hidden text, DOCX XML, metadata strip |
-| **DOCX vs. PDF export diff** | No | No | Built-in Compare mode with word-loss deltas |
+| Capability | Commercial Checkers (Jobscan, Enhancv, etc.) | General LLMs (ChatGPT, Claude, etc.) | OpenResume | ResumeXray |
+| --- | --- | --- | --- | --- |
+| **Offline, zero upload** | Uploads resume PII to cloud | Uploads resume PII to cloud | Browser client-side | Native local app, zero network code |
+| **Deterministic scoring** | Arbitrary "% match" + paywalled fixes | Non-deterministic prose feedback | Extraction preview only | Exact `Fail` / `Warn` / `Info` / `Pass` / `N/A` + provenance |
+| **Binary file-level forensics** | Mostly text/keyword matching | Cannot inspect raw PDF streams, glyph boxes, or DOCX XML natively | Single-column text only | Dual-engine diff, PDF geometry, X-Ray overlay, hidden text, DOCX XML, metadata strip |
+| **DOCX vs. PDF export diff** | No | No deterministic parser-level diff | No | Built-in Compare mode with word-loss deltas |
 
 ## Screenshots
 
@@ -27,9 +29,9 @@ document metadata.
 
 ![ResumeXray Findings view showing Fail, Warn, Pass, and N/A verdicts with Inspect jumps](docs/findings.webp)
 
-### X-Ray Page 1 Overlay
+### X-Ray Per-Page Overlay
 
-![ResumeXray X-Ray Page 1 Overlay highlighting narrow margins, column splits, and metadata strip](docs/xray-overlay.webp)
+![ResumeXray X-Ray Overlay highlighting per-page narrow margins, column splits, and metadata strip](docs/xray-overlay.webp)
 
 ### Side-by-Side Parser View
 
@@ -50,20 +52,23 @@ ResumeXray is strictly offline and local-only:
 
 ## What ResumeXray measures vs. cannot measure
 
-**Measures (file-level and structural):**
+**Measures (38 deterministic file-level and structural checks):**
 
 - Dual-engine text extraction fidelity (`pdfminer.six` vs. `pypdf`) and reading-order fidelity.
-- Structural parsing traps: image-only pages, multi-column text scrambling, background-fill
-  text, microtext, off-page text, mixed-script tokens, DOCX layout tables,
-  and DOCX text boxes.
+- Structural parsing traps: image-only pages, multi-column text scrambling, PDF structure
+  tags, PDF interactive form-field text, rotated or landscape page orientation, background-fill
+  text, microtext, off-page text, mixed-script tokens, invisible Unicode characters and
+  mojibake, DOCX layout tables, DOCX multi-column sections, DOCX text boxes, and DOCX SmartArt,
+  footnotes, and endnotes.
 - Measured typography and page geometry: body font size, page margins, page count, sparse
-  trailing pages, and an interactive X-Ray Page 1 Overlay highlighting margin violations,
-  column splits, and trapped elements.
+  trailing pages, and interactive per-page X-Ray overlays highlighting margin violations,
+  column splits, and trapped elements on every PDF page.
 - File-size limits (2 MB warn / 5 MB fail) and filename hygiene checks.
 - Document metadata and tracked-change residue in PDF/DOCX headers, plus one-click metadata
   stripping to save a clean copy directly from the app.
-- Cross-version and cross-format before/after comparisons (`diff`), distinguishing genuine
-  regressions from format-only differences.
+- Cross-version and cross-format before/after comparisons (`diff`) across DOCX vs. PDF,
+  messy vs. clean PDF, and PDF vs. plain text, distinguishing genuine regressions from
+  format-only differences.
 
 **Cannot measure:**
 
@@ -110,8 +115,8 @@ using the vendored `page_app_kit` desktop shell:
 Once installed:
 
 - Open `~/Applications/ResumeXray.app`, then drag and drop any `.pdf`, `.docx`, or `.txt` resume
-  onto the ResumeXray window or Dock icon, or click **Try Sample Resume** to explore the inspector
-  immediately.
+  onto the ResumeXray window or Dock icon, or choose a sample tile under **Try a sample** to
+  explore the inspector immediately.
 - Right-click any resume in Finder and choose **Quick Actions > Inspect with ResumeXray**. If it
   does not appear, enable **Inspect with ResumeXray** under **System Settings > General > Login
   Items & Extensions > Finder** (or **Privacy & Security > Extensions > Finder** on macOS 14).

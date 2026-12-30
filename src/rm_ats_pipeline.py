@@ -30,6 +30,7 @@ from . import (
     rm_data_files,
     rm_hidden_text,
     rm_ingest,
+    rm_invisible,
     rm_normalize,
     rm_overlay,
     rm_practices,
@@ -50,7 +51,7 @@ from .rm_model import (
     RawParse,
     Typography,
 )
-from .rm_pdf_limits import PdfLimitExceeded
+from .rm_pdf_limits import DEFAULT_LIMITS, PdfLimitExceeded, open_guarded_pdf
 from .rm_seams import PdfPage
 from .rm_trap_engines import EngineTexts
 
@@ -126,7 +127,24 @@ def build_ats_report(
     resolved_overrides = (
         check_overrides if check_overrides is not None else effective.check_overrides
     )
-    raw, pages, pdf_page_texts = rm_ingest.ingest_source_with_pdf_pages(resume)
+    pdf_bytes: bytes | None = None
+    if isinstance(resume, Path) and rm_ingest.detect_format(resume) == "pdf":
+        try:
+            with open_guarded_pdf(resume, DEFAULT_LIMITS) as handle:
+                pdf_bytes = handle.read(DEFAULT_LIMITS.max_bytes + 1)
+            if len(pdf_bytes) > DEFAULT_LIMITS.max_bytes:
+                raise PdfLimitExceeded(
+                    f"{resume}: grew past the {DEFAULT_LIMITS.max_bytes:,}-byte cap"
+                )
+        except PdfLimitExceeded:
+            raise
+        except Exception as exc:
+            raise rm_ingest.IngestError(
+                f"{resume}: could not be read as pdf: {exc}"
+            ) from exc
+    raw, pages, pdf_page_texts = rm_ingest.ingest_source_with_pdf_pages(
+        resume, pdf_bytes=pdf_bytes
+    )
     canonical, markers, indent_min = rm_ats_loaders.load_section_data()
 
     is_pdf = raw.source_format == "pdf"
@@ -141,6 +159,7 @@ def build_ats_report(
     #: the two-engine trap, and `None` for a format with a single reading.
     engine_texts: EngineTexts | None = None
     structure: rm_seams.PdfStructure | None = None
+    form_fields: list[rm_seams.PdfFormField] | None = None
     normalized = rm_normalize.normalize_lines(
         raw.text, pages=pdf_pages, markers=markers, indent_min=indent_min
     )
@@ -183,9 +202,10 @@ def build_ats_report(
         assert isinstance(resume, Path)
         assert pdf_pages is not None
         try:
-            stream_texts = rm_seams.read_pdf_stream_texts(resume)
-            pypdf_pages = rm_seams.read_pdf_pypdf_texts(resume)
-            structure = rm_seams.read_pdf_structure(resume)
+            stream_texts = rm_seams.read_pdf_stream_texts(resume, data=pdf_bytes)
+            pypdf_pages = rm_seams.read_pdf_pypdf_texts(resume, data=pdf_bytes)
+            structure = rm_seams.read_pdf_structure(resume, data=pdf_bytes)
+            form_fields = rm_seams.read_pdf_form_fields(resume, data=pdf_bytes)
         except (rm_ingest.IngestError, PdfLimitExceeded):
             raise
         except Exception as exc:
@@ -256,6 +276,10 @@ def build_ats_report(
         mixed_script_tokens=rm_scripts.find_mixed_script_tokens(lines),
         engine_texts=engine_texts,
         structure=structure,
+        docx_columns=raw.layout.est_columns if raw.source_format == "docx" else None,
+        form_fields=form_fields,
+        smartart_or_footnotes=raw.layout.smartart_or_footnotes,
+        invisible_chars=rm_invisible.find_invisible_chars(raw.text),
     )
     typography_severities = rm_ats_loaders.load_typography_severities(
         resolved_overrides
@@ -300,7 +324,7 @@ def build_ats_report(
     structured_parse = rm_structured.build_parse(parsed_for_practices, spans)
     try:
         metadata_rows, document_metadata = rm_ats_metadata.compose(
-            resume, raw.source_format, resolved_overrides
+            resume, raw.source_format, resolved_overrides, pdf_bytes=pdf_bytes
         )
     except (
         rm_ingest.IngestError,
@@ -336,16 +360,17 @@ def build_ats_report(
     stamped = rm_ats_stamps.stamped_with_applicability(with_basis, check_formats)
     parse_rows, metadata_rows = rm_ats_metadata.split_rows(stamped)
     secondary_text = "\n\n".join(pypdf_pages) if pypdf_pages is not None else None
-    page1_overlay = (
-        rm_overlay.build_page1_overlay(
+    page_overlays = (
+        rm_overlay.build_page_overlays(
             pages,
             findings=parse_rows,
             min_margin_in=resolved_min_margin,
             hidden_text=hidden_text or (),
         )
         if is_pdf
-        else None
+        else ()
     )
+    page1_overlay = page_overlays[0] if page_overlays else None
     return AtsReport(
         findings=tuple(parse_rows),
         parsability=parsability,
@@ -361,4 +386,5 @@ def build_ats_report(
         document_metadata=document_metadata,
         secondary_extracted_text=secondary_text,
         page1_overlay=page1_overlay,
+        page_overlays=page_overlays,
     )

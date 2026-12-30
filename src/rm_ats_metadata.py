@@ -258,18 +258,22 @@ def _load_settings(
         )
 
 
-def _measure(resume: Path | str, source_format: str) -> DocumentMetadata:
+def _measure(
+    resume: Path | str, source_format: str, *, pdf_bytes: bytes | None = None
+) -> DocumentMetadata:
     """Read the container this format has, or abstain where it has none.
 
     `resume` is a `Path` for a PDF or DOCX -- `rm_ingest.ingest_source` only
-    ever assigns those formats to a real file -- and the already-fetched text
-    for `--resume-url`, which is plain text and never opened. The DOCX read
-    needs no zip guard of its own: `rm_ingest` already refused a bomb before
-    the pipeline reached this stage, on the same file.
+    ever assigns those formats to a real file -- or a plain-text `str`, which
+    is never opened as a file. The DOCX read also re-applies `open_guarded_zip`
+    inside `rm_seams_metadata.read_docx_metadata` so direct callers and TOCTOU
+    changes remain guarded.
     """
     if source_format == "pdf":
         assert isinstance(resume, Path)
-        return document_metadata_from_pdf(rm_seams.read_pdf_metadata(resume))
+        return document_metadata_from_pdf(
+            rm_seams.read_pdf_metadata(resume, data=pdf_bytes)
+        )
     if source_format == "docx":
         assert isinstance(resume, Path)
         return document_metadata_from_docx(rm_seams.read_docx_metadata(resume))
@@ -293,6 +297,8 @@ def compose(
     resume: Path | str,
     source_format: str,
     overrides: Mapping[str, Mapping[str, object]],
+    *,
+    pdf_bytes: bytes | None = None,
 ) -> tuple[list[AtsFinding], DocumentMetadata]:
     """The four rows and the values they quote, for one document.
 
@@ -302,5 +308,5 @@ def compose(
     the roster is applied once and the sentinel gates observe one list.
     """
     severities, enabled = _load_settings(overrides)
-    metadata = _measure(resume, source_format)
+    metadata = _measure(resume, source_format, pdf_bytes=pdf_bytes)
     return metadata_rows(metadata, severities, enabled), metadata

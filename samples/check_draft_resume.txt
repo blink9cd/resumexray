@@ -1,57 +1,65 @@
+RESUMEXRAY INSPECTION REPORT
+  format:  DOCX
+  verdict: 0 FAIL | 3 WARN | 1 INFO | 21 PASS | 13 N/A
+
 CHECKS
-  ┌──────────────────────────┬──────────┬───────────┬────────┬────────────┬────────────────────────────────────┐
-  │ CHECK                    │ OBSERVED │ TEST      │ STATUS │ BASIS      │ NOTES                              │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ contact_in_header_footer │ --       │ --        │ PASS   │ mechanical │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ layout_tables            │ --       │ --        │ WARN   │ mechanical │ Content is laid out inside a       │
-  │                          │          │           │        │            │ table.                             │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ text_boxes               │ --       │ --        │ PASS   │ mechanical │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ image_only_page          │ --       │ --        │ PASS   │ mechanical │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ unrecognized_headings    │ --       │ --        │ PASS   │ mechanical │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ mixed_script_tokens      │ --       │ --        │ PASS   │ mechanical │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ narrow_margin_top        │ 1.00in   │ >= 1.00in │ PASS   │ convention │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ narrow_margin_bottom     │ 1.00in   │ >= 1.00in │ PASS   │ convention │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ narrow_margin_left       │ 1.00in   │ >= 1.00in │ PASS   │ convention │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ narrow_margin_right      │ 1.00in   │ >= 1.00in │ PASS   │ convention │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ small_body_font          │ 11.0pt   │ >= 10.0pt │ PASS   │ convention │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ contact_block_complete   │ --       │ --        │ PASS   │ convention │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ dates_on_every_role      │ --       │ --        │ WARN   │ convention │ 2 of 3 role line(s) have no        │
-  │                          │          │           │        │            │ visible date: "Core Stack",        │
-  │                          │          │           │        │            │ "Python, SQL, Linux".              │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ consistent_date_format   │ --       │ --        │ PASS   │ convention │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ reverse_chronological    │ --       │ --        │ N/A    │ convention │ Not enough dated roles to verify   │
-  │                          │          │           │        │            │ chronological order.               │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ no_embedded_headshot     │ --       │ --        │ PASS   │ convention │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ file_size                │ 0.04 MB  │ <= 2 MB   │ PASS   │ measured   │                                    │
-  ├──────────────────────────┼──────────┼───────────┼────────┼────────────┼────────────────────────────────────┤
-  │ filename_hygiene         │ --       │ --        │ WARN   │ convention │ Filename "draft_resume.docx" uses  │
-  │                          │          │           │        │            │ a generic filename without a       │
-  │                          │          │           │        │            │ candidate name.                    │
-  └──────────────────────────┴──────────┴───────────┴────────┴────────────┴────────────────────────────────────┘
+  ┌──────────────────────────┬──────────┬─────────────┬────────┬────────────┬────────────────────────────────────┐
+  │ CHECK                    │ OBSERVED │ TEST        │ STATUS │ BASIS      │ NOTES                              │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ layout_tables            │ --       │ --          │ WARN   │ mechanical │ Content is laid out inside a       │
+  │                          │          │             │        │            │ table.                             │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ filename_hygiene         │ --       │ --          │ WARN   │ convention │ Filename "draft_resume.docx" uses  │
+  │                          │          │             │        │            │ a generic filename without a       │
+  │                          │          │             │        │            │ candidate name.                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ multi_column             │ 1 column │ == 1 column │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_in_header_footer │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ text_boxes               │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ smartart_or_footnotes    │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ image_only_page          │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ unrecognized_headings    │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ mixed_script_tokens      │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ invisible_chars          │ --       │ --          │ PASS   │ mechanical │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_top        │ 1.00in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_bottom     │ 1.00in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_left       │ 1.00in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ narrow_margin_right      │ 1.00in   │ >= 1.00in   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ small_body_font          │ 10.0pt   │ >= 10.0pt   │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ contact_block_complete   │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ dates_on_every_role      │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ consistent_date_format   │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ reverse_chronological    │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ no_embedded_headshot     │ --       │ --          │ PASS   │ convention │                                    │
+  ├──────────────────────────┼──────────┼─────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ file_size                │ 0.04 MB  │ <= 2.00 MB  │ PASS   │ measured   │                                    │
+  └──────────────────────────┴──────────┴─────────────┴────────┴────────────┴────────────────────────────────────┘
 
 NOT MEASURABLE FOR THIS FORMAT
   Measurable on a PDF
-    multi_column             Column layout could not be measured for this format.
     outlined_text_page       Whether text is drawn as vector outlines could not be measured for this format.
     broken_font_encoding     Font-encoding recovery could not be measured for this format.
     forbidden_extraction     Whether text extraction is permitted could not be measured for this format.
     structure_tags           Whether the file declares structure tags could not be measured for this format.
+    form_field_text          Interactive form-field text could not be measured for this format.
+    page_orientation         Page orientation could not be measured for this format.
     background_fill_text     Whether text is filled to match the page background could not be measured for this format.
     microtext                Whether text is set too small to read could not be measured for this format.
     off_page_text            Whether text sits outside the page box could not be measured for this format.
@@ -68,7 +76,7 @@ PARSABILITY
   skills: found
 
 TYPOGRAPHY
-  min body size: 11.0pt
+  min body size: 10.0pt
   top margin: 1.00in (declared)
   bottom margin: 1.00in (declared)
   left margin: 1.00in (declared)
@@ -85,14 +93,7 @@ METADATA AND RESIDUE
   ┌───────────────────┬────────────┬───────────────┬────────┬────────────┬────────────────────────────────────┐
   │ CHECK             │ OBSERVED   │ TEST          │ STATUS │ BASIS      │ NOTES                              │
   ├───────────────────┼────────────┼───────────────┼────────┼────────────┼────────────────────────────────────┤
-  │ document_metadata │ 9 fields   │ == 0 fields   │ INFO   │ convention │ -> Clear the document properties   │
-  │                   │            │               │        │            │ before sending, or export with     │
-  │                   │            │               │        │            │ them stripped; a recipient's       │
-  │                   │            │               │        │            │ software reads them whether or not │
-  │                   │            │               │        │            │ a person does, and the values are  │
-  │                   │            │               │        │            │ quoted below.                      │
-  ├───────────────────┼────────────┼───────────────┼────────┼────────────┼────────────────────────────────────┤
-  │ tracked_changes   │ 1 changes  │ == 0 changes  │ WARN   │ mechanical │ -> Accept or reject every change   │
+  │ tracked_changes   │ 1 change   │ == 0 changes  │ WARN   │ mechanical │ -> Accept or reject every change   │
   │                   │            │               │        │            │ and save. Measured on this tool's  │
   │                   │            │               │        │            │ own extractor: python-docx reads   │
   │                   │            │               │        │            │ neither the inserted nor the       │
@@ -102,33 +103,41 @@ METADATA AND RESIDUE
   │                   │            │               │        │            │ there -- two recipients see two    │
   │                   │            │               │        │            │ documents.                         │
   ├───────────────────┼────────────┼───────────────┼────────┼────────────┼────────────────────────────────────┤
+  │ document_metadata │ 9 fields   │ == 0 fields   │ INFO   │ convention │ -> Clear the document properties   │
+  │                   │            │               │        │            │ before sending, or export with     │
+  │                   │            │               │        │            │ them stripped; a recipient's       │
+  │                   │            │               │        │            │ software reads them whether or not │
+  │                   │            │               │        │            │ a person does, and the values are  │
+  │                   │            │               │        │            │ quoted below.                      │
+  ├───────────────────┼────────────┼───────────────┼────────┼────────────┼────────────────────────────────────┤
   │ comments          │ 0 comments │ == 0 comments │ PASS   │ mechanical │                                    │
   ├───────────────────┼────────────┼───────────────┼────────┼────────────┼────────────────────────────────────┤
   │ hidden_font_runs  │ 0 runs     │ == 0 runs     │ PASS   │ mechanical │                                    │
   └───────────────────┴────────────┴───────────────┴────────┴────────────┴────────────────────────────────────┘
-  core author: "<sample applicant>"
+  core author: "Alex Rivera"
   core comments: "generated by python-docx"
   core created: "2013-12-23T23:15:00+00:00"
   core modified: "2013-12-23T23:15:00+00:00"
   core revision: "1"
-  core title: "Draft Resume Sample"
+  core title: "Draft Resume"
   app Application: "Microsoft Macintosh Word"
   app AppVersion: "14.0000"
   app Template: "Normal.dotm"
 
 EXTRACTED TEXT
  1 | Alex Rivera
- 2 | alex.rivera@example.com | 555-010-2020
+ 2 | alex.rivera@example.com | 555-010-2020 | https://example.com
  3 | EXPERIENCE
  4 | Senior Systems Engineer, Example Corp (Jan 2021 - Present)
  5 | - Built offline PDF and DOCX inspection pipelines for document QA.
  6 | - Reduced parser error rates across multi-format resume exports.
- 7 | - Drafted internal onboarding notes for new engineers.
- 8 | Core Stack
- 9 | Python, SQL, Linux
+ 7 | Software Engineer, Sample Labs (Jun 2018 - Dec 2020)
+ 8 | - Maintained deterministic text extraction and layout verification tools.
+ 9 | - Authored automated regression suites with full branch coverage.
 10 | EDUCATION
 11 | B.S. in Computer Science, Example State University (May 2018)
 12 | SKILLS
-13 | Python, SQL, Linux, Automated Testing, Document Forensics
+13 | Core Stack
+14 | Python, SQL, Linux, Automated Testing, Document Forensics
 
-ats: 16 pass, 1 info, 4 warn, 0 fail, 13 n/a
+ats: 21 pass, 1 info, 3 warn, 0 fail, 13 n/a

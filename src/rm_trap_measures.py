@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from difflib import SequenceMatcher
-from math import ceil
+from math import ceil, isfinite
 
 from . import rm_geometry
 from .rm_seams import PdfChar, PdfPage
@@ -109,6 +109,8 @@ def estimate_columns(chars: Sequence[PdfChar], page_width: float) -> int:
     `divergent_reading_order` measures the damage (all nine `orbit` seeds,
     0.652-0.888).
     """
+    if not isfinite(page_width) or page_width <= 0.0:
+        return 1
     rows = rm_geometry.text_rows(chars)
     if not rows:
         return 1
@@ -121,6 +123,8 @@ def estimate_columns(chars: Sequence[PdfChar], page_width: float) -> int:
 
 def contact_in_band(page: PdfPage) -> bool:
     """True when contact-shaped text sits in the page's header or footer band."""
+    if not isfinite(page["height"]) or page["height"] <= 0.0:
+        return False
     header_edge = page["height"] - _HEADER_FOOTER_BAND_PT
     for row in rm_geometry.text_rows(page["chars"]):
         _, y0, _, y1 = rm_geometry.char_bbox(row)
@@ -213,13 +217,15 @@ def glyphless_page_paths(pages: Sequence[PdfPage]) -> list[tuple[int, int]]:
 def page_fill_share(page: PdfPage) -> float:
     """What share of `page`'s height the union of its glyph boxes spans.
 
-    Zero for a page with no glyphs at all or non-positive height, which is
-    both the honest answer and the guard `rm_geometry.char_bbox` needs -- it
-    takes `min`/`max` over the sequence and raises on an empty one.
+    Zero for a page with no glyphs at all or non-positive/non-finite height,
+    which is both the honest answer and the guard `rm_geometry.char_bbox`
+    needs -- it takes `min`/`max` over the sequence and raises on an empty one.
     """
-    if not page["chars"] or page["height"] <= 0.0:
+    if not page["chars"] or not isfinite(page["height"]) or page["height"] <= 0.0:
         return 0.0
     _, y0, _, y1 = rm_geometry.char_bbox(page["chars"])
+    if not (isfinite(y0) and isfinite(y1)):
+        return 0.0
     return (y1 - y0) / page["height"]
 
 

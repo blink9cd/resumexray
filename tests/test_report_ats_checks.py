@@ -78,17 +78,63 @@ class TestChecksTableListsEveryCheck(unittest.TestCase):
     }
 
     def test_every_check_id_and_status_appears_in_text_and_markdown(self) -> None:
-        rendered = {
-            fmt: ra_report.render(report_with(*ONE_FINDING_PER_STATUS_WORD), fmt)
-            for fmt in ("text", "markdown")
-        }
-        for fmt, body in rendered.items():
-            with self.subTest(fmt=fmt):
-                checks_section = body[body.lower().index("checks") :]
-                for check_id in self._EXPECTED:
-                    self.assertIn(check_id, checks_section)
-                for status in self._EXPECTED.values():
-                    self.assertIn(status, checks_section)
+        text = ra_report.render(report_with(*ONE_FINDING_PER_STATUS_WORD), "text")
+        text_checks = text[text.index("CHECKS") : text.index("PARSABILITY")]
+        for check_id, status in self._EXPECTED.items():
+            self.assertIn(check_id, text_checks)
+            self.assertIn(status, text_checks)
+        # Severity ordering in text: FAIL -> WARN -> INFO -> PASS -> N/A.
+        positions = [
+            text_checks.index(cid)
+            for cid in (
+                "image_only_page",
+                "narrow_margin_top",
+                "no_embedded_headshot",
+                "small_body_font",
+                "layout_tables",
+            )
+        ]
+        self.assertEqual(positions, sorted(positions))
+
+        md = ra_report.render(report_with(*ONE_FINDING_PER_STATUS_WORD), "markdown")
+        md_checks = md[md.index("## Issues Found") : md.index("## Parsability")]
+        for check_id in self._EXPECTED:
+            self.assertIn(f"`{check_id}`", md_checks)
+        self.assertIn("## Issues Found", md_checks)
+        self.assertIn("| `image_only_page` | **FAIL** |", md_checks)
+        self.assertIn("| `narrow_margin_top` | **WARN** |", md_checks)
+        self.assertIn("| `no_embedded_headshot` | **INFO** |", md_checks)
+        self.assertIn("## Passing Checks", md_checks)
+        self.assertIn("| `small_body_font` | 11.0pt | >= 10.0pt |", md_checks)
+        self.assertIn("## Not Applicable", md_checks)
+        self.assertIn("| `layout_tables` | N/A |", md_checks)
+
+    def test_markdown_escapes_pipes_and_newlines_in_table_cells(self) -> None:
+        finding = AtsFinding(
+            check_id="unrecognized_headings",
+            configured_severity=Severity.WARN,
+            message="Bad | heading\nSecond line",
+            suggestion="Rename it",
+            outcome=rm_model.Outcome.VIOLATED,
+        )
+        md = "\n".join(rm_report_ats_checks.checks_markdown([finding]))
+        self.assertIn(r"Bad \| heading Second line", md)
+        self.assertNotIn("Bad | heading", md)
+
+    def test_checks_markdown_table_handles_empty_and_sorted_rows(self) -> None:
+        self.assertEqual(rm_report_ats_checks.checks_markdown_table([]), ["No checks."])
+        table = "\n".join(
+            rm_report_ats_checks.checks_markdown_table(ONE_FINDING_PER_STATUS_WORD)
+        )
+        self.assertLess(
+            table.index("image_only_page"), table.index("narrow_margin_top")
+        )
+        self.assertLess(
+            table.index("narrow_margin_top"), table.index("no_embedded_headshot")
+        )
+        self.assertLess(
+            table.index("no_embedded_headshot"), table.index("small_body_font")
+        )
 
     def test_every_check_id_and_status_appears_in_the_html_checks_table(self) -> None:
         body = ra_report.render_html(report_with(*ONE_FINDING_PER_STATUS_WORD))
@@ -101,12 +147,10 @@ class TestChecksTableListsEveryCheck(unittest.TestCase):
             self.assertIn(f"<td>{status}</td>", checks_section)
 
     def test_an_empty_report_says_no_checks_in_every_format(self) -> None:
-        rendered = {
-            fmt: ra_report.render(report_with(), fmt) for fmt in ("text", "markdown")
-        }
-        for fmt, body in rendered.items():
-            with self.subTest(fmt=fmt):
-                self.assertIn("No checks.", body)
+        self.assertIn("No checks.", ra_report.render(report_with(), "text"))
+        md_body = ra_report.render(report_with(), "markdown")
+        self.assertIn("No issues found.", md_body)
+        self.assertNotIn("## Passing Checks", md_body)
         html_body = ra_report.render_html(report_with())
         self.assertIn("None found.", html_body)
 

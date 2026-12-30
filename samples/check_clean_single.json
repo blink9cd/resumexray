@@ -12,9 +12,10 @@
       "comparison": "==",
       "page": null,
       "basis_kind": "mechanical",
-      "basis_note": "A PDF stores positioned glyphs, not reading order, so text laid out in columns extracts as one stream with the columns interleaved. The damage is to the recovered text itself, not to any convention about layout. Counts a boundary only where the page leaves an empty vertical band no glyph anywhere crosses AND most text rows put ink on both sides of it, which in practice means two columns set on a shared baseline grid. Neither a short block floated beside the body nor a CSS sidebar running the full page height is counted, and the second is the limit worth knowing: no threshold on this check can reach most column damage, because 75 of the 93 reading-order-damaged documents in a 198-rendering layout measurement leave no such band at all. What a sidebar costs a naive parser is divergent_reading_order's finding.",
+      "basis_note": "A PDF stores positioned glyphs, not reading order, so text laid out in columns extracts as one stream with the columns interleaved; a DOCX declaring multi-column section layout (<w:cols w:num>=2) carries the same hazard once exported or flattened. The damage is to the recovered text itself, not to any convention about layout. On PDF, counts a boundary only where the page leaves an empty vertical band no glyph anywhere crosses AND most text rows put ink on both sides of it, which in practice means two columns set on a shared baseline grid. On DOCX, reads declared column counts from section properties (<w:sectPr>/<w:cols>).",
       "applies_to": [
-        "pdf"
+        "pdf",
+        "docx"
       ]
     },
     {
@@ -47,10 +48,9 @@
       "comparison": null,
       "page": null,
       "basis_kind": "mechanical",
-      "basis_note": "A DOCX stores table objects a parser can walk; a PDF keeps only the positioned text those cells contained. The same visual layout is recoverable from one format and unrecoverable from the other, which is why this reports N/A on PDFs rather than passing.",
+      "basis_note": "A DOCX stores table objects a parser can walk; a PDF keeps only the positioned text those cells contained, and plain text cannot carry table objects. The same visual layout is recoverable from DOCX and unrecoverable from PDF or plain text, which is why this reports N/A on those formats rather than passing.",
       "applies_to": [
-        "docx",
-        "text"
+        "docx"
       ]
     },
     {
@@ -71,6 +71,23 @@
       ]
     },
     {
+      "check_id": "smartart_or_footnotes",
+      "configured_severity": "warn",
+      "message": "Whether content sits in SmartArt, footnotes, or endnotes could not be measured for this format.",
+      "suggestion": "Check by eye, or measure it on the .docx: only a .docx stores separate diagram, footnote, and endnote XML parts.",
+      "outcome": "not_measured",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Word stores SmartArt diagram text in word/diagrams/data*.xml and footnotes or endnotes in word/footnotes.xml and word/endnotes.xml, outside the main document body paragraphs. Parsers walking body paragraphs routinely drop this content. Built-in separator footnotes are ignored.",
+      "applies_to": [
+        "docx"
+      ]
+    },
+    {
       "check_id": "image_only_page",
       "configured_severity": "info",
       "message": "No image-only page was found.",
@@ -85,8 +102,7 @@
       "basis_note": "A page with no text layer yields nothing at all to a text extractor. However the page looks to a human, a parser receives an empty page unless the document has been through OCR.",
       "applies_to": [
         "pdf",
-        "docx",
-        "text"
+        "docx"
       ]
     },
     {
@@ -158,6 +174,40 @@
       ]
     },
     {
+      "check_id": "form_field_text",
+      "configured_severity": "info",
+      "message": "No interactive form-field text was found.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Interactive PDF AcroForm fields and widget annotations store their values outside the page content stream, so parsers that extract only page text streams drop form-field text silently. Only a PDF carries AcroForm widget annotations.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
+      "check_id": "page_orientation",
+      "configured_severity": "info",
+      "message": "All pages are upright portrait.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Pages with a non-zero /Rotate entry or landscape dimensions (width > height) can scramble line grouping, coordinate sorting, and column heuristics in PDF text extractors. Measured per page on PDFs.",
+      "applies_to": [
+        "pdf"
+      ]
+    },
+    {
       "check_id": "background_fill_text",
       "configured_severity": "info",
       "message": "No run of text is filled to match the page background.",
@@ -186,7 +236,7 @@
       "comparison": null,
       "page": null,
       "basis_kind": "measured",
-      "basis_note": "A glyph set below 4pt is unreadable to a person at any ordinary zoom and read in full by a parser, which is what makes microtext an injection technique; a footnote set that small is reported on the same terms, because unreadable is the finding and the file records only the size. The floor is measured against what resumes actually set: across 2,484 real resumes the smallest glyph carrying text is 7.2pt, across this project's 33 fixtures and samples 8pt, and across 354 browser-printed documents from 22 layout themes 5.25pt, where one theme sets its smallest labels. Every one of those 2,871 documents therefore clears the floor by more than a point, while the 1 to 3pt an injection uses sits well under it. The floor is at 4pt rather than the 3pt first proposed because nothing legitimate sits between them and a 3.5pt injection would otherwise pass; it is not higher because 5pt would sit a quarter point from a real theme, and 6pt fine print is set to be read.",
+      "basis_note": "A glyph set below 4pt is unreadable to a person at any ordinary zoom and read in full by a parser, which is what makes microtext an injection technique; a footnote set that small is reported on the same terms, because unreadable is the finding and the file records only the size. The floor is measured against what resumes actually set: across 2,484 real resumes the smallest glyph carrying text is 7.2pt, across the committed fixtures and samples 8pt, and across 354 browser-printed documents from 22 layout themes 5.25pt, where one theme sets its smallest labels. Every document measured clears the floor by more than a point, while the 1 to 3pt an injection uses sits well under it. The floor is at 4pt rather than the 3pt first proposed because nothing legitimate sits between them and a 3.5pt injection would otherwise pass; it is not higher because 5pt would sit a quarter point from a real theme, and 6pt fine print is set to be read.",
       "applies_to": [
         "pdf"
       ]
@@ -220,7 +270,7 @@
       "comparison": null,
       "page": null,
       "basis_kind": "convention",
-      "basis_note": "Widely-repeated layout guidance with no authoritative source: a last page carrying a few lines reads as a spillover rather than a section. The claim is deliberately about a TRAILING page and not about density in general, because a deliberately short resume with generous whitespace is a choice -- the same one-directional reasoning that keeps the margin rule reporting only \"too small\". The threshold itself IS measured against the shipped corpus and bracketed to (0.010, 0.192] of page height, the upper bound being a complete short resume occupying one page; but a measured threshold for a convention does not make the convention cited, so treat this as a prompt to check, not a defect.",
+      "basis_note": "Widely-repeated layout guidance with no authoritative source: a last page carrying a few lines reads as a spillover rather than a section. The claim is deliberately about a TRAILING page and not about density in general, because a deliberately short resume with generous whitespace is a choice -- the same one-directional reasoning that keeps the margin rule reporting only \"too small\". The threshold itself IS measured empirically and bracketed to (0.010, 0.192] of page height, the upper bound being a complete short resume occupying one page; but a measured threshold for a convention does not make the convention cited, so treat this as a prompt to check, not a defect.",
       "applies_to": [
         "pdf"
       ]
@@ -291,6 +341,25 @@
       "page": null,
       "basis_kind": "mechanical",
       "basis_note": "A keyword matcher compares code points, and a Cyrillic er (U+0440) is not the Latin p it is drawn like, so a token mixing scripts spells correctly to a reader and matches nothing to a machine; that is how code-point keyword matchers behave, and it holds on every format because every format has a text layer. The token rules are choices, stated so they can be weighed: a token is a run of letters, so digits, apostrophes and hyphens end one and a physics resume's \u03b1-helix is two clean tokens; a letter's script is the first word of its Unicode name; a wholly non-Latin token is a foreign word, never reported, so a resume in Russian is not a page of findings; and the letters named are the token's minority script, the substituted ones whichever way round the substitution went. The cost of the rule is a Greek letter fused to a Latin word with no hyphen (\u03b1helix), which is reported, and that is deliberate: at that point the token really does match no keyword. This check runs as part of machine-readability inspection regardless of document language, so it stays active where mixed-script substitutions are likeliest.",
+      "applies_to": [
+        "pdf",
+        "docx",
+        "text"
+      ]
+    },
+    {
+      "check_id": "invisible_chars",
+      "configured_severity": "info",
+      "message": "No invisible characters or mojibake artifacts were found.",
+      "suggestion": "",
+      "outcome": "clean",
+      "observed": null,
+      "threshold": null,
+      "unit": null,
+      "comparison": null,
+      "page": null,
+      "basis_kind": "mechanical",
+      "basis_note": "Invisible zero-width characters (U+200B, U+200C, U+200D, U+00AD, mid-text U+FEFF) split words into unmatchable tokens for keyword matchers while remaining unseen by a human reader; replacement characters (U+FFFD) and common mojibake sequences indicate corrupted text encoding. Measurable on every format with a text layer.",
       "applies_to": [
         "pdf",
         "docx",
@@ -390,7 +459,7 @@
     {
       "check_id": "page_count",
       "configured_severity": "info",
-      "message": "Resume is 1 page(s), within the recommended maximum of 2.",
+      "message": "Resume is 1 page, within the recommended maximum of 2.",
       "suggestion": "",
       "outcome": "clean",
       "observed": 1.0,
@@ -788,6 +857,36 @@
     ],
     "narrow_edges": [
       "top"
-    ]
-  }
+    ],
+    "sparse_fill_pct": null,
+    "page": 1
+  },
+  "page_overlays": [
+    {
+      "page_width_in": 8.5,
+      "page_height_in": 11.0,
+      "margins_in": {
+        "top": 0.99,
+        "bottom": 6.44,
+        "left": 1.0,
+        "right": 2.84
+      },
+      "min_margin_in": 1.0,
+      "column_split_x_pct": null,
+      "trap_markers": [
+        {
+          "check_id": "narrow_margin_top",
+          "label": "Narrow top margin",
+          "severity": "warn",
+          "x_pct": 50.0,
+          "y_pct": 9.0
+        }
+      ],
+      "narrow_edges": [
+        "top"
+      ],
+      "sparse_fill_pct": null,
+      "page": 1
+    }
+  ]
 }

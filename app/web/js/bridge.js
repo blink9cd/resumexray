@@ -94,13 +94,20 @@ function normalizeEvent(message) {
   return { ...message, event: rawName };
 }
 
+const DEFAULT_CALL_TIMEOUT_MS = 60_000;
+
 /**
  * Create a low-level PageAppLive bridge over `post` and `onEvent`.
  * @param {(message: {id: string, action: string, request: Record<string, any>}) => void} post
  * @param {(event: Record<string, any>) => void} onEvent
+ * @param {{ timeoutMs?: number }} [options]
  */
-export function createBridge(post, onEvent) {
-  /** @type {Map<string, {resolve: (reply: any) => void, reject: (err: Error) => void}>} */
+export function createBridge(
+  post,
+  onEvent,
+  { timeoutMs = DEFAULT_CALL_TIMEOUT_MS } = {},
+) {
+  /** @type {Map<string, {resolve: (reply: any) => void, reject: (err: Error) => void, timer: ReturnType<typeof setTimeout> | null}>} */
   const pending = new Map();
   let counter = 0;
 
@@ -108,19 +115,44 @@ export function createBridge(post, onEvent) {
    * Post one action and return a promise for its reply.
    * @param {string} action
    * @param {Record<string, any>} [request]
+   * @param {{ timeoutMs?: number }} [callOptions]
    * @returns {Promise<any>}
    */
-  function call(action, request = {}) {
+  function call(action, request = {}, callOptions = {}) {
     if (typeof action !== "string" || !action) {
       throw new TypeError("bridge call requires a non-empty action name");
     }
+    const effectiveTimeout =
+      callOptions.timeoutMs !== undefined ? callOptions.timeoutMs : timeoutMs;
     counter += 1;
     const id = `r-${counter}`;
     return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject });
+      /** @type {ReturnType<typeof setTimeout> | null} */
+      let timer = null;
+      if (effectiveTimeout > 0) {
+        timer = setTimeout(() => {
+          pending.delete(id);
+          reject(
+            new BridgeError(
+              "timeout",
+              `host did not reply to ${action} within ${effectiveTimeout}ms`,
+            ),
+          );
+        }, effectiveTimeout);
+        const nodeTimer = /** @type {{ unref?: () => void }} */ (
+          /** @type {unknown} */ (timer)
+        );
+        if (typeof nodeTimer.unref === "function") {
+          nodeTimer.unref();
+        }
+      }
+      pending.set(id, { resolve, reject, timer });
       try {
         post({ id, action, request });
       } catch (err) {
+        if (timer !== null) {
+          clearTimeout(timer);
+        }
         pending.delete(id);
         reject(new BridgeError("native", /** @type {Error} */ (err).message));
       }
@@ -150,6 +182,9 @@ export function createBridge(post, onEvent) {
       return false;
     }
     pending.delete(message.id);
+    if (waiter.timer !== null) {
+      clearTimeout(waiter.timer);
+    }
     if (message.ok === true) {
       waiter.resolve(message.reply);
     } else {
@@ -232,7 +267,11 @@ export function createAppBridge(win) {
     /** @param {string[]} extensions */
     async chooseFile(extensions) {
       const normalized = extensions.map((ext) => ext.replace(/^\./, ""));
-      const reply = await low.call("choose-file", { extensions: normalized });
+      const reply = await low.call(
+        "choose-file",
+        { extensions: normalized },
+        { timeoutMs: 0 },
+      );
       return reply?.path ?? null;
     },
     /**
@@ -240,18 +279,24 @@ export function createAppBridge(win) {
      * @param {string} suggestedName
      */
     async saveFile(source, suggestedName) {
-      const reply = await low.call("save-file", {
-        source,
-        suggested_name: suggestedName,
-      });
+      const reply = await low.call(
+        "save-file",
+        {
+          source,
+          suggested_name: suggestedName,
+        },
+        { timeoutMs: 0 },
+      );
       return reply?.path ?? null;
     },
     /** @param {string} path */
     async stripMetadata(path) {
       return unwrapActionReply(await low.call("strip-metadata", { path }));
     },
-    async loadSample() {
-      return unwrapActionReply(await low.call("load-sample", {}));
+    /** @param {string | null} [sample] */
+    async loadSample(sample = null) {
+      const req = sample ? { sample } : {};
+      return unwrapActionReply(await low.call("load-sample", req));
     },
     async selfcheck() {
       return unwrapActionReply(await low.call("selfcheck", {}));
@@ -268,6 +313,14 @@ export function createAppBridge(win) {
     /** @param {string} path */
     async openRecent(path) {
       return low.call("open-recent", { path });
+    },
+    /**
+     * Render PDF pages to PNG data URLs via the native host.
+     * @param {string} path
+     * @param {{max_pages?: number, max_width?: number}} [opts]
+     */
+    async renderPdf(path, opts = {}) {
+      return low.call("render-pdf", { path, ...opts });
     },
     async cancel() {
       return low.call("cancel", {});

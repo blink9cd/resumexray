@@ -1,0 +1,199 @@
+/* ResumeXray white-paper document sheet and universal X-Ray callout styles
+   (DOCX, TXT, PDF, and Compare Mode). Uses only custom properties declared in
+   css/app.css. */
+
+.doc-sheet {
+  background: var(--sheet-bg);
+  color: var(--sheet-ink);
+  padding: 8% 9%;
+  aspect-ratio: 8.5 / 11;
+  font:
+    11px/1.42 system-ui,
+    -apple-system,
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.doc-sheet .muted,
+.doc-sheet .empty-state {
+  color: var(--sheet-muted);
+}
+
+.doc-xray-legend {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.doc-heading {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.doc-heading-1 {
+  font-size: 15px;
+  margin-top: 0;
+}
+
+.doc-paragraph {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.doc-columns-2 {
+  column-count: 2;
+  column-gap: 24px;
+}
+
+.doc-columns-2 > .doc-heading {
+  break-after: avoid;
+}
+
+.doc-columns-2 > * {
+  margin-bottom: 5px;
+}
+
+.doc-ins {
+  background: var(--sheet-ins-bg);
+  color: var(--sheet-ins-ink);
+  text-decoration: underline;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.doc-del {
+  background: var(--sheet-del-bg);
+  color: var(--sheet-del-ink);
+  text-decoration: line-through;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.doc-table-wrap,
+.doc-textbox,
+.doc-hf-band {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.doc-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.doc-hf-band {
+  color: var(--sheet-muted);
+  font-size: 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--sheet-border);
+}
+
+.doc-hf-footer-group {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  break-inside: avoid;
+}
+
+.doc-hf-footer {
+  border-bottom: 0;
+  border-top: 1px solid var(--sheet-border);
+  padding-bottom: 0;
+  padding-top: 4px;
+  break-inside: avoid;
+}
+
+.doc-sheet.is-xray .doc-table-wrap,
+.doc-sheet.is-xray .doc-textbox,
+.doc-sheet.is-xray .doc-hf-band {
+  border: 1px dashed var(--sheet-warn-ink);
+  border-radius: 4px;
+  padding: 6px 8px;
+  background: var(--sheet-alt);
+  color: var(--sheet-ink);
+}
+
+.compare-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.doc-sheet-footnote {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.doc-callout-badge {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--sheet-warn-bg);
+  color: var(--sheet-warn-ink);
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5px;
+  color: var(--sheet-ink);
+}
+
+.doc-table td {
+  padding: 4px 6px;
+  border: 1px solid var(--sheet-border);
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+
+.doc-text-lines {
+  margin: 0;
+  padding: 0 0 0 28px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--sheet-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.doc-xray-chip {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 0 4px;
+  margin: 0 2px;
+  border-radius: 3px;
+  background: var(--sheet-del-bg);
+  color: var(--sheet-del-ink);
+  border: 1px solid var(--sheet-del-ink);
+}
+
+.doc-xray-chip-ins {
+  background: var(--sheet-ins-bg);
+  color: var(--sheet-ins-ink);
+  border-color: var(--sheet-ins-ink);
+}
+
+.doc-xray-homoglyph,
+.doc-xray-small-font {
+  background: var(--sheet-warn-bg);
+  color: var(--sheet-warn-ink);
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.doc-sheet-text.is-xray .doc-callout-badge,
+.doc-sheet.is-xray .doc-heading .doc-callout-badge,
+.doc-sheet.is-xray .doc-paragraph .doc-callout-badge {
+  margin-left: 6px;
+}
