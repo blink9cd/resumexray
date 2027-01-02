@@ -101,27 +101,34 @@ package dir is `ERROR: could not secure the scratch directory:
 of a product, the coverage report's read) is `ERROR: an OS error stopped the gate:
 <Class>: <reason>`, also exit 2. None of these names the absolute path.
 
-### Pruning the build folders of deleted packages
+### Pruning dead and idle build folders
 
 Task worktrees are throwaway, and each leaves a build folder of a few hundred MB under the
-base whose package path is gone once the worktree is removed; only an outside temp sweep,
-days later, would reclaim it. So each package's dir records its package's resolved path in a
-marker file, `.swift_gate-package` (UTF-8, the path only), and each run, before it builds,
-removes the siblings under the same base whose recorded package no longer exists. This holds
+base whose package path is gone once the worktree is removed; long-lived worktrees and
+temporary clones that stay on disk can also leave idle build caches behind. So each
+package's dir records its package's resolved path in a marker file, `.swift_gate-package`
+(UTF-8, the path only), and each run, before it builds, removes the validly marked siblings
+under the same base whose recorded package no longer exists **or** whose marker has been
+idle for at least `DEFAULT_MAX_IDLE_SECONDS` (defined in `src/swgate_prune.py`). This holds
 for the default base and a `--scratch-path` base alike, since both are the user's own.
 
 - **The marker** is written only into a package dir that passed the base and package-dir
   checks in the list before this section, through that dir's open descriptor: a fresh temp
   file (exclusive, no-follow) renamed over the marker, so a link planted at the marker is
-  replaced, never followed. It is rewritten only when missing or different. A marker that
-  cannot be written is skipped: the dir is then only left unpruned.
+  replaced, never followed. When the marker already holds the package's resolved path, its
+  `mtime` is refreshed on that same open `O_NOFOLLOW` regular-file descriptor (best effort)
+  so active packages stay fresh against `DEFAULT_MAX_IDLE_SECONDS`. A marker that cannot be
+  written or touched is skipped: the dir is then only left unpruned (or retains its prior
+  `mtime`).
 - **A sibling is removed only when all of these hold:** it is a real folder, not a link,
   belonging to the running user (opened no-follow, its owner read from that descriptor); it
   holds a marker that is a regular file, not a link, whose text is an absolute path of at
   most 4096 bytes with no NUL; that path hashes, by the same rule as above, to the sibling's
-  own name, so a planted or stale marker can never condemn another folder; the path is not
-  found (any other error checking it keeps the folder); and the sibling is not this run's
-  own package dir, even if its package vanished mid-run.
+  own name, so a planted or stale marker can never condemn another folder; **either** the
+  path is not found (any other error checking it keeps the folder unless the idle TTL has
+  elapsed) **or** the marker's `mtime` (read from that same no-follow descriptor's `fstat`)
+  is at least `DEFAULT_MAX_IDLE_SECONDS` old; and the sibling is not this run's own package
+  dir, even if its package vanished mid-run or its marker is past the idle TTL.
 - **The base is judged again** before anything in it is removed: it is opened by path
   without following a link, and pruning is skipped entirely unless that descriptor shows a
   folder of the running user's that group and others may not write.
@@ -139,9 +146,11 @@ for the default base and a `--scratch-path` base alike, since both are the user'
 - **A dir with no marker** (one built before markers existed) is left alone for the outside
   sweep, and so is a tombstone whose removal failed: its name is no package path's hash,
   so no marker can match it.
-- **A package recreated at a gone path** gets a fresh dir: the old one was renamed away
-  before its removal began. A run already building inside that dir when it is renamed can
-  still fail; run it again.
+- **A package recreated at a gone path, or a live package at or past the idle TTL right as
+  another run prunes,** gets a fresh dir: the old one was renamed away before its removal
+  began. A run already building inside that dir when it is renamed can still fail (this
+  affects only the rebuildable scratch cache, with no symlink or security impact); run it
+  again.
 
 ## Discovery
 

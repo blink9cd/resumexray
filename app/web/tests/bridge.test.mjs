@@ -333,9 +333,13 @@ test("createAppBridge fails cleanly when no native host is attached", async () =
 test("createBridge per-call timeoutMs: 0 disables timeout while default timeout fires", async () => {
   /** @type {Array<Record<string, any>>} */
   const posted = [];
-  const bridge = createBridge((msg) => posted.push(msg), () => {}, {
-    timeoutMs: 20,
-  });
+  const bridge = createBridge(
+    (msg) => posted.push(msg),
+    () => {},
+    {
+      timeoutMs: 20,
+    },
+  );
   const noTimeout = bridge.call("choose-file", {}, { timeoutMs: 0 });
   const willTimeout = bridge.call("check", {});
   await assert.rejects(

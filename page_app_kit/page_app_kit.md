@@ -141,6 +141,15 @@ One JSON object, at most 64 KiB, strict UTF-8, with no key given twice and no `N
 | `doctor_action` | string or null | Optional: a declared action name in `actions`; when set, adds `Preflight / Doctor…` to the app menu, `null` when absent |
 | `accept_extensions` | list of strings | Optional for `"folder"`, required nonempty for `"file"`: up to 16 unique lowercase extensions (`^\.[a-z0-9]{1,16}$`) accepted for window/Dock drops, `CFBundleDocumentTypes`, and file-based `Open Recent`; `[]` when absent |
 | `quick_action` | object or null | Optional: Finder Quick Action metadata (`title`: 1 to 64 non-blank chars, no `/` or `Cc`/`Cf`; `utis`: 1 to 16 unique Uniform Type Identifiers); `null` when absent |
+| `version` | string or null | Optional: dotted numeric version string (for example `"0.1.2"`, up to 32 chars) stamped into `CFBundleShortVersionString` (and `CFBundleVersion` unless overridden by `about.toml`); defaults to the kit version when absent |
+
+**About metadata.** During validation (for both live installs and `--dry-bundle` /
+`--portable-formula` release builds), `install-app` checks
+`~/.config/page_app_kit/about.toml` (falling back to `~/.config/menubar_kit/about.toml`
+when absent) without following symlinks. Optional `credit` maps to
+`NSHumanReadableCopyright` and optional `build_year` (`YYYY` or `YYYY.N`) maps to
+`CFBundleVersion`; malformed or oversized files are refused before any directory is
+mutated or Swift compiles.
 
 **Paths.** Each path starts with `./` and is resolved against the manifest's own folder.
 What follows `./` must be a plain relative path: an absolute remainder (`.//etc/hosts`),
@@ -299,6 +308,7 @@ Public host surface in `PageAppLive`:
 | `src/pak_manifest.py` | `load_manifest`, `parse_manifest`, `baked_settings`, `describe` |
 | `src/pak_manifest_extra.py` | The `root`, `menu_items`, `web_extra`, `settings_menu`, and `open_file_extensions` rules, and the shape checks both manifest modules share |
 | `src/pak_manifest_secrets.py` | The `secrets` and `doctor_action` rules, baking, and report lines |
+| `src/pak_about.py` | Optional manifest `version` validation and user-local `about.toml` About-box metadata reader |
 | `src/pak_homebrew.py` | Portable Homebrew formula/relative-path validation and install option checks |
 | `src/pak_install.py` | `install_app`, `uninstall_app`, and the two modes' printing |
 | `src/pak_quick_action.py` | `CFBundleDocumentTypes` builder and Finder Quick Action install/uninstall |

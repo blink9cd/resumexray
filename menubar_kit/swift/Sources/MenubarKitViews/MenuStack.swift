@@ -31,10 +31,77 @@ public enum MenuLayout {
   public static let settingsVerticalPadding: CGFloat = 2
 }
 
+/// Marks a `Divider` emitted by `MenuSection` or `MenuGroup` so `MenuStackLayout` can drop
+/// any leading divider when live status or findings sit at the top of the menu.
+private struct IsMenuDividerKey: LayoutValueKey {
+  static let defaultValue = false
+}
+
+/// Vertical stack for `MenuStack` that suppresses leading and consecutive dividers so the
+/// first visible `MenuSection` or `MenuGroup` never draws a stray rule at the top edge.
+private struct MenuStackLayout: Layout {
+  let spacing: CGFloat
+
+  private func visibleIndices(in subviews: Subviews) -> [Int] {
+    var result: [Int] = []
+    var sawContent = false
+    var lastWasDivider = false
+    for index in subviews.indices {
+      let isDivider = subviews[index][IsMenuDividerKey.self]
+      if isDivider {
+        guard sawContent, !lastWasDivider else { continue }
+        result.append(index)
+        lastWasDivider = true
+      } else {
+        result.append(index)
+        sawContent = true
+        lastWasDivider = false
+      }
+    }
+    return result
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let indices = visibleIndices(in: subviews)
+    guard !indices.isEmpty else { return .zero }
+    let childProposal = ProposedViewSize(width: proposal.width, height: nil)
+    var maxWidth: CGFloat = 0
+    var totalHeight: CGFloat = 0
+    for (offset, index) in indices.enumerated() {
+      let size = subviews[index].sizeThatFits(childProposal)
+      maxWidth = max(maxWidth, size.width)
+      totalHeight += size.height
+      if offset > 0 { totalHeight += spacing }
+    }
+    return CGSize(width: proposal.width ?? maxWidth, height: totalHeight)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    let indices = visibleIndices(in: subviews)
+    let visibleSet = Set(indices)
+    let childProposal = ProposedViewSize(width: bounds.width, height: nil)
+    let zeroProposal = ProposedViewSize(width: 0, height: 0)
+    var yOffset = bounds.minY
+    for index in subviews.indices {
+      guard visibleSet.contains(index) else {
+        subviews[index].place(at: bounds.origin, proposal: zeroProposal)
+        continue
+      }
+      let size = subviews[index].sizeThatFits(childProposal)
+      subviews[index].place(
+        at: CGPoint(x: bounds.minX, y: yOffset),
+        proposal: ProposedViewSize(width: bounds.width, height: size.height))
+      yOffset += size.height + spacing
+    }
+  }
+}
+
 /// The menu's outer container, which every tray's menu is drawn in: its children `stackSpacing`
 /// apart, inset `stackHorizontalPadding` sideways and `stackVerticalPadding` above and below.
-/// Put the `TitleRow` first, then `MenuSection`s and `MenuGroup`s, each of which draws the
-/// divider above itself; apply `menuBarWindow()` outside it.
+/// Put `MenuSection`s and `MenuGroup`s directly inside; any leading divider on the first
+/// visible section or group is suppressed automatically. Apply `menuBarWindow()` outside it.
 public struct MenuStack<Content: View>: View {
   private let content: Content
 
@@ -44,11 +111,11 @@ public struct MenuStack<Content: View>: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: MenuLayout.stackSpacing) {
+    MenuStackLayout(spacing: MenuLayout.stackSpacing) {
       content
     }
-    // The window brings its own inset; this keeps no empty half row above the title or
-    // below the last row, and no cramped edge beside the highlights.
+    // The window brings its own inset; this keeps no empty half row above the first section
+    // or below the last row, and no cramped edge beside the highlights.
     .padding(.horizontal, MenuLayout.stackHorizontalPadding)
     .padding(.vertical, MenuLayout.stackVerticalPadding)
   }
@@ -115,14 +182,14 @@ public struct MenuSection<Content: View>: View {
     case .hidden:
       EmptyView()
     case .content:
-      Divider()
+      Divider().layoutValue(key: IsMenuDividerKey.self, value: true)
       VStack(alignment: .leading, spacing: rows.spacing) {
         SectionHeading(text: header)
         content
       }
       .padding(.vertical, rows.verticalPadding)
     case .message(let text):
-      Divider()
+      Divider().layoutValue(key: IsMenuDividerKey.self, value: true)
       VStack(alignment: .leading, spacing: rows.spacing) {
         SectionHeading(text: header)
         MessageLine(text)
@@ -143,7 +210,7 @@ public struct MenuGroup<Content: View>: View {
   }
 
   public var body: some View {
-    Divider()
+    Divider().layoutValue(key: IsMenuDividerKey.self, value: true)
     content
   }
 }
@@ -167,23 +234,33 @@ public struct SettingsStack<Content: View>: View {
   }
 }
 
-/// The menu's closing group: a divider separating Quit from Settings (whether collapsed or
-/// expanded) and the standard Quit row with Command-Q.
+/// The menu's closing group: a divider separating About and Quit from Settings (whether
+/// collapsed or expanded), an `About <App>` row opening the standard About panel, and the
+/// standard Quit row with Command-Q.
 public struct QuitGroup: View {
+  private let appName: String?
   private let title: String
+  private let aboutAction: @MainActor () -> Void
   private let action: @MainActor () -> Void
 
-  /// A Quit group titled `title` (default `"Quit"`), running `action` (default
-  /// `MenuActions.quit`).
+  /// A closing group with `About <appName>` (defaulting to the bundle's display name) above
+  /// Quit titled `title` (default `"Quit"`), running `aboutAction` / `action`.
   public init(
-    title: String = "Quit", action: @escaping @MainActor () -> Void = MenuActions.quit
+    appName: String? = nil, title: String = "Quit",
+    aboutAction: @escaping @MainActor () -> Void = MenuActions.showAbout,
+    action: @escaping @MainActor () -> Void = MenuActions.quit
   ) {
+    self.appName = appName
     self.title = title
+    self.aboutAction = aboutAction
     self.action = action
   }
 
   public var body: some View {
     MenuGroup {
+      MenuItem(
+        title: MenuWords.about(appName ?? MenuActions.defaultAppName), symbol: "info.circle"
+      ) { aboutAction() }
       MenuItem(title: title, symbol: "power", shortcut: "q") { action() }
     }
   }

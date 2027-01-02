@@ -1,9 +1,8 @@
 /**
  * OS-agnostic host bridge adapter for ResumeXray.
  *
- * Wraps the macOS `page_app_kit` WKWebView message protocol now and isolates
- * all host I/O behind one thin module so a future Windows WebView2 shell swaps
- * only this adapter.
+ * Wraps the desktop webview message protocol and isolates all host I/O behind
+ * one thin module so desktop shells swap only this adapter.
  */
 
 /** @type {readonly string[]} */
@@ -231,7 +230,7 @@ export function createAppBridge(win) {
     }
   });
 
-  win.pageApp = { receive: low.receive };
+  win.pageApp = Object.assign(win.pageApp || {}, { receive: low.receive });
   win.__pageAppReceive = low.receive;
 
   return {

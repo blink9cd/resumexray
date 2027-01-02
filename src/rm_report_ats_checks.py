@@ -81,20 +81,23 @@ def _sort_by_severity(findings: Sequence[AtsFinding]) -> list[AtsFinding]:
     return sorted(findings, key=lambda finding: _STATUS_ORDER[status_label(finding)])
 
 
-def escape_markdown_cell(text: str) -> str:
-    """Sanitize controls, escape backslashes/pipes, and flatten newlines for Markdown tables."""
-    clean = sanitize_terminal_text(text)
-    escaped = clean.replace("\\", r"\\").replace("|", r"\|")
-    return " ".join(escaped.splitlines())
-
-
+_MD_CELL_SPECIAL = re.compile(r"([\\`\[\]<|])")
+_MD_CODE_CELL_SPECIAL = re.compile(r"([\\`|])")
 _MD_INLINE_SPECIAL = re.compile(r"([\\`\[\]<>|])")
+
+
+def _escape_md(text: str, pattern: re.Pattern[str]) -> str:
+    return pattern.sub(r"\\\1", " ".join(sanitize_terminal_text(text).splitlines()))
+
+
+def escape_markdown_cell(text: str) -> str:
+    """Sanitize controls, flatten newlines, and escape Markdown syntax for table cells."""
+    return _escape_md(text, _MD_CELL_SPECIAL)
 
 
 def escape_markdown_inline(text: str) -> str:
     """Sanitize controls, flatten newlines, and escape Markdown inline syntax."""
-    clean = " ".join(sanitize_terminal_text(text).splitlines())
-    return _MD_INLINE_SPECIAL.sub(r"\\\1", clean)
+    return _escape_md(text, _MD_INLINE_SPECIAL)
 
 
 def status_label(finding: AtsFinding) -> str:
@@ -390,7 +393,7 @@ def _issues_table_lines(findings: Sequence[AtsFinding]) -> list[str]:
         "| --- | --- | --- | --- | --- |",
     ]
     for finding, row in zip(findings, _checks_table_rows(findings)):
-        check = escape_markdown_cell(row.check_id)
+        check = _escape_md(row.check_id, _MD_CODE_CELL_SPECIAL)
         status = _markdown_status_cell(row.status)
         observed = escape_markdown_cell(row.observed)
         target = escape_markdown_cell(row.test)
@@ -406,7 +409,7 @@ def _passing_table_lines(findings: Sequence[AtsFinding]) -> list[str]:
         "| --- | --- | --- |",
     ]
     for row in _checks_table_rows(findings):
-        check = escape_markdown_cell(row.check_id)
+        check = _escape_md(row.check_id, _MD_CODE_CELL_SPECIAL)
         observed = escape_markdown_cell(row.observed)
         target = escape_markdown_cell(row.test)
         lines.append(f"| `{check}` | {observed} | {target} |")
@@ -420,7 +423,7 @@ def _na_table_lines(findings: Sequence[AtsFinding]) -> list[str]:
         "| --- | --- | --- |",
     ]
     for finding, row in zip(findings, _checks_table_rows(findings)):
-        check = escape_markdown_cell(row.check_id)
+        check = _escape_md(row.check_id, _MD_CODE_CELL_SPECIAL)
         notes = escape_markdown_cell(note_text(finding))
         lines.append(f"| `{check}` | {row.status} | {notes} |")
     return lines

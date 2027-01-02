@@ -14,7 +14,7 @@ Synthetic, PII-free hand-verification inputs and committed expected outputs for
 | `two_page_resume.pdf` | PDF | Two-page resume with distinct page-level issues: narrow top margin and two-column layout on Page 1; narrow left margin and sparse trailing page on Page 2. |
 | `two_column_resume.docx` | DOCX | Explicit two-column Word layout: full-width 1-column header (Section 1, continuous break) followed by a balanced 2-column body (Section 2, `w:cols w:num="2"`). |
 | `draft_resume.docx` | DOCX | Flow-format draft containing a layout table and a tracked insertion (`w:ins`). |
-| `plain_resume.txt` | TXT | Plain-text resume containing UTF-8 mojibake (`â€`), a mixed-script Cyrillic-Latin homoglyph token, and an unrecognized heading (`MY SUPERPOWERS`). |
+| `plain_resume.txt` | TXT | Plain-text resume containing UTF-8 mojibake (`â€”`), a mixed-script Cyrillic-Latin homoglyph token, and an unrecognized heading (`MY SUPERPOWERS`). |
 | `pasted_resume.txt` | TXT | Copy-pasted plain-text counterpart of `alex_rivera_resume.pdf` with UTF-8 mojibake (`â€”`) and a Cyrillic-Latin homoglyph (`Exаmple`) for PDF-vs-TXT comparison. |
 
 ## Hand-verification commands

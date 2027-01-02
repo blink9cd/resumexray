@@ -4,7 +4,8 @@ Task worktrees are throwaway, so the build folder each one leaves under the scra
 outlives the package it was built for. The package dir records its package's resolved
 path in a marker; a run removes a sibling only when that marker is a real file under a
 real folder of the user's own, hashes to the folder's own name, and names a path that is
-gone. Everything here runs in a private temp dir, never the real scratch base.
+gone (idle-TTL pruning and marker refresh are tested in :mod:`test_scratch_prune_ttl`).
+Everything here runs in a private temp dir, never the real scratch base.
 """
 
 from __future__ import annotations

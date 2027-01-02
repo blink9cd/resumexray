@@ -161,3 +161,18 @@ private func inked(_ rep: NSBitmapImageRep, rows: Range<Int>? = nil) -> Set<Int>
   #expect(alert.buttons[0].title == "Clean up" && alert.buttons[0].hasDestructiveAction)
   #expect(!alert.buttons.contains { $0.keyEquivalent == "\r" })
 }
+
+@Test @MainActor func prominentRowActionDrawsDistinctlyFromSecondary() throws {
+  let secondary = try bitmap(
+    of: row(
+      "2 crashes", light: .finding, .none,
+      [RowAction(title: "Open triage…", help: "Opens triage.", prominent: false) {}]))
+  let primary = try bitmap(
+    of: row(
+      "2 crashes", light: .finding, .none,
+      [RowAction(title: "Open triage…", help: "Opens triage.", prominent: true) {}]))
+  #expect(primary.size == secondary.size)
+  // A prominent button uses accent fill while secondary uses low-opacity primary fill, so
+  // their rendered bitmaps differ in pixel data.
+  #expect(primary.tiffRepresentation != secondary.tiffRepresentation)
+}

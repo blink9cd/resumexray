@@ -1,6 +1,6 @@
 {
   "name": "resumexray-app-web",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
   "description": "ResumeXray desktop app UI: vanilla HTML, CSS, and ES modules served inside a native webview via an OS-agnostic host bridge.",

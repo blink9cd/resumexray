@@ -64,87 +64,59 @@
     </div>
     <main class="main-shell">
       <div id="single-workspace" class="single-workspace is-welcome">
-        <aside
-          id="workspace-sidebar"
-          class="sidebar"
-          aria-label="Overview"
+        <div
+          id="workspace-tab-bar"
+          class="tab-bar"
+          role="tablist"
+          aria-label="Views"
           hidden
         >
-          <section class="card" aria-labelledby="verdict-heading">
-            <h2 id="verdict-heading" class="card-title">Scan Verdict</h2>
-            <div id="verdict-grid" class="verdict-grid"></div>
-          </section>
-          <section class="card" aria-labelledby="families-heading">
-            <h2 id="families-heading" class="card-title">Check Families</h2>
-            <div
-              id="family-list"
-              class="family-list"
-              role="group"
-              aria-label="Filter by check family"
-            ></div>
-          </section>
-          <section class="card" aria-labelledby="parsability-heading">
-            <h2 id="parsability-heading" class="card-title">Parsability</h2>
-            <div class="parsability-header">
-              <span class="muted">Extractable text</span>
-              <strong id="parsability-ratio">&mdash;</strong>
-            </div>
-            <div id="parsability-blocks" class="parsability-blocks"></div>
-          </section>
-        </aside>
-        <section class="workspace-main" aria-label="Inspection views">
-          <div
-            id="workspace-tab-bar"
-            class="tab-bar"
-            role="tablist"
-            aria-label="Views"
-            hidden
+          <button
+            type="button"
+            id="tab-findings"
+            class="tab-btn"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-findings"
+            tabindex="0"
           >
-            <button
-              type="button"
-              id="tab-findings"
-              class="tab-btn"
-              role="tab"
-              aria-selected="true"
-              aria-controls="panel-findings"
-              tabindex="0"
-            >
-              Findings
-            </button>
-            <button
-              type="button"
-              id="tab-original"
-              class="tab-btn"
-              role="tab"
-              aria-selected="false"
-              aria-controls="panel-original"
-              tabindex="-1"
-            >
-              Original
-            </button>
-            <button
-              type="button"
-              id="tab-parser"
-              class="tab-btn"
-              role="tab"
-              aria-selected="false"
-              aria-controls="panel-parser"
-              tabindex="-1"
-            >
-              Parser View
-            </button>
-            <button
-              type="button"
-              id="tab-details"
-              class="tab-btn"
-              role="tab"
-              aria-selected="false"
-              aria-controls="panel-details"
-              tabindex="-1"
-            >
-              Typography, Links &amp; Metadata
-            </button>
-          </div>
+            Findings
+          </button>
+          <button
+            type="button"
+            id="tab-original"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-original"
+            tabindex="-1"
+          >
+            Original
+          </button>
+          <button
+            type="button"
+            id="tab-parser"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-parser"
+            tabindex="-1"
+          >
+            Parser View
+          </button>
+          <button
+            type="button"
+            id="tab-details"
+            class="tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-details"
+            tabindex="-1"
+          >
+            Typography, Links &amp; Metadata
+          </button>
+        </div>
+        <section class="workspace-main" aria-label="Inspection views">
           <div
             id="panel-findings"
             class="tab-panel"
@@ -287,6 +259,34 @@
             </div>
           </div>
         </section>
+        <aside
+          id="workspace-sidebar"
+          class="sidebar"
+          aria-label="Overview"
+          hidden
+        >
+          <section class="card" aria-labelledby="verdict-heading">
+            <h2 id="verdict-heading" class="card-title">Scan Verdict</h2>
+            <div id="verdict-grid" class="verdict-grid"></div>
+          </section>
+          <section class="card" aria-labelledby="families-heading">
+            <h2 id="families-heading" class="card-title">Check Families</h2>
+            <div
+              id="family-list"
+              class="family-list"
+              role="group"
+              aria-label="Filter by check family"
+            ></div>
+          </section>
+          <section class="card" aria-labelledby="parsability-heading">
+            <h2 id="parsability-heading" class="card-title">Parsability</h2>
+            <div class="parsability-header">
+              <span class="muted">Extractable text</span>
+              <strong id="parsability-ratio">&mdash;</strong>
+            </div>
+            <div id="parsability-blocks" class="parsability-blocks"></div>
+          </section>
+        </aside>
       </div>
       <div id="compare-workspace" class="compare-workspace" hidden>
         <section class="card compare-header" aria-label="Compare file pickers">

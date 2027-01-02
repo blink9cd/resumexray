@@ -19,6 +19,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Final
 
+from pak_about import parse_version
 from pak_homebrew import validate_homebrew
 from pak_manifest_extra import (
     DEFAULT_ROOT,
@@ -141,6 +142,7 @@ _OPTIONAL_KEYS: Final = frozenset(
         "doctor_action",
         "accept_extensions",
         "quick_action",
+        "version",
     }
 )
 _DOCUMENT_KEYS: Final = frozenset({"kind", "new_title"})
@@ -184,6 +186,7 @@ class Manifest:
     doctor_action: str | None = None
     accept_extensions: tuple[str, ...] = ()
     quick_action: QuickActionSpec | None = None
+    version: str | None = None
 
     @property
     def bundle_id(self) -> str:
@@ -254,6 +257,7 @@ def parse_manifest(document: object, folder: Path) -> Manifest:
             top.get("accept_extensions", []), required=document_kind == "file"
         ),
         quick_action=parse_quick_action(top.get("quick_action")),
+        version=parse_version(top.get("version")),
     )
 
 

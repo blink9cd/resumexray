@@ -33,18 +33,23 @@ public struct RowAction {
   let title: String
   let help: String
   let pending: Bool
+  let prominent: Bool
   let perform: @MainActor () -> Void
 
   /// The action whose button reads `title`, its tooltip `help` saying what it does. While
   /// `pending`, from the click until the work it started has ended, the button reads
-  /// `MenuWords.running` and is disabled, so it cannot be started twice. An action that
-  /// publishes, spends, or removes something asks `MenuActions.confirm` in `perform`.
+  /// `MenuWords.running` and is disabled, so it cannot be started twice. Set `prominent` to
+  /// `true` for a row's primary action (for example, opening triage beside a secondary mute
+  /// button). An action that publishes, spends, or removes something asks
+  /// `MenuActions.confirm` in `perform`.
   public init(
-    title: String, help: String, pending: Bool = false, perform: @escaping @MainActor () -> Void
+    title: String, help: String, pending: Bool = false, prominent: Bool = false,
+    perform: @escaping @MainActor () -> Void
   ) {
     self.title = title
     self.help = help
     self.pending = pending
+    self.prominent = prominent
     self.perform = perform
   }
 }
@@ -254,16 +259,20 @@ private struct ActionButton: View {
 
   private var title: String { action.pending ? MenuWords.running : action.title }
   private var hovering: Bool { pointerOver && !action.pending }
+  private var isProminent: Bool { action.prominent && !action.pending }
+
+  private var fillColor: Color {
+    if hovering { return Color.accentColor }
+    return isProminent ? Color.accentColor.opacity(0.85) : Color.primary.opacity(Self.restingFill)
+  }
 
   var body: some View {
     Button(action: action.perform) {
       Text(verbatim: title).font(.callout).lineLimit(1).fixedSize()
-        .foregroundStyle(hovering ? Color.white : Color.primary)
+        .foregroundStyle(hovering || isProminent ? Color.white : Color.primary)
         .padding(.horizontal, 8).padding(.vertical, 2)
         .contentShape(Rectangle())
-        .background(
-          RoundedRectangle(cornerRadius: 5)
-            .fill(hovering ? Color.accentColor : Color.primary.opacity(Self.restingFill)))
+        .background(RoundedRectangle(cornerRadius: 5).fill(fillColor))
     }
     .buttonStyle(.plain)
     // The plain style dims a disabled button by itself.

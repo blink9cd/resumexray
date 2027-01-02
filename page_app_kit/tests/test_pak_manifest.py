@@ -57,6 +57,7 @@ _KEYS = st.sampled_from(
         "doctor_action",
         "accept_extensions",
         "quick_action",
+        "version",
         "unknown",
     ]
 )

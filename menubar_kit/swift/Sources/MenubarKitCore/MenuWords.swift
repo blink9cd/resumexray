@@ -38,6 +38,13 @@ public enum MenuWords {
   public static func shortcutLabel(_ key: Character) -> String {
     commandMark + String(key).uppercased()
   }
+
+  /// The About menu item's title for `appName`, such as "About Watchpost", falling back to
+  /// "About" when the trimmed name is empty.
+  public static func about(_ appName: String) -> String {
+    let trimmed = appName.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? "About" : "About \(trimmed)"
+  }
 }
 
 // The words of the controls that clear a problem.

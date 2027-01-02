@@ -272,6 +272,14 @@ Pure types, tested to 100% region coverage by `swift_gate`:
   names `alert-notice.json` and parses JSON payloads up to `maxBytes` (16 KiB) with non-empty
   `id`, `title`, and `message`. `AlertURL` strictly matches `<scheme>://alert` (or with a
   trailing slash) case-insensitively with no user, port, query, fragment, or extra path.
+- `LaunchAction` and `ControlLaunchRouter`: pure launch and Dock-reopen routing for menu-bar
+  apps with an optional unified control window. `onLaunch(isLaunchAgent:hasControlWindow:)`
+  keeps LaunchAgent startups quiet in the menu bar (`.stayInMenubar`) and routes interactive
+  launches to `.openControlWindow` when registered, else `.openStandaloneMenu`;
+  `onReopen(hasControlWindow:)` routes Dock/Spotlight/Applications reopens the same way.
+- `QuitAction` and `QuitPromptPolicy`: pure quit-prompt policy (`stopAndQuit`,
+  `keepRunningAndQuit`, `cancel`). `promptNeeded(hasActiveUIJob:)` returns `true` only when a
+  UI-started job is active (scheduled OS tasks remain as configured).
 
 ### MenubarKitViews
 
@@ -293,10 +301,13 @@ only draw (`[tool.swift_gate] exclude`):
   health and status) is rows 4 apart, inset 2 above and below; `.tight` (compact
   waiting rows) is rows 2 apart with no inset.
   `MenuGroup { ... }` is an unheaded group of action rows: a bare divider, then the rows
-  straight in the outer stack. `SettingsStack { ... }` holds the Settings disclosure's groups,
-  2 apart, indented 10 and inset 2. `MenuLayout` names every number, and `MenuLayout.width`
+  straight in the outer stack. `MenuStack` automatically suppresses any leading divider from
+  the first visible `MenuSection` or `MenuGroup`, so live status or findings sit at the top
+  of the menu with no stray rule above them. `SettingsStack { ... }` holds the Settings
+  disclosure's groups, 2 apart, indented 10 and inset 2. `QuitGroup(appName:title:)` closes
+  the menu with `About <App>` (`MenuActions.showAbout()`) right above `Quit` (`⌘Q`).
+  `MenuLayout` names every number, and `MenuLayout.width`
   (420, also `MenuStack.width`) is every tray's menu width.
-- `TitleRow`: the app name and its version.
 - `SectionHeader` and `LeadingColumn`: a Settings group's heading with a dividing line
   above it, and the width and gap that line a health dot up under an action's icon. The
   Settings headings keep that line. A menu's own sections take their heading from
@@ -385,10 +396,21 @@ only draw (`[tool.swift_gate] exclude`):
   is true, `menuBarWindow()` renders a scrollable standalone layout without top-anchored
   popover frame fitting or overriding `closeMenu`, so every tray control stays reachable even
   when the menu-bar icon is hidden.
+- `ControlWindowLifecycle`: `@MainActor` coordinator wiring `ControlLaunchRouter` to an
+  optional `openControlWindow` closure and a `StandaloneMenuWindowController` fallback.
+  `handleFinishLaunching(isLaunchAgent:menuContent:)` stays quiet on LaunchAgent start and
+  opens the control window (or standalone menu when `openControlWindow` is `nil`) on
+  interactive launch; `handleReopen(menuContent:)` routes `applicationShouldHandleReopen` the
+  same way and returns `true`.
+- `QuitPrompt`: `@MainActor` 3-button `NSAlert` (`Stop & Quit`, `Keep Running & Quit`,
+  `Cancel`) presented by `QuitPrompt.ask(appName:activeLabel:)` when `QuitPromptPolicy`
+  indicates an active UI-started job, mapping modal responses to `QuitAction`.
 - `MenuActions`: `open(_:)` routes local `.html` and `.htm` files through `MenuActions.presenter`
   (defaulting to `PageWindowController.shared`) and non-HTML files through
   `MenuActions.externalOpener` (defaulting to `LiveHostSeams.openExternal`, which calls
-  `NSWorkspace.shared.open`), `quit()`, and `confirmSwitchOn(_:detail:)` (an alert naming the
+  `NSWorkspace.shared.open`), `showAbout()` activates the app and opens the standard macOS
+  About panel (`Info.plist` name, version, icon, and copyright stamped by `mk_about.py`),
+  `quit()`, and `confirmSwitchOn(_:detail:)` (an alert naming the
   agent, its `detail` line saying what switching on starts; true on Switch on).
   `confirm(_:)` asks any `ConfirmDialog`; a destructive one is drawn so, and Return does not
   press it.
@@ -433,7 +455,6 @@ A tray's menu, drawn in the kit's frame:
 
 ```swift
 MenuStack {
-  TitleRow(title: title, version: version)
   MenuSection(header: "STATUS", isEmpty: lines.isEmpty, whenEmpty: .message("None")) {
     ForEach(lines, id: \.label) { StatusRow(label: $0.label, value: $0.value) }
   }

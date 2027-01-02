@@ -464,6 +464,21 @@ p {
   margin-bottom: 12px;
 }
 
+.single-workspace > .tab-bar {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.single-workspace > .sidebar {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.single-workspace > .workspace-main {
+  grid-column: 2;
+  grid-row: 2;
+}
+
 .tab-btn {
   font: inherit;
   font-weight: 600;

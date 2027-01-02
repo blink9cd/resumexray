@@ -1,7 +1,8 @@
 # app: ResumeXray desktop inspector app
 
 `app.py` checks, builds, signs, installs, and removes the **ResumeXray** macOS desktop app
-powered by `page_app_kit` (`PageAppLive`), and manages its Finder Quick Action.
+powered by `page_app_kit` (`PageAppLive`), and manages its Finder Quick Action. Requires
+macOS 14 or newer and Swift 6.0+ command-line tools.
 
 ## Usage
 
@@ -31,6 +32,13 @@ file outside any git checkout (default `~/.config/swift_gate/signing.toml`) cont
 ```toml
 identity = "Apple Development: Example (ABCDE12345)"
 ```
+
+## About-box metadata (optional)
+
+Before compiling, `install-app` checks `~/.config/page_app_kit/about.toml` (falling back
+to `~/.config/menubar_kit/about.toml` when absent) without following symlinks. Optional
+`credit` (`NSHumanReadableCopyright`) and `build_year` (`CFBundleVersion`) keys stamp the
+macOS About panel without storing personal metadata in the repository.
 
 ## Finder Quick Action
 

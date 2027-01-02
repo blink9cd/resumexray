@@ -457,7 +457,7 @@ def run_stages(
         given=opts.scratch_base_given,
         package_key=package_key,
     )
-    # Throwaway worktrees leave build folders behind; drop those whose package is gone.
+    # Drop build folders whose package is gone or whose marker is idle past the TTL.
     prune_dead_scratch(opts.scratch_base, keep=scratch.name)
     ctx = StageContext(
         subject,

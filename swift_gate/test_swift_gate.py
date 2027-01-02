@@ -46,6 +46,7 @@ _MIN_TESTS_BY_FILE: dict[str, int] = {
     "test_redaction_shapes.py": 37,
     "test_scratch_base.py": 13,
     "test_scratch_prune.py": 27,
+    "test_scratch_prune_ttl.py": 12,
     "test_scratch_trust.py": 14,
     "test_signing.py": 32,
     "test_signing_file.py": 16,

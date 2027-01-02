@@ -240,6 +240,32 @@ class TestSmartArtAndFootnotes(unittest.TestCase):
                 oversized = rm_seams_docx_extras.read_docx_smartart_and_notes(bad)
             self.assertEqual(oversized["endnote_texts"], [])
 
+    def test_duplicate_zip_members_parsed_once_and_markdown_cell_escapes_inline(
+        self,
+    ) -> None:
+        from src import rm_report_ats_checks
+
+        fn_xml = (
+            b'<?xml version="1.0" encoding="UTF-8"?>'
+            b'<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            b'<w:footnote w:id="1"><w:p><w:r><w:t>Only once</w:t></w:r></w:p></w:footnote>'
+            b"</w:footnotes>"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            dup_docx = Path(tmp) / "dup.docx"
+            with zipfile.ZipFile(dup_docx, "w") as zout:
+                zout.writestr("word/footnotes.xml", fn_xml)
+                zout.writestr("word/footnotes.xml", fn_xml)
+                zout.writestr("WORD/FOOTNOTES.XML", fn_xml)
+            result = rm_seams_docx_extras.read_docx_smartart_and_notes(dup_docx)
+        self.assertEqual(result["footnote_texts"], ["Only once"])
+        self.assertEqual(
+            rm_report_ats_checks.escape_markdown_cell(
+                "![x](https://example.com) `<tag>` >= 10pt"
+            ),
+            r"!\[x\](https://example.com) \`\<tag>\` >= 10pt",
+        )
+
 
 class TestInvisibleCharsAndPlainSample(unittest.TestCase):
     """Cross-format `invisible_chars` detection and `samples/plain_resume.txt`."""

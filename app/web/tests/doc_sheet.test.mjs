@@ -233,7 +233,10 @@ test("doc_sheet handles smallFontLimit on ins runs, non-array table rows, leadin
   const win = loadPage();
   const doc = win.document;
 
-  assert.equal(formatCheckTitle("smartart_or_footnotes"), "SmartArt Or Footnotes");
+  assert.equal(
+    formatCheckTitle("smartart_or_footnotes"),
+    "SmartArt Or Footnotes",
+  );
 
   const card = renderDocxPreview(
     doc,

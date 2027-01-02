@@ -433,4 +433,10 @@ body.is-settings-window .settings-card {
   .compare-preview-grid {
     grid-template-columns: 1fr;
   }
+
+  .single-workspace > .sidebar,
+  .single-workspace > .workspace-main {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }

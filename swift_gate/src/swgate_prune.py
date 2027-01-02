@@ -1,12 +1,13 @@
-"""Each package's scratch dir names its package; a dir whose package is gone is pruned.
+"""Each package's scratch dir names its package; dead or idle dirs are pruned.
 
 Private to ``swift_gate``. Task worktrees are throwaway, so the build folder each one
 leaves under the scratch base (a few hundred MB) outlives the package it was built for,
-and only an outside temp sweep, days later, would remove it. :func:`write_marker`
-records the package's resolved path in its scratch dir; :func:`prune_dead_scratch`
-removes a sibling whose recorded package no longer exists. :mod:`swgate_scratch`
-imports the naming rule from here, so the name a marker is checked against is the name
-``scratch_for`` gives.
+and long-lived worktrees or temp clones that stay on disk can accumulate stale caches
+too. :func:`write_marker` records the package's resolved path in its scratch dir and
+refreshes the marker's mtime on each run; :func:`prune_dead_scratch` removes a validly
+marked sibling whose recorded package no longer exists or whose marker has been idle for
+at least :data:`DEFAULT_MAX_IDLE_SECONDS`. :mod:`swgate_scratch` imports the naming rule
+from here, so the name a marker is checked against is the name ``scratch_for`` gives.
 
 Entry point assumptions
 -----------------------
@@ -24,20 +25,26 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import math
 import os
 import secrets
 import shutil
 import stat
 import sys
+import time
 from pathlib import Path
+from typing import Final
 
 #: The marker file inside each package's scratch dir: the resolved package path, UTF-8.
-MARKER_NAME = ".swift_gate-package"
+MARKER_NAME: Final[str] = ".swift_gate-package"
 #: Longer than any path the OS accepts (macOS PATH_MAX is 1024); longer text is refused.
-MARKER_MAX_BYTES = 4096
+MARKER_MAX_BYTES: Final[int] = 4096
+#: Idle scratch dirs whose marker mtime is at least this old (72 hours) are pruned even
+#: while their package still exists.
+DEFAULT_MAX_IDLE_SECONDS: Final[float] = 3 * 24 * 3600.0
 #: A sibling renamed aside for removal: the prefix plus random hex, never a 16-hex name,
 #: so a leftover one (its removal failed) is never judged here; the outside sweep has it.
-TOMBSTONE_PREFIX = ".swift_gate-removing-"
+TOMBSTONE_PREFIX: Final[str] = ".swift_gate-removing-"
 _SCRATCH_HASH_CHARS = 16
 _TEMP_TOKEN_BYTES = 8
 _PRIVATE_FILE_MODE = 0o600
@@ -52,16 +59,20 @@ def scratch_name(package_key: str) -> str:
 
 
 def write_marker(folder: int, package_key: str) -> None:  # pragma: only-on posix
-    """Record *package_key* in the scratch dir open as *folder*, unless already there.
+    """Record *package_key* in the scratch dir open as *folder*, or refresh its mtime.
 
-    Written to a fresh temp file (``O_EXCL``, no-follow) and renamed over the marker, both
-    relative to *folder*, so a reader never sees half a marker and a link planted at
-    either name is replaced, never followed. A failure is dropped, and its temp file
-    removed: an unmarked dir is only left unpruned, as every dir was before markers.
+    When the marker already holds *package_key*, its mtime is touched on the already-open
+    ``O_NOFOLLOW`` regular-file descriptor (best effort) so active packages stay fresh
+    against the idle-age TTL without a second path lookup. Otherwise, written to a fresh
+    temp file (``O_EXCL``, no-follow) and renamed over the marker, both relative to
+    *folder*, so a reader never sees half a marker and a link planted at either name is
+    replaced, never followed. A failure is dropped, and its temp file removed: an unmarked
+    dir is only left unpruned, as every dir was before markers.
     """
     if sys.platform == "win32":  # pragma: only-on win32
         return  # no POSIX no-follow open; swift_gate runs on macOS only
-    if _read_marker(folder) == package_key:
+    info = _read_marker_info(folder, refresh_if_matches=package_key)
+    if info is not None and info[0] == package_key:
         return
     temp = f"{MARKER_NAME}.{secrets.token_hex(_TEMP_TOKEN_BYTES)}.tmp"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
@@ -75,16 +86,36 @@ def write_marker(folder: int, package_key: str) -> None:  # pragma: only-on posi
             os.unlink(temp, dir_fd=folder)
 
 
-def prune_dead_scratch(base: Path, *, keep: str) -> int:
-    """Remove each sibling under *base* whose recorded package is gone; the count removed.
+def prune_dead_scratch(
+    base: Path,
+    *,
+    keep: str,
+    max_idle_seconds: float | None = DEFAULT_MAX_IDLE_SECONDS,
+    now: float | None = None,
+) -> int:
+    """Remove each sibling under *base* whose package is gone or idle past the TTL.
 
     *keep* names the running package's own dir, never removed even if its package
-    vanished mid-run. A sibling goes only when :func:`_is_dead` holds for it, and then
-    through :func:`_remove_judged`. Nothing is pruned where rmtree cannot resist a link
-    swapped in mid-walk, or when the base is not a folder of the running user's that no
-    one else may write. Any OS error skips that sibling, or the whole prune when the base
-    itself cannot be opened or listed; nothing is raised.
+    vanished mid-run or its marker is older than *max_idle_seconds*. A validly marked
+    sibling goes when :func:`_is_stale_or_dead` holds for it (its recorded package is
+    gone, or *max_idle_seconds* is set and its marker's mtime is at least that old
+    relative to *now*, defaulting to :func:`time.time`), and then through
+    :func:`_remove_judged`. Passing ``None`` for *max_idle_seconds* disables idle-age
+    pruning; a non-positive, non-finite, or boolean *max_idle_seconds*, or a non-finite
+    or boolean *now*, raises :class:`ValueError`. A live package at or past the idle TTL
+    right as another package's run prunes can hit the same transient rename-away failure
+    as a recreated package (rebuildable scratch cache only; no symlink or security
+    impact). Nothing is pruned where rmtree cannot resist a link swapped in mid-walk, or
+    when the base is not a folder of the running user's that no one else may write. Any
+    OS error skips that sibling, or the whole prune when the base itself cannot be opened
+    or listed; no ``OSError`` is raised.
     """
+    if max_idle_seconds is not None:
+        max_idle_seconds = _validate_finite_float(
+            "max_idle_seconds", max_idle_seconds, positive=True
+        )
+    if now is not None:
+        now = _validate_finite_float("now", now)
     if sys.platform == "win32":  # pragma: only-on win32
         return 0  # swift_gate runs on macOS only
     else:  # pragma: only-on posix
@@ -97,10 +128,34 @@ def prune_dead_scratch(base: Path, *, keep: str) -> int:
         try:
             if not _is_private_base(base_fd):
                 return 0
+            current_time = time.time() if now is None else now
             names = _sibling_names(base_fd, keep)
-            return sum(_prune_one(base_fd, name) for name in names)
+            return sum(
+                _prune_one(
+                    base_fd,
+                    name,
+                    max_idle_seconds=max_idle_seconds,
+                    now=current_time,
+                )
+                for name in names
+            )
         finally:
             os.close(base_fd)
+
+
+def _validate_finite_float(name: str, value: float, *, positive: bool = False) -> float:
+    """Validate *value* is a finite float (not bool); raise ValueError otherwise."""
+    detail = "positive " if positive else ""
+    message = f"{name} must be a finite {detail}number or None"
+    if isinstance(value, bool):
+        raise ValueError(message)
+    try:
+        numeric = float(value)
+    except OverflowError as exc:
+        raise ValueError(message) from exc
+    if not math.isfinite(numeric) or (positive and numeric <= 0):
+        raise ValueError(message)
+    return numeric
 
 
 def _is_private_base(base_fd: int) -> bool:  # pragma: only-on posix
@@ -131,8 +186,14 @@ def _sibling_names(base_fd: int, keep: str) -> list[str]:  # pragma: only-on pos
     return sorted(name for name in names if name != keep)
 
 
-def _prune_one(base_fd: int, name: str) -> bool:  # pragma: only-on posix
-    """Remove sibling *name* if it is dead; True only when it was removed whole.
+def _prune_one(
+    base_fd: int,
+    name: str,
+    *,
+    max_idle_seconds: float | None,
+    now: float,
+) -> bool:  # pragma: only-on posix
+    """Remove sibling *name* if stale or dead; True only when it was removed whole.
 
     The sibling's descriptor stays open from the judgment through the removal, so the
     device and inode judged are the ones :func:`_remove_judged` checks the tombstone by.
@@ -142,7 +203,9 @@ def _prune_one(base_fd: int, name: str) -> bool:  # pragma: only-on posix
         return False
     folder, judged = opened
     try:
-        return _is_dead(folder, name) and _remove_judged(base_fd, name, judged)
+        return _is_stale_or_dead(
+            folder, name, max_idle_seconds=max_idle_seconds, now=now
+        ) and _remove_judged(base_fd, name, judged)
     finally:
         os.close(folder)
 
@@ -174,16 +237,29 @@ def _open_own_folder(
     return folder, status
 
 
-def _is_dead(folder: int, name: str) -> bool:  # pragma: only-on posix
-    """True when open *folder* is marked for a package that hashes to *name*, and gone.
+def _is_stale_or_dead(
+    folder: int,
+    name: str,
+    *,
+    max_idle_seconds: float | None,
+    now: float,
+) -> bool:  # pragma: only-on posix
+    """True when open *folder* is validly marked for *name* and dead or past idle TTL.
 
     The hash check means a marker can only ever condemn the folder named for its own
-    path: a planted or stale one naming another package keeps the folder.
+    path: a planted or stale one naming another package keeps the folder. A validly
+    marked sibling is eligible when its recorded package is gone or when its marker's
+    mtime is at least *max_idle_seconds* older than *now*.
     """
-    recorded = _read_marker(folder)
-    return (
-        recorded is not None and scratch_name(recorded) == name and _is_gone(recorded)
-    )
+    info = _read_marker_info(folder)
+    if info is None:
+        return False
+    recorded, mtime = info
+    if scratch_name(recorded) != name:
+        return False
+    if _is_gone(recorded):
+        return True
+    return max_idle_seconds is not None and (now - mtime) >= max_idle_seconds
 
 
 def _remove_judged(
@@ -218,11 +294,18 @@ def _remove_judged(
     return True
 
 
-def _read_marker(folder: int) -> str | None:  # pragma: only-on posix
-    """The marker's text in *folder*: a regular file, not a link, holding an absolute path.
+def _read_marker_info(
+    folder: int, *, refresh_if_matches: str | None = None
+) -> tuple[str, float] | None:  # pragma: only-on posix
+    """The marker's text and mtime in *folder*: a regular file holding an absolute path.
 
     Anything else (absent, a link, a folder, unreadable, too long, not UTF-8, relative,
     holding a NUL) is None. ``O_NONBLOCK`` keeps a planted FIFO from stalling the open.
+    The mtime is read from the same ``O_NOFOLLOW`` descriptor via ``fstat``, so there is
+    no extra race window between reading the marker and judging its idle age. When
+    *refresh_if_matches* equals the valid marker text, ``os.utime`` refreshes that same
+    open descriptor (best effort) before closing it; the returned mtime is the
+    pre-refresh mtime from the initial ``fstat``.
     """
     if sys.platform == "win32":  # pragma: only-on win32
         return None  # no POSIX no-follow open; swift_gate runs on macOS only
@@ -233,7 +316,8 @@ def _read_marker(folder: int) -> str | None:  # pragma: only-on posix
     except OSError:
         return None
     try:
-        if not stat.S_ISREG(os.fstat(marker).st_mode):
+        status = os.fstat(marker)
+        if not stat.S_ISREG(status.st_mode):
             return None
         chunks: list[bytes] = []
         remaining = MARKER_MAX_BYTES + 1
@@ -244,18 +328,23 @@ def _read_marker(folder: int) -> str | None:  # pragma: only-on posix
             chunks.append(chunk)
             remaining -= len(chunk)
         data = b"".join(chunks)
+        if len(data) > MARKER_MAX_BYTES:
+            return None
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+        # No OS path holds a NUL, and the gone-check could not even ask about one.
+        if not (os.path.isabs(text) and "\x00" not in text):
+            return None
+        if refresh_if_matches is not None and text == refresh_if_matches:
+            with contextlib.suppress(OSError):
+                os.utime(marker)
+        return text, status.st_mtime
     except OSError:
         return None
     finally:
         os.close(marker)
-    if len(data) > MARKER_MAX_BYTES:
-        return None
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-    # No OS path holds a NUL, and the gone-check could not even ask about one.
-    return text if os.path.isabs(text) and "\x00" not in text else None
 
 
 def _is_gone(path: str) -> bool:  # pragma: only-on posix

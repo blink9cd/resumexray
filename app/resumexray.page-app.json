@@ -1,6 +1,7 @@
 {
   "name": "resumexray",
   "display_name": "ResumeXray",
+  "version": "0.1.3",
   "icon": "./icon/app-icon.svg",
   "small_icon": "./icon/app-icon-small.svg",
   "web_root": "./web",

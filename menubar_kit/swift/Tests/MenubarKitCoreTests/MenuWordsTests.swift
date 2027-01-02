@@ -49,3 +49,10 @@ func aShortcutReadsAsTheCommandMarkAndItsKey(key: Character, label: String) {
   #expect(MenuWords.actionLabel("Run again", "Gate tree sweep") == "Run again, Gate tree sweep")
   #expect(MenuWords.acknowledgedValue == "acknowledged")
 }
+
+@Test func aboutTitlesNameTheAppOrFallBackToAbout() {
+  #expect(MenuWords.about("Watchpost") == "About Watchpost")
+  #expect(MenuWords.about("  Crashwarden  ") == "About Crashwarden")
+  #expect(MenuWords.about("") == "About")
+  #expect(MenuWords.about("   ") == "About")
+}

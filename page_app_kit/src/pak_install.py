@@ -2,16 +2,11 @@
 
 Install runs ``validate -> act -> confirm -> record``:
 
-1. **Validate.** Refuse an entry script in a linked git worktree (often removed once its
-   work is done, taking the backend the app runs with it), an interpreter that is not an
-   executable file or reports a version below the manifest's floor, a link in any web
-   entry the manifest includes (whose copy must hold only the client's own files), a
-   ``web_extra`` source that is no longer a regular file, has become a link, or no
-   longer resolves to its loaded location inside the root, a
-   ``web_extra`` bundle path that collides with an included entry or another extra, a
-   malformed or in-checkout signing setting (an absent setting falls back to ad-hoc
-   signing ``-`` with a warning), and anything at the app's path that is not the kit's own
-   bundle.
+1. **Validate.** Refuse an entry script in a linked git worktree, an interpreter below
+   the manifest's floor, any link in `web_include`, a bad `web_extra` source or path
+   collision, a malformed/in-checkout signing setting (absent falls back to ad-hoc `-`
+   with a warning), a malformed user-local `about.toml`, or a non-kit bundle at the
+   app's target path.
 2. **Act.** In the state folder, made private: sweep the work folders of installs no
    longer running; build the Swift package beside this kit (``app/``) in release into a
    private folder under the system temporary folder; reuse a sibling ``AppIcon.icns``
@@ -27,8 +22,8 @@ Install runs ``validate -> act -> confirm -> record``:
    state folder records the new one.
 
 With a dry bundle folder, install skips the linked-worktree refusal and every step that
-touches the home: it builds, signs and verifies into that folder and stops there, before
-``swap_in`` and ``register``.
+writes to the home (read-only signing and ``about.toml`` checks still run): it builds,
+signs and verifies into that folder and stops there, before ``swap_in`` and ``register``.
 
 Entry point assumptions: imported with this folder and signed_app's folder on
 ``sys.path``; importing signed_app puts its ``src/`` and the libraries it imports there
@@ -60,11 +55,8 @@ import sa_notarize
 from app_bundle import BuildFailed, Refused
 from app_host import Host, real_host
 import pak_web
-from pak_homebrew import (
-    DEFAULT_ROOT_REL,
-    BuildOptions,
-    validate_portable_options,
-)
+from pak_about import read_about_plist
+from pak_homebrew import DEFAULT_ROOT_REL, BuildOptions, validate_portable_options
 from pak_manifest import Manifest, ManifestError, baked_settings
 from pak_quick_action import build_document_types_plist
 from pak_record import (
@@ -137,7 +129,7 @@ def layout_for(manifest: Manifest) -> PageAppLayout:
         bundle_id=manifest.bundle_id,
         display_name=manifest.display_name,
         executable=EXECUTABLE,
-        version=KIT_VERSION,
+        version=manifest.version or KIT_VERSION,
         app_name=manifest.app_name,
     )
 
@@ -198,8 +190,8 @@ def _validate(
     *,
     dry: bool,
     options: BuildOptions,
-) -> tuple[str, dict[str, str] | None]:
-    """Every refusal install makes before it builds; `(identity, homebrew)`."""
+) -> tuple[str, dict[str, str] | None, Mapping[str, str]]:
+    """Every refusal install makes before it builds; `(identity, homebrew, about)`."""
     try:
         homebrew = validate_portable_options(options, dry=dry)
     except ManifestError as error:
@@ -220,7 +212,7 @@ def _validate(
         raise Refused("secure_timestamp requires a signing identity, not ad-hoc '-'")
     if not dry:
         _refuse_unless_ours(app_path(manifest, host.home), manifest)
-    return identity, homebrew
+    return identity, homebrew, read_about_plist(host.home)
 
 
 def _stage(
@@ -231,6 +223,7 @@ def _stage(
     *,
     out_dir: Path,
     work: Path,
+    about_extra: Mapping[str, str],
     homebrew: Mapping[str, str] | None = None,
     secure_timestamp: bool = False,
 ) -> Path:
@@ -251,6 +244,7 @@ def _stage(
     extra_plist: dict[str, object] = {
         "CFBundleIconFile": app_icon.ICON_FILE_KEY,
         **build_document_types_plist(manifest),
+        **about_extra,
     }
     plist = app_bundle.info_plist(layout, ui_element=False, extra=extra_plist)
     bundle = app_bundle.assemble(
@@ -313,6 +307,7 @@ def _install(  # pragma: only-on posix
     host: Host,
     temp_root: Path | None,
     *,
+    about_extra: Mapping[str, str],
     secure_timestamp: bool = False,
 ) -> Path:
     """Stage, place and confirm the app in the home's Applications folder; its path."""
@@ -338,6 +333,7 @@ def _install(  # pragma: only-on posix
                 identity,
                 out_dir=staging,
                 work=Path(work),
+                about_extra=about_extra,
                 secure_timestamp=secure_timestamp,
             )
         place_bundle(host, bundle, final)
@@ -381,7 +377,7 @@ def install_app(
         secure_timestamp=secure_timestamp,
         notarize_profile=notarize_profile,
     )
-    identity, homebrew = _validate(
+    identity, homebrew, about_extra = _validate(
         manifest,
         python,
         signing_config,
@@ -397,6 +393,7 @@ def install_app(
                 identity,
                 host,
                 temp_root,
+                about_extra=about_extra,
                 secure_timestamp=secure_timestamp,
             )
         with tempfile.TemporaryDirectory(dir=temp_root) as work:
@@ -407,6 +404,7 @@ def install_app(
                 identity,
                 out_dir=dry_bundle,
                 work=Path(work),
+                about_extra=about_extra,
                 homebrew=homebrew,
                 secure_timestamp=secure_timestamp,
             )

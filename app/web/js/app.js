@@ -457,6 +457,7 @@ export function initApp(win, bridge) {
   on("btn-pick-after", () => void pickCompareSide("compareAfterPath"));
 
   wireHostEvents({
+    win,
     bridge,
     state,
     isSettingsWindow,

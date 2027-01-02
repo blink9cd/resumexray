@@ -21,6 +21,12 @@ public enum MenuActions {
   /// External opener seam for non-HTML files; tests may swap in a fake.
   public static var externalOpener: ExternalOpener = LiveHostSeams.openExternal
 
+  /// About-panel seam; tests may swap in a fake so smoke tests never open a real panel.
+  public static var aboutOpener: @MainActor () -> Void = {
+    NSApp.activate(ignoringOtherApps: true)
+    NSApp.orderFrontStandardAboutPanel(nil)
+  }
+
   /// Open the file at `path`: local `.html`/`.htm` files open in the tray's in-app window
   /// via `presenter`; all other files open in their default macOS app.
   public static func open(_ path: String) {
@@ -30,6 +36,27 @@ public enum MenuActions {
     case .external:
       externalOpener(URL(fileURLWithPath: path))
     }
+  }
+
+  /// Show the standard macOS About panel for this app, bringing it to the front.
+  public static func showAbout() {
+    aboutOpener()
+  }
+
+  /// The app's display name from its bundle metadata, used when a caller omits `appName`.
+  public static var defaultAppName: String {
+    let bundle = Bundle.main
+    if let display = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String,
+      !display.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    {
+      return display
+    }
+    if let name = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String,
+      !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    {
+      return name
+    }
+    return ProcessInfo.processInfo.processName
   }
 
   /// Quit; the launch agent leaves the app quit until the next login.

@@ -2,6 +2,31 @@
 
 Notable changes to this project, newest first.
 
+## 0.1.3 - 2027-01-02
+
+### Improved
+
+- Promoted the desktop workspace tab bar (`Findings`, `Original`, `Parser View`, and
+  `Typography, Links & Metadata`) to full width above the two-column layout so the
+  severity filter pills and active view align cleanly with the Scan Verdict card, while
+  preserving natural reading and keyboard tab order on narrow viewports.
+- Added DOM file drag-and-drop handling with a visual drag-over overlay and dashed
+  welcome drop cue so dragging PDF, DOCX, or TXT files works consistently across desktop
+  hosts, including Windows WebView2.
+
+### Fixed
+
+- Stamped ResumeXray's app version (`0.1.3`) and optional user-local About-box metadata
+  (`credit` and `build_year` from `about.toml`) into the macOS `.app` bundle's
+  `Info.plist`.
+- Preserved pre-existing `window.pageApp` host callbacks (`postDroppedFiles`) during
+  bridge initialization, normalized `drop-rejected` banner formatting when a host omits
+  a filename or includes trailing periods, and gated the `Preflight / Doctor` menu
+  action while the Settings modal is open.
+- Deduplicated repeated ZIP member names in DOCX SmartArt/footnote/endnote extraction to
+  prevent duplicate-member amplification, and escaped Markdown inline syntax
+  (`` ` ``, `[`, `]`, `<`) inside exported `.md` report table cells.
+
 ## 0.1.2 - 2026-12-29
 
 ### Fixed
@@ -27,8 +52,7 @@ Notable changes to this project, newest first.
 - Fixed desktop UI bridge timeouts on interactive Open/Save dialogs, preserved non-cancelable
   in-flight tracking across `resetToWelcome`, and polished pluralization, small-number unit
   formatting, BOM handling, and X-Ray legends.
-- Excluded `win_app/` from the standalone export manifest and cleaned up vendored export
-  edit prose.
+- Cleaned up standalone export packaging and documentation.
 
 ## 0.1.1 - 2026-12-27
 

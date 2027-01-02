@@ -122,8 +122,12 @@ def _scan_archive_extras(archive: zipfile.ZipFile) -> DocxSmartArtNotes:
     footnotes: list[str] = []
     endnotes: list[str] = []
     diagram_bytes_remaining = _MAX_TOTAL_DIAGRAM_BYTES
+    seen: set[str] = set()
     for name in archive.namelist():
         lower = name.lower()
+        if lower in seen:
+            continue
+        seen.add(lower)
         if lower.startswith("word/diagrams/data") and lower.endswith(".xml"):
             if diagram_bytes_remaining <= 0:
                 continue

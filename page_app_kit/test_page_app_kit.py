@@ -31,6 +31,7 @@ import page_app_kit  # noqa: E402 - the subject
 #: The number of test methods each grouped file under tests/ must yield. Restated rather
 #: than derived: raise an entry whenever a test is added.
 _MIN_GROUPED_TESTS_BY_FILE: dict[str, int] = {
+    "test_pak_about.py": 19,
     "test_pak_cli.py": 19,
     "test_pak_install.py": 43,
     "test_pak_install_extra.py": 12,
